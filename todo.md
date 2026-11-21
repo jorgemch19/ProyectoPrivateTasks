@@ -2,6 +2,11 @@
 
 Marca cada casilla cuando la tarea esté hecha y probada. Las fases están explicadas en `plan.md`.
 
+## Fase 0 — Arquitectura
+
+- [x] Explicar la arquitectura y guardarla en `ARQUITECTURA.md`
+- [x] Confirmar las decisiones del apartado 8 de `ARQUITECTURA.md`
+
 ## Fase 1 — Versión mínima: listas y tareas
 
 - [ ] Preparar el backend, el frontend y la base de datos para que arranquen con un comando

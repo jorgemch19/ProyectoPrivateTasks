@@ -1,0 +1,234 @@
+# Private Tasks — arquitectura
+
+Este documento explica **de qué piezas está hecha la app, para qué sirve cada una y cómo hablan entre sí**. Lo que la app tiene que hacer está en `spec.md`; el orden en que se construye, en `plan.md`.
+
+## 1. La idea en una frase
+
+El **navegador** muestra las pantallas (React). Cuando hace falta leer o guardar algo, le pide los datos al **servidor** (FastAPI), que es el único que habla con la **base de datos** (PostgreSQL). Delante de todo hay una **puerta** (Caddy) que pone el candado HTTPS. Todo eso vive en cajas separadas (contenedores Docker) que se arrancan juntas con un solo comando.
+
+## 2. Esquema general
+
+```
+ ORDENADOR O MÓVIL
+ ┌─────────────────────────────────────────────┐
+ │ Navegador (Chrome)                          │
+ │                                             │
+ │   Frontend: React (web instalable, PWA)     │
+ │   pantallas · botones · traducciones        │
+ │        │                                    │
+ │   Caché de datos (TanStack Query)           │
+ │   + copia sin conexión (IndexedDB)          │
+ └────────┼────────────────────────────────────┘
+          │  HTTPS: peticiones y respuestas en JSON
+          │  (la cookie de sesión viaja en cada una)
+          ▼
+ VPS UBUNTU · Docker Compose
+ ┌─────────────────────────────────────────────┐
+ │  ┌─────────────────┐                        │
+ │  │ Caddy           │  "/"      → archivos   │
+ │  │ (la puerta)     │             del front  │
+ │  └────────┬────────┘  "/api/*" → backend    │
+ │           │                                 │
+ │           ▼  HTTP interno                   │
+ │  ┌─────────────────┐   SQL   ┌────────────┐ │
+ │  │ Backend         │───────▶ │ PostgreSQL │ │
+ │  │ FastAPI         │ ◀───────│            │ │
+ │  └────────┬────────┘         └─────┬──────┘ │
+ │           ┆ (más adelante)         │        │
+ │           ▼                  volumen: datos │
+ │  ┌─────────────────┐         en el disco    │
+ │  │ ntfy            │──▶ aviso al móvil      │
+ │  └─────────────────┘                        │
+ │                                             │
+ │  .env: usuario, hash de la contraseña,      │
+ │        contraseña de la base de datos       │
+ └─────────────────────────────────────────────┘
+```
+
+Solo Caddy está expuesto a internet (puertos 80 y 443). El backend y la base de datos están en una red interna de Docker y **no se pueden alcanzar desde fuera**.
+
+## 3. Las piezas, una a una
+
+### Las cuatro grandes (ya decididas en el spec)
+
+| Pieza | Qué es | Para qué la usamos | Analogía |
+| --- | --- | --- | --- |
+| **React** | Librería para construir pantallas en el navegador | Todo lo que ves y tocas: columnas, tareas, calendario, ajustes | El escaparate y el mostrador de una tienda |
+| **FastAPI** (Python) | Framework para crear una API web | Recibe las peticiones, comprueba la sesión, aplica las reglas del spec (subtareas, deshacer, orden...) y guarda en la base de datos | El dependiente que atiende y sabe las normas |
+| **PostgreSQL** | Base de datos | Guarda listas, tareas, ajustes y sesiones de forma segura y duradera | El almacén con estanterías ordenadas |
+| **Docker Compose** | Herramienta para arrancar varios contenedores juntos | Arrancar Caddy, backend y base de datos con `docker compose up`, igual en mi ordenador y en el VPS | El edificio donde está cada sala de la tienda |
+
+### Piezas de apoyo (propuesta, para confirmar)
+
+**En el servidor (backend)**
+
+| Pieza | Para qué |
+| --- | --- |
+| **Uvicorn** | El programa que "ejecuta" FastAPI y escucha peticiones. |
+| **Pydantic** | Viene con FastAPI. Comprueba que los datos que llegan tienen la forma correcta (por ejemplo, que el título es texto). Si no, responde con un error claro. |
+| **SQLAlchemy** | Permite trabajar con la base de datos usando clases de Python (`Tarea`, `Lista`) en lugar de escribir SQL a mano. |
+| **Alembic** | Lleva el historial de cambios de las tablas ("migraciones"). Cuando en la fase 5 añadamos subtareas, Alembic modifica la tabla sin perder los datos que ya hay. |
+| **Argon2** | Algoritmo para convertir la contraseña en un *hash*. Así el `.env` nunca contiene la contraseña real. |
+| **pytest** | Pruebas automáticas del backend (las reglas del apartado 2 y los fallos del apartado 5 del spec). |
+
+**En el navegador (frontend)**
+
+| Pieza | Para qué |
+| --- | --- |
+| **Vite** | Herramienta para desarrollar (recarga al instante al guardar un archivo) y para "empaquetar" el frontend en archivos listos para el servidor. |
+| **TypeScript** | JavaScript con tipos: avisa de errores (como escribir `tarea.titlo`) antes de ejecutar. Recomendado, pero es una decisión tuya (ver apartado 8). |
+| **TanStack Query** | Gestiona los datos que vienen del servidor: los guarda en caché, los recarga y permite el **cambio optimista** (la tarea se marca al instante y, si el servidor falla, se deshace en pantalla con aviso y **Reintentar**, como pide el spec). |
+| **react-i18next** | Traducciones. Los textos van en archivos `es.json` y `en.json` en vez de escritos dentro del código. |
+| **dnd-kit** | Arrastrar y soltar tareas y columnas (fase 7). |
+| **Lucide** | Colección grande de iconos libres para las listas, con buscador (fase 8). |
+| **date-fns** | Calcular y mostrar fechas: "Hoy", "Mañana", "Hace 3 días", con la zona horaria de Ajustes. |
+| **Fontsource** | La letra de la app servida desde mi propio servidor, en vez de cargarla de Google Fonts. Así el navegador no avisa a Google cada vez que abro la app. |
+| **vite-plugin-pwa** | Convierte la web en instalable y crea el *service worker* que la hace funcionar sin conexión (fase 14). |
+| **Vitest + Playwright** | Pruebas del frontend: Vitest para piezas sueltas y Playwright para los recorridos completos en un navegador real (fase 15). |
+
+**En el despliegue**
+
+| Pieza | Para qué |
+| --- | --- |
+| **Caddy** | La "puerta" del servidor. Consigue y renueva solo el certificado HTTPS (Let's Encrypt), sirve los archivos del frontend y reenvía las peticiones `/api/...` al backend. |
+| **ntfy** (más adelante) | Enviar recordatorios al móvil sin depender de Google. Se añadirá como un contenedor más. |
+
+## 4. Cómo se comunican
+
+### Navegador ⇄ servidor: una API REST con JSON
+
+El frontend y el backend se hablan con **peticiones HTTP**. Cada petición es un verbo + una dirección, y los datos van en **JSON** (texto con formato `{"clave": "valor"}`).
+
+| Petición | Qué hace |
+| --- | --- |
+| `GET /api/lists` | Dame mis listas |
+| `POST /api/lists` | Crea una lista |
+| `GET /api/lists/{id}/tasks` | Dame las tareas de esta lista |
+| `POST /api/tasks` | Crea una tarea |
+| `PATCH /api/tasks/{id}` | Cambia algo de una tarea (título, hecha, favorita...) |
+| `DELETE /api/tasks/{id}` | Borra una tarea (en realidad la marca como borrada) |
+
+(La lista completa se irá definiendo fase a fase. FastAPI genera sola una página de documentación en `/api/docs` donde se pueden probar todas.)
+
+### Ejemplo completo: marcar una tarea como hecha
+
+```
+ Tú            React              Caddy        FastAPI              PostgreSQL
+ │ clic ✓       │                   │             │                     │
+ │─────────────▶│ la pinta hecha    │             │                     │
+ │              │ al instante       │             │                     │
+ │              │ PATCH /api/tasks/42  {"completada": true}             │
+ │              │──────────────────▶│────────────▶│ ¿sesión válida?     │
+ │              │                   │             │ aplica las reglas   │
+ │              │                   │             │ (y sus subtareas)   │
+ │              │                   │             │ UPDATE tasks ...    │
+ │              │                   │             │────────────────────▶│
+ │              │                   │             │◀──────── ok ────────│
+ │              │◀── 200 + tarea ───│◀────────────│                     │
+ │              │ confirma; si fuera error: la desmarca y avisa         │
+ │◀─────────────│ "Deshacer" 5 s    │             │                     │
+```
+
+Lo importante: **las reglas viven en el backend.** El frontend pinta y pregunta; el backend decide. Así, aunque mañana hagamos una app Android nativa, las reglas no se duplican.
+
+### Backend ⇄ base de datos: SQL
+
+FastAPI usa SQLAlchemy para traducir operaciones de Python a SQL (`SELECT`, `INSERT`, `UPDATE`) y enviarlas a PostgreSQL por la red interna de Docker. Las operaciones con varios pasos (completar una tarea y sus subtareas, importar desde Google) se hacen en una **transacción**: o se guarda todo o nada.
+
+### La sesión: una cookie
+
+1. En el inicio de sesión, el backend compara la contraseña con el hash del `.env`.
+2. Si es correcta, crea una fila en la tabla **sesiones** (dispositivo, último uso, caducidad) y devuelve al navegador una **cookie** con un identificador largo y aleatorio.
+3. El navegador envía esa cookie sola en cada petición. La cookie es `HttpOnly` (el código JavaScript no puede leerla, así que un script malicioso no puede robarla) y `Secure` (solo viaja por HTTPS).
+4. Cerrar la sesión de un dispositivo = borrar su fila. Por eso guardamos las sesiones en la base de datos: así funciona "Dispositivos conectados".
+
+### Deshacer (fase 6)
+
+1. Antes de completar, borrar o mover, el frontend se guarda cómo estaba la tarea (incluida su `actualizada_en`).
+2. Si pulsas **Deshacer**, envía al backend "devuélvela a este estado, **si sigue siendo la versión que yo conozco**".
+3. El backend compara `actualizada_en`. Si coincide, la restaura (con sus subtareas, en una transacción). Si alguien la ha cambiado después (por ejemplo, desde el móvil), responde con un error `409 Conflicto` y no toca nada; el frontend muestra el aviso del spec.
+
+Como lo borrado solo se marca con `borrada_en`, deshacer un borrado es simplemente quitar esa marca.
+
+### Sin conexión (fase 14)
+
+- El **service worker** guarda en el móvil los archivos de la app, para que abra aunque no haya red.
+- TanStack Query guarda una copia de las últimas tareas en **IndexedDB** (una pequeña base de datos del navegador). Sin conexión se muestran desde ahí, en solo lectura y con el aviso.
+
+## 5. Cómo se guardan los datos (resumen)
+
+```
+ listas                          tareas
+ ┌───────────────────┐           ┌──────────────────────────────┐
+ │ id (UUID)         │◀──────────│ lista_id                     │
+ │ nombre            │           │ id (UUID)                    │
+ │ icono, color      │     ┌────▶│ tarea_padre_id (o vacío)     │
+ │ posicion          │     └─────│   (una subtarea apunta a     │
+ │ visible           │           │    su tarea padre)           │
+ │ modo_orden        │           │ titulo, descripcion          │
+ │ actualizada_en    │           │ fecha, hora (de reloj)       │
+ │ borrada_en        │           │ favorita, favorita_en        │
+ └───────────────────┘           │ completada, completada_en    │
+                                 │ posicion                     │
+                                 │ origen_google (al importar)  │
+                                 │ actualizada_en, borrada_en   │
+ ajustes          sesiones       └──────────────────────────────┘
+ ┌──────────────┐ ┌─────────────┐
+ │ tema         │ │ id          │
+ │ idioma       │ │ dispositivo │
+ │ zona_horaria │ │ ultimo_uso  │
+ └──────────────┘ │ caduca_en   │
+                  └─────────────┘
+```
+
+- **`borrada_en`:** borrar no elimina la fila, solo la marca. Esto permite **Deshacer** y la futura sincronización con Android.
+- **Fecha y hora "de reloj":** se guardan tal cual las escribes (`2026-11-27` y `18:00`), sin convertir a UTC, para que una tarea del viernes nunca aparezca el jueves. La zona horaria de Ajustes se usa para saber qué día es "hoy" (y con eso, qué está vencido y qué es "Mañana") y para convertir las fechas al importar desde Google.
+
+## 6. Desarrollo y producción
+
+| | En mi ordenador (desarrollo) | En el VPS (producción) |
+| --- | --- | --- |
+| Base de datos | PostgreSQL en Docker | PostgreSQL en Docker, con volumen y copias de seguridad |
+| Backend | Uvicorn que se reinicia solo al guardar cambios | Uvicorn en su contenedor |
+| Frontend | Servidor de Vite con recarga instantánea; reenvía `/api` al backend | Archivos ya empaquetados que sirve Caddy |
+| HTTPS | No hace falta (`localhost`) | Caddy con certificado de Let's Encrypt |
+| Arranque | `docker compose up` | `docker compose -f compose.prod.yml up -d` |
+
+En los dos casos el navegador ve **una sola dirección** (`/` para la app y `/api` para los datos). Así no hacen falta permisos especiales entre dominios (CORS) y la cookie funciona sin complicaciones.
+
+## 7. Cómo quedarán las carpetas
+
+```
+ProyectoPrivateTasks/
+├── backend/
+│   ├── app/
+│   │   ├── main.py          ← arranca FastAPI
+│   │   ├── rutas/           ← las direcciones /api/... (listas, tareas, sesión...)
+│   │   ├── modelos/         ← las tablas (SQLAlchemy)
+│   │   ├── esquemas/        ← la forma de los datos que entran y salen (Pydantic)
+│   │   └── servicios/       ← las reglas del spec (subtareas, orden, importar...)
+│   ├── migraciones/         ← historial de cambios de tablas (Alembic)
+│   ├── tests/               ← pruebas con pytest
+│   └── Dockerfile
+├── frontend/
+│   ├── src/
+│   │   ├── pantallas/       ← Tareas, Calendario, Ajustes, Inicio de sesión
+│   │   ├── componentes/     ← piezas reutilizables (Columna, Tarea, Aviso...)
+│   │   ├── api/             ← funciones que llaman al backend
+│   │   └── traducciones/    ← es.json, en.json
+│   └── Dockerfile
+├── Caddyfile                ← configuración de la puerta HTTPS
+├── compose.yml              ← arranque en desarrollo
+├── compose.prod.yml         ← arranque en el VPS
+├── .env.example             ← plantilla del .env (el .env real no se sube a GitHub)
+└── spec.md, plan.md, todo.md, ARQUITECTURA.md, APRENDIZAJE.md
+```
+
+## 8. Decisiones confirmadas
+
+Aprobadas el 21 de noviembre de 2026, al cerrar la Fase 0.
+
+1. **TypeScript o JavaScript en el frontend.** Recomiendo TypeScript: al principio cuesta un poco más, pero avisa de muchos errores antes de ejecutar y el editor te ayuda mejor. JavaScript es más directo para empezar.
+2. **Caddy como puerta HTTPS** (en lugar de Nginx). Caddy consigue el certificado solo y su configuración ocupa pocas líneas.
+3. **Sesión con cookie guardada en la base de datos** (en lugar de tokens JWT). Encaja con "Dispositivos conectados" y con poder cerrar una sesión concreta.
+4. **Las piezas de apoyo del apartado 3.** Son todas de código abierto, sin servicios externos ni seguimiento, como pide el spec.
