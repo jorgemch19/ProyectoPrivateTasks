@@ -1,0 +1,9 @@
+"""Los modelos: cada clase es una tabla de la base de datos.
+
+Se importan aquí para que Alembic y SQLAlchemy los conozcan todos.
+"""
+
+from app.modelos.lista import Lista
+from app.modelos.tarea import Tarea
+
+__all__ = ["Lista", "Tarea"]

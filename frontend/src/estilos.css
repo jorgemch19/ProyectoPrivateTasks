@@ -1,0 +1,257 @@
+/* Estilos mínimos de la fase 1. El diseño final llegará en la fase 8
+   y el tema oscuro en la fase 12. */
+
+:root {
+  --verde: #1e8e5a;
+  --verde-oscuro: #166b44;
+  --verde-claro: #e6f4ec;
+  --fondo: #f6f7f6;
+  --superficie: #ffffff;
+  --texto: #1f2421;
+  --texto-suave: #66706a;
+  --borde: #dde2de;
+  --error: #b3261e;
+
+  --ancho-columna: 320px;
+
+  font-family:
+    system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial,
+    sans-serif;
+  color: var(--texto);
+  background: var(--fondo);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--fondo);
+}
+
+button,
+input {
+  font: inherit;
+}
+
+/* --- Estructura --- */
+
+.pantalla {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+
+.cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 24px;
+  background: var(--superficie);
+  border-bottom: 1px solid var(--borde);
+}
+
+.cabecera__titulo {
+  margin: 0;
+  font-size: 1.25rem;
+  color: var(--verde-oscuro);
+}
+
+/* Columnas de ancho fijo, una al lado de otra, con scroll horizontal. */
+.columnas {
+  flex: 1;
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 24px;
+  overflow-x: auto;
+}
+
+.mensaje {
+  color: var(--texto-suave);
+}
+
+/* --- Botones --- */
+
+.boton-principal,
+.boton-secundario {
+  padding: 8px 16px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.boton-principal {
+  border: none;
+  background: var(--verde);
+  color: #fff;
+}
+
+.boton-principal:hover {
+  background: var(--verde-oscuro);
+}
+
+.boton-secundario {
+  border: 1px solid var(--borde);
+  background: var(--superficie);
+  color: var(--texto);
+}
+
+/* --- Nueva lista --- */
+
+.nueva-lista {
+  display: flex;
+  gap: 8px;
+}
+
+.nueva-lista input {
+  padding: 8px 12px;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+}
+
+/* --- Columna --- */
+
+.columna {
+  flex: 0 0 var(--ancho-columna);
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.columna__nombre {
+  margin: 0;
+  padding: 16px 16px 8px;
+  font-size: 1.05rem;
+}
+
+.columna__nueva {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 8px 8px;
+  padding: 4px 8px;
+  border-radius: 8px;
+}
+
+.columna__nueva:focus-within {
+  background: var(--verde-claro);
+}
+
+.columna__mas {
+  color: var(--verde);
+  font-size: 1.25rem;
+}
+
+.columna__nueva input {
+  flex: 1;
+  padding: 6px 0;
+  border: none;
+  background: transparent;
+  outline: none;
+}
+
+.columna__nueva input::placeholder {
+  color: var(--verde);
+}
+
+.columna__mensaje {
+  margin: 8px 16px;
+  color: var(--texto-suave);
+}
+
+.columna__tareas {
+  margin: 0;
+  padding: 0 0 8px;
+  list-style: none;
+  overflow-y: auto;
+}
+
+/* --- Tarea --- */
+
+.tarea {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 16px;
+}
+
+.tarea:hover {
+  background: var(--fondo);
+}
+
+.tarea__casilla {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--verde);
+  cursor: pointer;
+}
+
+.tarea__titulo {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+.tarea--hecha .tarea__titulo {
+  color: var(--texto-suave);
+  text-decoration: line-through;
+}
+
+.tarea__eliminar {
+  border: none;
+  background: none;
+  color: var(--texto-suave);
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0;
+}
+
+.tarea:hover .tarea__eliminar,
+.tarea__eliminar:focus-visible {
+  opacity: 1;
+}
+
+.tarea__eliminar:hover {
+  color: var(--error);
+}
+
+/* --- Aviso de error --- */
+
+.aviso {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  max-width: calc(100vw - 32px);
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: #2b2f2c;
+  color: #fff;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.2);
+}
+
+.aviso__accion {
+  border: none;
+  background: none;
+  color: #7fd6a8;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.aviso__cerrar {
+  border: none;
+  background: none;
+  color: #fff;
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+}

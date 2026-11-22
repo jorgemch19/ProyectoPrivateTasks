@@ -20,3 +20,47 @@ Lo que voy aprendiendo en cada fase, explicado con palabras sencillas.
 - **Cambio optimista.** La pantalla muestra el cambio al instante sin esperar al servidor; si el servidor falla, se vuelve atrás y avisa.
 - **PWA y service worker.** Una web que se puede instalar como app. El service worker es un pequeño programa que guarda los archivos en el móvil para que la app abra sin conexión.
 - **Desarrollo y producción.** Desarrollo es mi ordenador, donde pruebo y todo se recarga al guardar. Producción es el VPS, donde la uso de verdad.
+
+## Fase 1 — Versión mínima: listas y tareas
+
+### Docker en el día a día
+
+- **`compose.yml`.** La "receta del edificio": qué contenedores hay (`db`, `backend`, `frontend`), cómo se conectan y en qué orden arrancan. `docker compose up` los levanta todos.
+- **`Dockerfile`.** La receta de *un* contenedor: qué sistema lleva, qué librerías instala y qué ejecuta.
+- **Imagen y contenedor.** La imagen es el molde (se crea con `--build`); el contenedor es lo que está en marcha a partir de ese molde.
+- **Volumen con nombre (`datos-db`).** Una carpeta que gestiona Docker y que sobrevive aunque se borre el contenedor. Por eso los datos siguen ahí tras `docker compose down`. (Solo se pierden con `docker compose down -v`.)
+- **Carpeta compartida (bind mount).** `./backend:/app` hace que el contenedor vea mis archivos tal cual. Al guardar en VS Code, el cambio llega al contenedor sin reconstruir nada.
+- **Polling.** En Windows, los avisos de "este archivo ha cambiado" no llegan dentro del contenedor. Polling significa revisar los archivos cada poco tiempo para notarlo igualmente.
+- **Healthcheck.** Una pregunta periódica ("¿estás listo?") a un contenedor. El backend no arranca hasta que PostgreSQL responde que sí.
+- **Variables de entorno y `.env`.** Valores (como contraseñas) que se le pasan al programa desde fuera, en vez de escribirlos en el código. `.env` no se sube a GitHub; `.env.example` es la plantilla que sí se sube.
+
+### Backend
+
+- **Modelo (SQLAlchemy).** Una clase de Python que representa una tabla. `Mapped[str]` dice el tipo de cada columna.
+- **Esquema (Pydantic).** La forma de los datos que entran y salen. Si el título llega vacío, Pydantic lo rechaza con un **error 422** ("los datos no son válidos") antes de que llegue a las reglas.
+- **Servicio.** La función que aplica una regla del spec (por ejemplo, "una tarea nueva aparece la primera"). Las rutas solo reciben la petición y llaman al servicio.
+- **Ruta o endpoint.** Una dirección de la API con su verbo: `POST /api/tasks`. Es la "ventanilla" del backend.
+- **Códigos de respuesta.** `200` bien, `201` creado, `204` hecho sin nada que devolver, `404` no existe, `422` datos no válidos, `500` error del servidor.
+- **Inyección de dependencias (`Depends`).** FastAPI prepara por mí lo que la ruta necesita (una sesión de base de datos) y la cierra al acabar. En las pruebas se cambia por otra que usa la base de datos de pruebas.
+- **Migración en la práctica.** `0001_listas_y_tareas.py` tiene dos partes: `upgrade` (crear las tablas) y `downgrade` (deshacerlo). `alembic upgrade head` aplica las pendientes. `alembic check` confirma que las tablas coinciden con los modelos.
+- **Posición.** Para que la tarea nueva salga primera, recibe un número de posición más pequeño que el de todas las demás (`mínimo - 1`).
+
+### Frontend
+
+- **Componente.** Una pieza de pantalla escrita como función que devuelve lo que se ve (`Columna`, `FilaTarea`). Recibe datos por *props*.
+- **Estado (`useState`).** Datos que cambian y redibujan el componente, como el texto que estoy escribiendo.
+- **Hook.** Una función de React que empieza por `use` (`useState`, `useTareas`). Esa palabra es una convención obligatoria: así React y las herramientas los reconocen. Por eso se llaman `useTareas` y no `usarTareas`.
+- **Caché de TanStack Query.** Guarda lo que llega del backend con una clave (`["tareas", idLista]`). Si dos componentes piden lo mismo, solo se pide una vez. "Invalidar" una clave significa "vuelve a pedirlo".
+- **Query y mutation.** Una *query* lee datos (GET); una *mutation* los cambia (POST, PATCH, DELETE).
+- **Cambio optimista, por dentro.** `onMutate` guarda cómo estaba la lista y pinta el cambio. `onError` restaura lo guardado y muestra el aviso. `onSettled` vuelve a pedir los datos al servidor para quedar sincronizados.
+- **Contexto de React.** Un "tablón" que comparte algo con toda la app sin pasarlo de mano en mano. El aviso de error funciona así: cualquier parte puede pedir `avisarError(...)`.
+- **Proxy de Vite.** En desarrollo, Vite reenvía `/api/...` al backend. El navegador ve una sola dirección.
+- **i18n.** Los textos están en `es.json` y el código usa `t("tareas.anadir")`. Gracias a `i18next.d.ts`, TypeScript avisa si escribo una clave que no existe.
+
+### Pruebas automáticas
+
+- **pytest.** Ejecuta las funciones que empiezan por `test_`. Cada `assert` es una comprobación: si no se cumple, la prueba falla.
+- **Fixture.** Preparación reutilizable para las pruebas (`cliente`, `crear_lista`). pytest la da a cada prueba que la pide por su nombre.
+- **Base de datos de pruebas.** `privatetasks_test` se vacía antes de cada prueba. Así las pruebas no dependen unas de otras ni tocan mis datos.
+- **Vitest y Testing Library.** Pintan un componente en un navegador simulado (jsdom) y lo usan como lo haría una persona: escribir, pulsar Intro, hacer clic.
+- **Mock (fetch falso).** Sustituir el backend por una función que responde lo que la prueba necesita, por ejemplo un error 500 para comprobar el aviso.

@@ -1,0 +1,11 @@
+// Vitest ejecuta este archivo antes de cada archivo de pruebas.
+import "@testing-library/jest-dom/vitest"; // añade comprobaciones como toBeChecked()
+import { cleanup } from "@testing-library/react";
+import { afterEach, vi } from "vitest";
+
+import "../traducciones/i18n";
+
+afterEach(() => {
+  cleanup(); // quita de la pantalla lo que pintó la prueba anterior
+  vi.unstubAllGlobals(); // devuelve fetch a su versión original
+});

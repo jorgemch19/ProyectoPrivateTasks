@@ -1,0 +1,64 @@
+# Arranque en DESARROLLO (en tu ordenador):  docker compose up
+#
+# Tres contenedores:
+#   db        → PostgreSQL, guarda los datos
+#   backend   → FastAPI, la API en /api/...
+#   frontend  → Vite + React, lo que ves en http://localhost:5173
+#
+# Los valores ${...} salen del archivo .env (copia de .env.example).
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      # Volumen con nombre: los datos sobreviven aunque se borre el contenedor.
+      - datos-db:/var/lib/postgresql/data
+      # Scripts que se ejecutan la primera vez (crea la base de datos de pruebas).
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      # "¿Ya aceptas conexiones?" El backend espera a que la respuesta sea sí.
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  backend:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      TEST_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/privatetasks_test
+      # En Windows los cambios de archivos no avisan dentro del contenedor:
+      # se revisan cada poco tiempo ("polling") para reiniciar al guardar.
+      WATCHFILES_FORCE_POLLING: "true"
+    volumes:
+      # Tu código se comparte con el contenedor: al guardar, Uvicorn reinicia.
+      - ./backend:/app
+    # Primero pone las tablas al día (migraciones) y después arranca la API.
+    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    environment:
+      # A dónde reenvía Vite las peticiones /api (el nombre del servicio de arriba).
+      API_URL: http://backend:8000
+    volumes:
+      - ./frontend:/app
+      # node_modules se queda DENTRO del contenedor (las librerías de Linux
+      # no sirven en Windows y al revés).
+      - /app/node_modules
+    ports:
+      - "5173:5173"
+    # npm install mantiene node_modules al día si cambia package.json.
+    command: sh -c "npm install && npm run dev"
+    depends_on:
+      - backend
+
+volumes:
+  datos-db:

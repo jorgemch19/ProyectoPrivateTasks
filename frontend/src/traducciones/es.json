@@ -1,0 +1,26 @@
+{
+  "app": {
+    "titulo": "Private Tasks",
+    "cargando": "Cargando…"
+  },
+  "listas": {
+    "nueva": "Nueva lista",
+    "nombre": "Nombre de la lista",
+    "crear": "Crear",
+    "cancelar": "Cancelar",
+    "ninguna": "Todavía no tienes listas. Crea la primera con «Nueva lista»."
+  },
+  "tareas": {
+    "anadir": "Añadir tarea",
+    "ninguna": "No hay tareas",
+    "marcarHecha": "Marcar «{{titulo}}» como hecha",
+    "marcarPendiente": "Marcar «{{titulo}}» como pendiente",
+    "eliminar": "Eliminar «{{titulo}}»"
+  },
+  "errores": {
+    "guardar": "No se ha podido guardar el cambio",
+    "cargar": "No se han podido cargar los datos",
+    "reintentar": "Reintentar",
+    "cerrar": "Cerrar aviso"
+  }
+}

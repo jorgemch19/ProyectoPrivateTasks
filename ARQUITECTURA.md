@@ -215,8 +215,11 @@ ProyectoPrivateTasks/
 │   │   ├── pantallas/       ← Tareas, Calendario, Ajustes, Inicio de sesión
 │   │   ├── componentes/     ← piezas reutilizables (Columna, Tarea, Aviso...)
 │   │   ├── api/             ← funciones que llaman al backend
+│   │   ├── utilidades/      ← funciones sueltas (ordenar tareas...)
+│   │   ├── pruebas/         ← preparación común de las pruebas (Vitest)
 │   │   └── traducciones/    ← es.json, en.json
 │   └── Dockerfile
+├── db/init/                 ← SQL de la primera vez (crea la base de datos de pruebas)
 ├── Caddyfile                ← configuración de la puerta HTTPS
 ├── compose.yml              ← arranque en desarrollo
 ├── compose.prod.yml         ← arranque en el VPS

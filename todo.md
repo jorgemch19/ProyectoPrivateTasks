@@ -9,16 +9,16 @@ Marca cada casilla cuando la tarea esté hecha y probada. Las fases están expli
 
 ## Fase 1 — Versión mínima: listas y tareas
 
-- [ ] Preparar el backend, el frontend y la base de datos para que arranquen con un comando
-- [ ] Guardar listas y tareas en la base de datos
-- [ ] Crear listas y verlas como columnas
-- [ ] Añadir tareas con título (si está vacío, no se crea)
-- [ ] Marcar tareas como hechas; las completadas al final de la lista
-- [ ] Eliminar tareas
-- [ ] Aviso si no se puede guardar un cambio
-- [ ] Textos preparados para traducir
-- [ ] Pruebas automáticas
-- [ ] Probarlo y hacer commit
+- [x] Preparar el backend, el frontend y la base de datos para que arranquen con un comando
+- [x] Guardar listas y tareas en la base de datos
+- [x] Crear listas y verlas como columnas
+- [x] Añadir tareas con título (si está vacío, no se crea)
+- [x] Marcar tareas como hechas; las completadas al final de la lista
+- [x] Eliminar tareas
+- [x] Aviso si no se puede guardar un cambio
+- [x] Textos preparados para traducir
+- [x] Pruebas automáticas (backend: 21 con pytest; frontend: 8 con Vitest)
+- [x] Probarlo y hacer commit
 
 ## Fase 2 — Inicio de sesión
 
