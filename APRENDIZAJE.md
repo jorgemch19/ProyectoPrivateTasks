@@ -124,3 +124,28 @@ Lo que voy aprendiendo en cada fase, explicado con palabras sencillas.
 
 - **Fixture que usa otras fixtures.** `tarea` pide `crear_lista` y `crear_tarea` y devuelve una tarea lista para usar. Las pruebas solo escriben `def test_...(cliente, tarea)`.
 - **`**cambios` en la ayuda `cambiar`.** `cambiar(cliente, id, fecha=None)` envía exactamente `{"fecha": null}`: así cada prueba envía solo los campos que quiere probar.
+
+## Fase 3B — Tarea desplegable, favorita y Completadas
+
+### Editar y guardar solo
+
+- **Estado local mientras se edita.** `DetalleTarea` guarda lo que escribes en su propio `useState`, no en la caché. Si mientras escribes llegan datos nuevos del servidor, no te cambian el texto a mitad de frase. La caché sirve para *mostrar*; el estado local, para *editar*.
+- **Guardar al dejar de escribir ("debounce").** Cada tecla cambia el texto, y el `useEffect` programa un `setTimeout` de 1 segundo. Su función de limpieza (`clearTimeout`) cancela el temporizador anterior. Solo el último se cumple: un único envío con el texto completo, no uno por tecla. Además se guarda al salir del campo (`onBlur`).
+- **`useRef`: una memoria que no redibuja.** `enviado` recuerda lo último que se mandó al servidor, para no enviar dos veces lo mismo. Con `useState` la pantalla se redibujaría sin necesidad cada vez que cambiara.
+- **Recuperar el título.** Al salir del campo con el título vacío, se vuelve a poner el último título bueno y no se envía nada.
+- **Una mutación para cada sitio.** `DetalleTarea` llama a su propio `useCambiarTarea`. Así su "Guardando…" y su "Cambios guardados" (`isPending`, `isSuccess`) solo hablan de lo que se escribe ahí, no de la casilla o la estrella.
+- **Un solo hook para todos los cambios.** `useCompletarTarea` se ha convertido en `useCambiarTarea`, que sirve para completar, marcar favorita, título y descripción. `aplicarCambios` repite en pequeño las reglas del backend (por ejemplo, rellenar `favorita_en`) para pintar el cambio al instante.
+
+### Componentes y pantalla
+
+- **`children`.** `Completadas` recibe las filas "de dentro" como `children`, igual que una etiqueta HTML envuelve su contenido. Solo decide *si* se ven (plegada o abierta), no *cómo* son.
+- **Estado que vive en el padre.** Qué tarea está desplegada lo recuerda la `Columna` (`abierta`), no cada fila. Por eso abrir una pliega la anterior: solo hay un valor.
+- **Plurales con i18next.** Con `t("listas.pendientes", { count })`, i18next elige `pendientes_one` ("1 pendiente") o `pendientes_other` ("2 pendientes") según el número.
+- **`aria-expanded` y `aria-pressed`.** Dicen a los lectores de pantalla si una sección está abierta o si un botón de dos estados (la estrella) está activado. El CSS también los usa: `[aria-pressed="true"]` pinta la estrella de color.
+- **Clases modificadoras.** `tarea--favorita`, `tarea--hecha` y `tarea--abierta` se añaden según el estado de la tarea, y `estilos.css` decide los colores. El código dice *qué es* la tarea; el CSS, *cómo se ve*.
+
+### Pruebas
+
+- **Relojes de mentira.** `vi.useFakeTimers()` congela el tiempo y `vi.advanceTimersByTime(1000)` lo hace avanzar un segundo al momento. Así se prueba el "espera 1 segundo y guarda" sin esperar de verdad, y se comprueba que antes de ese segundo no se ha enviado nada.
+- **Backend falso con memoria.** `backendConTareas` aplica los `PATCH` a su lista de tareas. Cuando la columna vuelve a pedirlas, recibe el resultado del cambio, como con el servidor de verdad.
+- **Ayudas compartidas.** `tareaDePrueba("Título", { favorita: true })` crea una tarea completa cambiando solo lo que importa, y `pintarConProveedores` pinta con la caché y los avisos. Antes cada archivo de pruebas repetía eso.

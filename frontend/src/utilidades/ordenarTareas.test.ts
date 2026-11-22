@@ -1,19 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import type { Tarea } from "../api/tareas";
+import { tareaDePrueba as tarea } from "../pruebas/datos";
 import { ordenarTareas } from "./ordenarTareas";
-
-function tarea(titulo: string, cambios: Partial<Tarea> = {}): Tarea {
-  return {
-    id: titulo,
-    lista_id: "lista",
-    titulo,
-    completada: false,
-    completada_en: null,
-    posicion: 0,
-    ...cambios,
-  };
-}
 
 const titulos = (tareas: Tarea[]) => tareas.map((t) => t.titulo);
 

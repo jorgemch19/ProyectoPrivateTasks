@@ -1,4 +1,4 @@
-/* Estilos mínimos de la fase 1. El diseño final llegará en la fase 8
+/* Estilos mínimos (fases 1 a 3). El diseño final llegará en la fase 8
    y el tema oscuro en la fase 12. */
 
 :root {
@@ -11,6 +11,8 @@
   --texto-suave: #66706a;
   --borde: #dde2de;
   --error: #b3261e;
+  --favorita: #b7791f;
+  --favorita-fondo: rgb(245 190 40 / 0.18);
 
   --ancho-columna: 320px;
 
@@ -214,10 +216,25 @@ input {
   overflow: hidden;
 }
 
+.columna__cabecera {
+  padding: 16px 16px 8px;
+}
+
 .columna__nombre {
   margin: 0;
-  padding: 16px 16px 8px;
   font-size: 1.05rem;
+}
+
+.columna__resumen {
+  margin: 2px 0 0;
+  font-size: 0.85rem;
+  color: var(--texto-suave);
+}
+
+/* Pendientes y Completadas se desplazan juntas si no caben. */
+.columna__cuerpo {
+  overflow-y: auto;
+  padding-bottom: 8px;
 }
 
 .columna__nueva {
@@ -257,39 +274,95 @@ input {
 
 .columna__tareas {
   margin: 0;
-  padding: 0 0 8px;
+  padding: 0;
   list-style: none;
-  overflow-y: auto;
 }
 
 /* --- Tarea --- */
 
 .tarea {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 12px;
-  padding: 8px 16px;
+  margin: 2px 8px;
+  padding: 8px;
+  border: 1px solid transparent;
+  border-radius: 8px;
 }
 
 .tarea:hover {
   background: var(--fondo);
 }
 
+/* Spec: favorita → fondo amarillo semitransparente y estrella. */
+.tarea--favorita,
+.tarea--favorita:hover {
+  background: var(--favorita-fondo);
+}
+
+/* La tarea desplegada se distingue con un borde verde (como en el boceto). */
+.tarea--abierta {
+  border-color: var(--verde);
+}
+
 .tarea__casilla {
+  flex: none;
   width: 18px;
   height: 18px;
+  margin: 2px 0 0;
   accent-color: var(--verde);
   cursor: pointer;
 }
 
-.tarea__titulo {
+.tarea__contenido {
   flex: 1;
+  min-width: 0;
+}
+
+/* El título es un botón (para poder desplegarlo), pero sin aspecto de botón. */
+.tarea__abrir {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tarea__titulo {
   overflow-wrap: anywhere;
+}
+
+.tarea__descripcion {
+  overflow: hidden;
+  font-size: 0.85rem;
+  color: var(--texto-suave);
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .tarea--hecha .tarea__titulo {
   color: var(--texto-suave);
   text-decoration: line-through;
+}
+
+.tarea__estrella {
+  flex: none;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--texto-suave);
+  font-size: 1.1rem;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.tarea__estrella[aria-pressed="true"] {
+  color: var(--favorita);
 }
 
 .tarea__eliminar {
@@ -309,6 +382,105 @@ input {
 
 .tarea__eliminar:hover {
   color: var(--error);
+}
+
+/* --- Tarea desplegada --- */
+
+.detalle {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.detalle__titulo {
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--texto);
+  font-weight: 600;
+  outline: none;
+}
+
+.detalle__etiqueta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.8rem;
+  color: var(--texto-suave);
+}
+
+.detalle__descripcion {
+  width: 100%;
+  min-height: 3lh;
+  padding: 8px 10px;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  background: var(--superficie);
+  color: var(--texto);
+  font: inherit;
+  font-size: 0.9rem;
+  resize: vertical;
+  /* El cuadro crece solo con el texto (en Chrome). */
+  field-sizing: content;
+}
+
+.detalle__descripcion:focus {
+  border-color: var(--verde);
+  outline: 1px solid var(--verde);
+}
+
+.detalle__pie {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.8rem;
+  color: var(--texto-suave);
+}
+
+.detalle__plegar {
+  padding: 2px 8px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--verde-oscuro);
+  cursor: pointer;
+}
+
+.detalle__plegar:hover {
+  background: var(--verde-claro);
+}
+
+/* --- Completadas (n) --- */
+
+.completadas {
+  margin: 8px 8px 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--borde);
+}
+
+.completadas__boton {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: var(--texto);
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.completadas__boton:hover {
+  background: var(--fondo);
+}
+
+.completadas .columna__tareas .tarea {
+  margin-inline: 0;
 }
 
 /* --- Aviso de error --- */

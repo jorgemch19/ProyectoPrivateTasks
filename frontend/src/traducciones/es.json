@@ -8,14 +8,25 @@
     "nombre": "Nombre de la lista",
     "crear": "Crear",
     "cancelar": "Cancelar",
-    "ninguna": "Todavía no tienes listas. Crea la primera con «Nueva lista»."
+    "ninguna": "Todavía no tienes listas. Crea la primera con «Nueva lista».",
+    "pendientes_one": "{{count}} pendiente",
+    "pendientes_other": "{{count}} pendientes"
   },
   "tareas": {
     "anadir": "Añadir tarea",
     "ninguna": "No hay tareas",
     "marcarHecha": "Marcar «{{titulo}}» como hecha",
     "marcarPendiente": "Marcar «{{titulo}}» como pendiente",
-    "eliminar": "Eliminar «{{titulo}}»"
+    "eliminar": "Eliminar «{{titulo}}»",
+    "abrir": "Abrir «{{titulo}}»",
+    "favorita": "Marcar «{{titulo}}» como favorita",
+    "titulo": "Título",
+    "descripcion": "Descripción",
+    "descripcionPista": "Añade una descripción",
+    "plegar": "Plegar",
+    "guardando": "Guardando…",
+    "guardado": "Cambios guardados",
+    "completadas": "Completadas ({{n}})"
   },
   "sesion": {
     "subtitulo": "Inicia sesión para ver tus tareas",

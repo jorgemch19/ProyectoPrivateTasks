@@ -52,16 +52,16 @@ Marca cada casilla cuando la tarea esté hecha y probada. Las fases están expli
 - [x] Favorita y cuándo se marcó
 - [x] Solo se cambia lo que se envía
 - [x] Pruebas automáticas (backend: 63 con pytest, 24 de ellas nuevas)
-- [ ] Probarlo en `/api/docs` y hacer commit
+- [x] Probarlo en `/api/docs` y hacer commit
 
 ### 3B — Tarea desplegable, favorita y Completadas
 
-- [ ] Desplegar la tarea en su columna con guardado automático
-- [ ] Editar título (si se borra, recuperar el anterior) y descripción
-- [ ] Favorita con estrella y fondo amarillo
-- [ ] Sección Completadas (n) plegable
-- [ ] Contador de pendientes de cada lista
-- [ ] Pruebas automáticas
+- [x] Desplegar la tarea en su columna con guardado automático
+- [x] Editar título (si se borra, recuperar el anterior) y descripción
+- [x] Favorita con estrella y fondo amarillo
+- [x] Sección Completadas (n) plegable
+- [x] Contador de pendientes de cada lista
+- [x] Pruebas automáticas (frontend: 28 con Vitest, 12 de ellas nuevas)
 - [ ] Probarlo y hacer commit
 
 ### 3C — Fechas

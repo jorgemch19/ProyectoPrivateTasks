@@ -1,37 +1,38 @@
 // Pruebas de una columna, con un backend "de mentira":
 // se sustituye fetch por una función que responde lo que cada prueba necesita.
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
 import type { Tarea } from "../api/tareas";
 import { backendFalso, llamadas, respuestaJson } from "../pruebas/backendFalso";
-import { ProveedorAvisos } from "./Aviso";
+import { tareaDePrueba } from "../pruebas/datos";
+import { pintarConProveedores } from "../pruebas/pintar";
 import { Columna } from "./Columna";
 
 const lista = { id: "lista-1", nombre: "Trabajo", posicion: 0 };
 
-const pendiente: Tarea = {
-  id: "tarea-1",
-  lista_id: lista.id,
-  titulo: "Preparar examen",
-  completada: false,
-  completada_en: null,
-  posicion: 0,
-};
+const pendiente = tareaDePrueba("Preparar examen", { id: "tarea-1" });
 
 function pintarColumna() {
-  const clienteQuery = new QueryClient({
-    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  pintarConProveedores(<Columna lista={lista} />);
+}
+
+/**
+ * Un backend falso con memoria: guarda las tareas y aplica los PATCH,
+ * como haría el servidor. Así, cuando la columna vuelve a pedir las tareas,
+ * recibe el resultado del cambio.
+ */
+function backendConTareas(iniciales: Tarea[]) {
+  let tareas = iniciales;
+  return backendFalso((metodo, url, cuerpo) => {
+    if (metodo === "PATCH") {
+      const id = url.split("/").pop();
+      tareas = tareas.map((tarea) => (tarea.id === id ? { ...tarea, ...cuerpo } : tarea));
+      return respuestaJson(tareas.find((tarea) => tarea.id === id));
+    }
+    return respuestaJson(tareas);
   });
-  render(
-    <QueryClientProvider client={clienteQuery}>
-      <ProveedorAvisos>
-        <Columna lista={lista} />
-      </ProveedorAvisos>
-    </QueryClientProvider>,
-  );
 }
 
 describe("Columna", () => {
@@ -112,5 +113,109 @@ describe("Columna", () => {
     await waitFor(() =>
       expect(screen.queryByText("Preparar examen")).not.toBeInTheDocument(),
     );
+  });
+
+  // --- Fase 3B ---
+
+  it("cuenta las pendientes y el contador baja al completar una", async () => {
+    backendConTareas([
+      tareaDePrueba("Uno"),
+      tareaDePrueba("Dos"),
+      tareaDePrueba("Hecha", { completada: true }),
+    ]);
+    pintarColumna();
+    // Las completadas no cuentan.
+    expect(await screen.findByText("2 pendientes")).toBeInTheDocument();
+
+    await userEvent.click(
+      screen.getByRole("checkbox", { name: "Marcar «Uno» como hecha" }),
+    );
+
+    expect(await screen.findByText("1 pendiente")).toBeInTheDocument();
+  });
+
+  it("Completadas (n) está plegada por defecto y se abre y se cierra", async () => {
+    backendConTareas([
+      pendiente,
+      tareaDePrueba("Enviar el formulario", { completada: true }),
+    ]);
+    pintarColumna();
+    const seccion = await screen.findByRole("button", { name: "Completadas (1)" });
+
+    expect(seccion).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByText("Enviar el formulario")).not.toBeInTheDocument();
+
+    await userEvent.click(seccion);
+    expect(seccion).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByText("Enviar el formulario")).toBeInTheDocument();
+
+    await userEvent.click(seccion);
+    expect(screen.queryByText("Enviar el formulario")).not.toBeInTheDocument();
+  });
+
+  it("sin completadas no hay sección Completadas", async () => {
+    backendConTareas([pendiente]);
+    pintarColumna();
+    await screen.findByText("Preparar examen");
+
+    expect(screen.queryByRole("button", { name: /Completadas/ })).not.toBeInTheDocument();
+  });
+
+  it("la estrella marca la tarea como favorita y la pinta en amarillo", async () => {
+    const fetchFalso = backendConTareas([pendiente]);
+    pintarColumna();
+    const estrella = await screen.findByRole("button", {
+      name: "Marcar «Preparar examen» como favorita",
+    });
+    expect(estrella).toHaveAttribute("aria-pressed", "false");
+
+    await userEvent.click(estrella);
+
+    // Al instante (cambio optimista), sin esperar al servidor.
+    expect(estrella).toHaveAttribute("aria-pressed", "true");
+    expect(estrella.closest("li")).toHaveClass("tarea--favorita");
+    await waitFor(() => expect(llamadas(fetchFalso, "PATCH")).toHaveLength(1));
+    expect(JSON.parse(llamadas(fetchFalso, "PATCH")[0][1]?.body as string)).toEqual({
+      favorita: true,
+    });
+  });
+
+  it("al pulsar una tarea se despliega, y abrir otra pliega la primera", async () => {
+    backendConTareas([tareaDePrueba("Uno"), tareaDePrueba("Dos")]);
+    pintarColumna();
+
+    await userEvent.click(await screen.findByRole("button", { name: "Abrir «Uno»" }));
+    expect(screen.getByRole("textbox", { name: "Título" })).toHaveValue("Uno");
+
+    await userEvent.click(screen.getByRole("button", { name: "Abrir «Dos»" }));
+    // Solo una desplegada: la de "Dos".
+    expect(screen.getAllByRole("textbox", { name: "Título" })).toHaveLength(1);
+    expect(screen.getByRole("textbox", { name: "Título" })).toHaveValue("Dos");
+  });
+
+  it("el botón Plegar cierra la tarea", async () => {
+    backendConTareas([pendiente]);
+    pintarColumna();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Abrir «Preparar examen»" }),
+    );
+    const tarea = screen.getByRole("textbox", { name: "Título" }).closest("li")!;
+
+    await userEvent.click(within(tarea).getByRole("button", { name: "Plegar" }));
+
+    expect(screen.queryByRole("textbox", { name: "Título" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Abrir «Preparar examen»" })).toBeInTheDocument();
+  });
+
+  it("muestra la primera línea de la descripción bajo el título", async () => {
+    backendConTareas([
+      tareaDePrueba("Apuntarme al taller", {
+        descripcion: ["Plazas limitadas", "Preguntar en secretaría"].join("\n"),
+      }),
+    ]);
+    pintarColumna();
+
+    expect(await screen.findByText("Plazas limitadas")).toBeInTheDocument();
+    expect(screen.queryByText(/Preguntar en secretaría/)).not.toBeInTheDocument();
   });
 });

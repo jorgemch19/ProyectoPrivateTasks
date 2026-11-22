@@ -16,12 +16,19 @@ export function respuestaVacia() {
 }
 
 /**
- * Instala un fetch falso. `responder` recibe el método y la dirección
- * y devuelve la respuesta del "backend".
+ * Instala un fetch falso. `responder` recibe el método, la dirección y el
+ * cuerpo enviado (ya convertido desde JSON) y devuelve la respuesta del "backend".
  */
-export function backendFalso(responder: (metodo: string, url: string) => Response) {
+export function backendFalso(
+  // `any`: cada prueba sabe qué forma tiene lo que envía.
+  responder: (metodo: string, url: string, cuerpo: any) => Response,
+) {
   const fetchFalso = vi.fn(async (url: string, opciones?: RequestInit) =>
-    responder(opciones?.method ?? "GET", url),
+    responder(
+      opciones?.method ?? "GET",
+      url,
+      opciones?.body ? JSON.parse(opciones.body as string) : undefined,
+    ),
   );
   vi.stubGlobal("fetch", fetchFalso);
   return fetchFalso;

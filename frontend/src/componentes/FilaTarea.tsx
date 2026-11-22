@@ -1,33 +1,82 @@
-// Una tarea: casilla de hecha, título y botón de eliminar.
-// No habla con el backend: avisa a su columna con onCompletar y onEliminar.
+// Una tarea: casilla de hecha, título (al pulsarlo se despliega), estrella de
+// favorita y botón de eliminar.
+// No habla con el backend: avisa a su columna con onCambiar y onEliminar.
+// (La tarea desplegada sí guarda sola: ver DetalleTarea.)
 import { useTranslation } from "react-i18next";
 
-import type { Tarea } from "../api/tareas";
+import type { CambiosTarea, Tarea } from "../api/tareas";
+import { DetalleTarea } from "./DetalleTarea";
 
 type Props = {
   tarea: Tarea;
-  onCompletar: (completada: boolean) => void;
+  abierta: boolean;
+  onAbrir: () => void;
+  onPlegar: () => void;
+  onCambiar: (cambios: CambiosTarea) => void;
   onEliminar: () => void;
 };
 
-export function FilaTarea({ tarea, onCompletar, onEliminar }: Props) {
+export function FilaTarea({
+  tarea,
+  abierta,
+  onAbrir,
+  onPlegar,
+  onCambiar,
+  onEliminar,
+}: Props) {
   const { t } = useTranslation();
-  const { titulo, completada } = tarea;
+  const { titulo, descripcion, completada, favorita } = tarea;
+
+  // Las clases deciden los colores en estilos.css.
+  const clases = ["tarea"];
+  if (completada) clases.push("tarea--hecha");
+  if (favorita) clases.push("tarea--favorita");
+  if (abierta) clases.push("tarea--abierta");
 
   return (
-    <li className={completada ? "tarea tarea--hecha" : "tarea"}>
+    <li className={clases.join(" ")}>
       <input
         type="checkbox"
         className="tarea__casilla"
         checked={completada}
-        onChange={(evento) => onCompletar(evento.target.checked)}
+        onChange={(evento) => onCambiar({ completada: evento.target.checked })}
         aria-label={
           completada
             ? t("tareas.marcarPendiente", { titulo })
             : t("tareas.marcarHecha", { titulo })
         }
       />
-      <span className="tarea__titulo">{titulo}</span>
+
+      <div className="tarea__contenido">
+        {abierta ? (
+          <DetalleTarea tarea={tarea} onPlegar={onPlegar} />
+        ) : (
+          <button
+            type="button"
+            className="tarea__abrir"
+            onClick={onAbrir}
+            aria-expanded={false}
+            aria-label={t("tareas.abrir", { titulo })}
+          >
+            <span className="tarea__titulo">{titulo}</span>
+            {descripcion && (
+              // Solo la primera línea, como en el boceto.
+              <span className="tarea__descripcion">{descripcion.split("\n")[0]}</span>
+            )}
+          </button>
+        )}
+      </div>
+
+      <button
+        type="button"
+        className="tarea__estrella"
+        onClick={() => onCambiar({ favorita: !favorita })}
+        aria-pressed={favorita}
+        aria-label={t("tareas.favorita", { titulo })}
+      >
+        {favorita ? "★" : "☆"}
+      </button>
+
       <button
         type="button"
         className="tarea__eliminar"
