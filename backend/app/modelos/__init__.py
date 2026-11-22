@@ -3,7 +3,8 @@
 Se importan aquí para que Alembic y SQLAlchemy los conozcan todos.
 """
 
+from app.modelos.acceso import IntentoFallido, SesionAcceso
 from app.modelos.lista import Lista
 from app.modelos.tarea import Tarea
 
-__all__ = ["Lista", "Tarea"]
+__all__ = ["IntentoFallido", "Lista", "SesionAcceso", "Tarea"]

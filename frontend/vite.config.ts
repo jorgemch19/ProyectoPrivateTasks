@@ -13,7 +13,13 @@ export default defineConfig({
     // Todo lo que empiece por /api se reenvía al backend.
     // Así el navegador ve una sola dirección (sin problemas de CORS).
     proxy: {
-      "/api": process.env.API_URL ?? "http://localhost:8000",
+      "/api": {
+        target: process.env.API_URL ?? "http://localhost:8000",
+        // Añade la cabecera X-Forwarded-For con la IP del navegador: así el
+        // backend sabe desde dónde llega cada intento de inicio de sesión
+        // (el bloqueo por demasiados intentos es por IP).
+        xfwd: true,
+      },
     },
   },
   test: {

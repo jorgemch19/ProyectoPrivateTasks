@@ -137,10 +137,14 @@ FastAPI usa SQLAlchemy para traducir operaciones de Python a SQL (`SELECT`, `INS
 
 ### La sesión: una cookie
 
-1. En el inicio de sesión, el backend compara la contraseña con el hash del `.env`.
-2. Si es correcta, crea una fila en la tabla **sesiones** (dispositivo, último uso, caducidad) y devuelve al navegador una **cookie** con un identificador largo y aleatorio.
-3. El navegador envía esa cookie sola en cada petición. La cookie es `HttpOnly` (el código JavaScript no puede leerla, así que un script malicioso no puede robarla) y `Secure` (solo viaja por HTTPS).
-4. Cerrar la sesión de un dispositivo = borrar su fila. Por eso guardamos las sesiones en la base de datos: así funciona "Dispositivos conectados".
+1. En el inicio de sesión (`POST /api/session`), el backend compara el usuario y la contraseña con el `.env` (la contraseña, con su hash Argon2).
+2. Si son correctos, crea una fila en la tabla **sesiones** (dispositivo, último uso, caducidad) y devuelve al navegador una **cookie** con un código largo y aleatorio. En la tabla no se guarda el código, sino su **huella SHA-256**: si alguien copiara la base de datos, no podría usar las sesiones.
+3. El navegador envía esa cookie sola en cada petición a `/api`. La cookie es `HttpOnly` (el código JavaScript no puede leerla, así que un script malicioso no puede robarla), `SameSite=Lax` (otras webs no pueden usarla para hacer cambios) y `Secure` (solo viaja por HTTPS; desactivado en desarrollo con `COOKIE_SEGURA=false`).
+4. Un **portero** (`requerir_sesion` en `backend/app/dependencias.py`) está delante de listas y tareas: sin una sesión válida responde **401**. Si es válida, la renueva otros 30 días.
+5. Cerrar la sesión (`DELETE /api/session`) = borrar su fila. Por eso guardamos las sesiones en la base de datos: así funciona "Dispositivos conectados".
+6. **Demasiados intentos:** cada fallo se apunta en **intentos_fallidos** con la IP. Con 5 fallos de la misma IP en un minuto, esa IP recibe **429** durante ese minuto, incluso con la contraseña correcta.
+
+**La IP real detrás del proxy.** El backend nunca recibe las peticiones directamente: le llegan a través de Vite (en desarrollo) o de Caddy (en el VPS). Los dos añaden la cabecera `X-Forwarded-For` con la IP del navegador, y `ProxyHeadersMiddleware` (en `main.py`) la lee. Fiarse de esa cabecera es seguro porque el backend no está expuesto fuera de la red de Docker, y Caddy la reescribe con la IP real (no deja que el navegador la falsee).
 
 ### Deshacer (fase 6)
 
@@ -173,12 +177,14 @@ Como lo borrado solo se marca con `borrada_en`, deshacer un borrado es simplemen
                                  │ origen_google (al importar)  │
                                  │ actualizada_en, borrada_en   │
  ajustes          sesiones       └──────────────────────────────┘
- ┌──────────────┐ ┌─────────────┐
- │ tema         │ │ id          │
- │ idioma       │ │ dispositivo │
- │ zona_horaria │ │ ultimo_uso  │
- └──────────────┘ │ caduca_en   │
-                  └─────────────┘
+ ┌──────────────┐ ┌─────────────────────┐  intentos_fallidos
+ │ tema         │ │ id                  │  ┌──────────────┐
+ │ idioma       │ │ token_hash (huella) │  │ id           │
+ │ zona_horaria │ │ dispositivo         │  │ ip           │
+ └──────────────┘ │ creada_en           │  │ momento      │
+                  │ ultimo_uso          │  └──────────────┘
+                  │ caduca_en           │
+                  └─────────────────────┘
 ```
 
 - **`borrada_en`:** borrar no elimina la fila, solo la marca. Esto permite **Deshacer** y la futura sincronización con Android.

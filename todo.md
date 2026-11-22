@@ -22,13 +22,24 @@ Marca cada casilla cuando la tarea esté hecha y probada. Las fases están expli
 
 ## Fase 2 — Inicio de sesión
 
-- [ ] Comando para generar el hash de la contraseña
-- [ ] Pantalla de inicio de sesión y sesión de 30 días
-- [ ] Cerrar sesión
-- [ ] Usuario o contraseña incorrectos
-- [ ] Bloqueo por demasiados intentos
+### 2A — Backend
+
+- [x] Comando para generar el hash de la contraseña
+- [x] Tablas `sesiones` e `intentos_fallidos` (migración 0002)
+- [x] Iniciar sesión (`POST /api/session`) y sesión de 30 días que se renueva con el uso
+- [x] Listas y tareas solo con sesión iniciada (401 sin ella)
+- [x] Cerrar sesión (`DELETE /api/session`)
+- [x] Usuario o contraseña incorrectos (401, sin decir cuál)
+- [x] Bloqueo por demasiados intentos: 5 fallos en 1 minuto desde la misma IP (429)
+- [x] Pruebas automáticas (backend: 39 con pytest, 18 de ellas nuevas)
+- [ ] Probarlo en `/api/docs` y hacer commit
+
+### 2B — Frontend
+
+- [ ] Pantalla de inicio de sesión con sus mensajes de error
+- [ ] Botón de cerrar sesión
 - [ ] Sesión caducada: volver al inicio de sesión y después al punto donde estaba
-- [ ] Pruebas automáticas
+- [ ] Pruebas automáticas (Vitest)
 - [ ] Probarlo y hacer commit
 
 ## Fase 3 — Detalles de la tarea

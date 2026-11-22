@@ -5,6 +5,7 @@ Pydantic comprueba que existen: si falta DATABASE_URL, el backend no arranca
 y dice claramente qué falta.
 """
 
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings
 
 
@@ -15,6 +16,29 @@ class Configuracion(BaseSettings):
 
     # Base de datos solo para las pruebas automáticas.
     test_database_url: str | None = None
+
+    # Inicio de sesión (spec: no hay registro; el usuario y el hash de la
+    # contraseña van en el .env). El hash se genera con:
+    #   docker compose run --rm backend python -m app.comandos.crear_hash
+    app_usuario: str = Field(min_length=1)
+    app_hash_contrasena: str = Field(min_length=1)
+
+    # Marca "Secure" de la cookie de sesión: solo viaja por HTTPS.
+    # En el VPS, siempre true. En tu ordenador (http://localhost), false.
+    cookie_segura: bool = True
+
+    @field_validator("app_hash_contrasena")
+    @classmethod
+    def comprobar_hash(cls, valor: str) -> str:
+        # Un hash de Argon2 empieza por "$argon2". Si no, casi seguro que se
+        # pegó sin las comillas simples y Docker Compose se comió los "$".
+        if not valor.startswith("$argon2"):
+            raise ValueError(
+                "APP_HASH_CONTRASENA no parece un hash de Argon2. Genéralo con "
+                "'python -m app.comandos.crear_hash' y pégalo en el .env "
+                "entre comillas simples."
+            )
+        return valor
 
 
 config = Configuracion()

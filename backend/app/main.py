@@ -4,11 +4,13 @@ Uvicorn la arranca con:  uvicorn app.main:app
 La documentación de la API se genera sola en /api/docs.
 """
 
-from fastapi import FastAPI, Request, status
+from fastapi import Depends, FastAPI, Request, status
 from fastapi.responses import JSONResponse
+from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
-from app.rutas import listas, tareas
-from app.servicios import NoEncontrada
+from app.dependencias import requerir_sesion
+from app.rutas import acceso, listas, tareas
+from app.servicios import CredencialesIncorrectas, DemasiadosIntentos, NoEncontrada
 
 app = FastAPI(
     title="Private Tasks",
@@ -17,8 +19,18 @@ app = FastAPI(
     redoc_url=None,
 )
 
-app.include_router(listas.router, prefix="/api")
-app.include_router(tareas.router, prefix="/api")
+# IP real del navegador. El backend nunca recibe las peticiones directamente:
+# le llegan a través de Vite (en desarrollo) o de Caddy (en el VPS), que añaden
+# la IP original en la cabecera X-Forwarded-For. Este middleware la lee.
+# Es seguro fiarse ("*") porque el backend no está expuesto fuera de Docker.
+app.add_middleware(ProxyHeadersMiddleware, trusted_hosts="*")
+
+# El portero: sin sesión válida, listas y tareas responden 401.
+solo_con_sesion = [Depends(requerir_sesion)]
+
+app.include_router(acceso.router, prefix="/api")
+app.include_router(listas.router, prefix="/api", dependencies=solo_con_sesion)
+app.include_router(tareas.router, prefix="/api", dependencies=solo_con_sesion)
 
 
 @app.exception_handler(NoEncontrada)
@@ -29,7 +41,30 @@ def responder_no_encontrada(_peticion: Request, error: NoEncontrada) -> JSONResp
     )
 
 
+@app.exception_handler(CredencialesIncorrectas)
+def responder_credenciales_incorrectas(
+    _peticion: Request, _error: CredencialesIncorrectas
+) -> JSONResponse:
+    """Spec: "Usuario o contraseña incorrectos", sin decir cuál de los dos."""
+    return JSONResponse(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        content={"detail": "Usuario o contraseña incorrectos"},
+    )
+
+
+@app.exception_handler(DemasiadosIntentos)
+def responder_demasiados_intentos(
+    _peticion: Request, _error: DemasiadosIntentos
+) -> JSONResponse:
+    """Spec: bloqueo de un minuto. Retry-After dice cuántos segundos esperar."""
+    return JSONResponse(
+        status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+        content={"detail": "Demasiados intentos. Prueba de nuevo en un minuto"},
+        headers={"Retry-After": "60"},
+    )
+
+
 @app.get("/api/health", tags=["sistema"])
 def comprobar_salud() -> dict[str, str]:
-    """Responde "ok" si el backend está en marcha."""
+    """Responde "ok" si el backend está en marcha (no necesita sesión)."""
     return {"estado": "ok"}

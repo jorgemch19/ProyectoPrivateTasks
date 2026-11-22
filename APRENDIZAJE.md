@@ -64,3 +64,29 @@ Lo que voy aprendiendo en cada fase, explicado con palabras sencillas.
 - **Base de datos de pruebas.** `privatetasks_test` se vacía antes de cada prueba. Así las pruebas no dependen unas de otras ni tocan mis datos.
 - **Vitest y Testing Library.** Pintan un componente en un navegador simulado (jsdom) y lo usan como lo haría una persona: escribir, pulsar Intro, hacer clic.
 - **Mock (fetch falso).** Sustituir el backend por una función que responde lo que la prueba necesita, por ejemplo un error 500 para comprobar el aviso.
+
+## Fase 2A — Inicio de sesión (backend)
+
+### Contraseñas y sesiones
+
+- **Hash con Argon2.** Argon2 convierte la contraseña en una huella como `$argon2id$v=19$m=65536...`. Es lento *a propósito*: a mí no me importa esperar una fracción de segundo al entrar, pero a quien intente adivinar millones de contraseñas le cuesta muchísimo. Cada hash lleva una "sal" aleatoria, así que la misma contraseña da un hash distinto cada vez.
+- **`getpass`.** Lee del teclado sin mostrar lo que escribes, como al poner la contraseña en un terminal.
+- **El `$` en el `.env`.** Docker Compose cree que `$algo` es una variable y la sustituye. Entre comillas simples (`'...'`) el valor se toma tal cual. Por eso el hash va entre comillas simples.
+- **Código de sesión y su huella.** Al entrar, el backend inventa un código aleatorio (`secrets.token_urlsafe`) y se lo da al navegador en la cookie. En la base de datos guarda solo su huella SHA-256. Es la misma idea que con la contraseña: quien vea la base de datos no puede usar las sesiones. Aquí vale SHA-256 (rápido) porque el código es largo y aleatorio, imposible de adivinar; para contraseñas, que las elegimos las personas, hace falta Argon2 (lento).
+- **Atributos de la cookie.** `HttpOnly`: el JavaScript de la página no puede leerla. `SameSite=Lax`: otra web no puede usarla para hacer cambios en mi nombre. `Secure`: solo viaja por HTTPS. `Max-Age`: cuántos segundos dura (30 días = 2 592 000). `Path=/api`: solo se envía a la API.
+- **Renovar la sesión.** Cada petición con sesión válida mueve la caducidad a "ahora + 30 días" y vuelve a enviar la cookie. Mientras use la app, nunca caduca.
+- **Comparar en tiempo constante.** `hmac.compare_digest` tarda lo mismo aunque el usuario escrito se parezca mucho o poco al real. Además, la contraseña se comprueba siempre, aunque el usuario esté mal. Así nadie puede deducir nada midiendo cuánto tarda la respuesta.
+
+### API
+
+- **401 y 429.** `401 Unauthorized`: no has iniciado sesión o te has equivocado. `429 Too Many Requests`: demasiados intentos; la cabecera `Retry-After: 60` dice cuántos segundos esperar.
+- **Dependencia como portero.** `requerir_sesion` se pone delante de las rutas de listas y tareas con `dependencies=[Depends(requerir_sesion)]`. FastAPI la ejecuta antes que la ruta; si lanza un error 401, la ruta ni se ejecuta.
+- **Middleware.** Una pieza que procesa *todas* las peticiones antes de que lleguen a las rutas. `ProxyHeadersMiddleware` cambia la IP del "cliente" por la real que viene en `X-Forwarded-For`.
+- **Proxy y `X-Forwarded-For`.** Como el backend solo recibe peticiones a través de Vite o Caddy, la IP que ve es la de ellos. Estos intermediarios (proxies) apuntan la IP original en la cabecera `X-Forwarded-For`. Solo hay que fiarse de ella si el backend no se puede alcanzar directamente desde fuera, como es nuestro caso.
+- **Validar la configuración al arrancar.** `config.py` comprueba que el hash empieza por `$argon2`. Si se pegó mal, el backend no arranca y lo dice claramente, en vez de rechazar todas las contraseñas sin explicar por qué.
+
+### Pruebas
+
+- **Fixture `autouse`.** Se aplica sola a todas las pruebas. La usamos para poner un usuario y una contraseña de prueba en lugar de los del `.env`.
+- **`parametrize`.** Ejecuta la misma prueba con varios datos (usuario mal, contraseña mal, vacíos), y cada caso sale como una prueba aparte.
+- **"Viajar en el tiempo" en las pruebas.** Para no esperar un minuto de verdad, la prueba cambia las fechas en la base de datos (`momento - interval '61 seconds'`).

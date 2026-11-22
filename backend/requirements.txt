@@ -10,6 +10,9 @@ sqlalchemy==2.1.9
 psycopg[binary]==3.3.9
 alembic==1.20.1
 
+# Inicio de sesión: hash de la contraseña con Argon2
+argon2-cffi==25.1.0
+
 # Pruebas automáticas
 pytest==9.2.0
 httpx2==2.16.2
