@@ -1,11 +1,12 @@
 import uuid
 from datetime import UTC, datetime
+from typing import Any
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.modelos import Tarea
-from app.servicios import NoEncontrada
+from app.servicios import DatosNoValidos, NoEncontrada
 from app.servicios.listas import obtener_lista
 
 
@@ -58,13 +59,47 @@ def crear_tarea(sesion: Session, lista_id: uuid.UUID, titulo: str) -> Tarea:
 
 
 def cambiar_tarea(
-    sesion: Session, tarea_id: uuid.UUID, completada: bool | None
+    sesion: Session, tarea_id: uuid.UUID, cambios: dict[str, Any]
 ) -> Tarea:
-    """Cambia lo que se haya enviado. Al completar se guarda cuándo."""
+    """Cambia solo los campos que vienen en `cambios`.
+
+    `cambios` trae únicamente lo que envió el frontend (por ejemplo
+    `{"favorita": True}`), así que lo que no viene no se toca.
+
+    Reglas:
+    - Al completar o marcar favorita se guarda cuándo; al desmarcar se vacía.
+    - Solo puede haber hora si hay fecha. Quitar la fecha quita la hora.
+    """
     tarea = obtener_tarea(sesion, tarea_id)
+
+    # Primero se comprueba todo y después se cambia: si algo no vale,
+    # la tarea se queda exactamente como estaba.
+    fecha = cambios.get("fecha", tarea.fecha)
+    if cambios.get("hora") is not None and fecha is None:
+        raise DatosNoValidos("No se puede poner hora a una tarea sin fecha")
+
+    if "titulo" in cambios:
+        tarea.titulo = cambios["titulo"]
+    if "descripcion" in cambios:
+        tarea.descripcion = cambios["descripcion"]
+
+    if "fecha" in cambios:
+        tarea.fecha = cambios["fecha"]
+        if tarea.fecha is None:
+            tarea.hora = None  # sin fecha no hay hora
+    if "hora" in cambios:
+        tarea.hora = cambios["hora"]
+
+    completada = cambios.get("completada")
     if completada is not None and completada != tarea.completada:
         tarea.completada = completada
         tarea.completada_en = datetime.now(UTC) if completada else None
+
+    favorita = cambios.get("favorita")
+    if favorita is not None and favorita != tarea.favorita:
+        tarea.favorita = favorita
+        tarea.favorita_en = datetime.now(UTC) if favorita else None
+
     sesion.commit()
     return tarea
 

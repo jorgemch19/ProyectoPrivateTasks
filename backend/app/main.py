@@ -10,7 +10,12 @@ from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
 from app.dependencias import requerir_sesion
 from app.rutas import acceso, listas, tareas
-from app.servicios import CredencialesIncorrectas, DemasiadosIntentos, NoEncontrada
+from app.servicios import (
+    CredencialesIncorrectas,
+    DatosNoValidos,
+    DemasiadosIntentos,
+    NoEncontrada,
+)
 
 app = FastAPI(
     title="Private Tasks",
@@ -38,6 +43,17 @@ def responder_no_encontrada(_peticion: Request, error: NoEncontrada) -> JSONResp
     """Cuando un servicio dice "no existe", la API responde 404."""
     return JSONResponse(
         status_code=status.HTTP_404_NOT_FOUND, content={"detail": str(error)}
+    )
+
+
+@app.exception_handler(DatosNoValidos)
+def responder_datos_no_validos(
+    _peticion: Request, error: DatosNoValidos
+) -> JSONResponse:
+    """Cuando un cambio no cumple una regla, la API responde 422."""
+    return JSONResponse(
+        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+        content={"detail": str(error)},
     )
 
 

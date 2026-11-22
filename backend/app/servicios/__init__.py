@@ -9,6 +9,10 @@ class NoEncontrada(Exception):
     """La lista o la tarea no existe (o está borrada). La API responde 404."""
 
 
+class DatosNoValidos(Exception):
+    """El cambio no cumple una regla (por ejemplo, hora sin fecha). API: 422."""
+
+
 class CredencialesIncorrectas(Exception):
     """Usuario o contraseña incorrectos, sin decir cuál. La API responde 401."""
 

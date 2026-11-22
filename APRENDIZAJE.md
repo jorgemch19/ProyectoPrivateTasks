@@ -102,3 +102,25 @@ Lo que voy aprendiendo en cada fase, explicado con palabras sencillas.
 - **`role="alert"` y `role="status"`.** Indican qué tipo de mensaje es: un error importante o un aviso informativo. Los lectores de pantalla los leen en voz alta, y en las pruebas sirven para encontrarlos (`findByRole("alert")`).
 - **Backend falso con memoria.** En `App.test.tsx`, el fetch falso recuerda si hay sesión (`estado.conSesion`). Así una prueba puede "hacer caducar" la sesión a mitad de camino y comprobar qué hace la app.
 - **Ayudas de prueba compartidas.** `backendFalso`, `respuestaJson` y `llamadas` estaban dentro de `Columna.test.tsx`. Ahora están en `pruebas/backendFalso.ts` para que las usen todas las pruebas sin repetir código.
+
+## Fase 3A — Detalles de la tarea (backend)
+
+### Base de datos
+
+- **Añadir columnas a una tabla que ya tiene datos.** La migración `0003_detalles_tarea.py` usa `op.add_column`. Las tareas que ya existían necesitan un valor en las columnas nuevas: o la columna admite "vacío" (`NULL`, como `fecha`), o lleva un **`server_default`** (como `descripcion = ''` y `favorita = false`) que PostgreSQL pone en las filas viejas. Sin eso, la migración fallaría.
+- **`default` y `server_default`.** `default` lo pone Python al crear una tarea nueva; `server_default` lo pone PostgreSQL, y es el que sirve para las filas que ya existían.
+- **Fecha y hora "de reloj".** `date` (`2026-11-27`) y `time` (`18:00`) son tipos sin zona horaria: se guardan tal cual las escribo. Es distinto de `completada_en`, que es un **instante** (`DateTime` con zona): un momento exacto en el tiempo, igual en todo el mundo.
+
+### API
+
+- **PATCH parcial: "no lo envío" frente a "lo envío vacío".** `{"favorita": true}` no debe borrar la fecha, pero `{"fecha": null}` sí debe quitarla. Pydantic distingue los dos casos: `model_fields_set` dice qué campos llegaron de verdad, y `model_dump(exclude_unset=True)` devuelve solo esos. La ruta se los pasa al servicio como un diccionario `cambios`.
+- **Validadores de Pydantic.** `@field_validator` revisa *un* campo (quitar los segundos a la hora). `@model_validator` revisa *varios* a la vez (que solo la fecha y la hora puedan ser `null`).
+- **Reglas que dependen de lo guardado van en el servicio.** "Hora sin fecha" no se puede comprobar solo con lo que llega: `{"hora": "10:00"}` vale si la tarea ya tiene fecha. Por eso lo comprueba el servicio, que sí ve la tarea.
+- **Excepción propia → código de respuesta.** El servicio lanza `DatosNoValidos` y `main.py` la convierte en un **422**, igual que `NoEncontrada` se convierte en 404. Así el servicio no sabe nada de HTTP.
+- **Comprobar antes de cambiar.** El servicio revisa primero todas las reglas y solo después toca la tarea. Si algo no vale, la tarea queda exactamente como estaba.
+- **Idempotencia.** Repetir la misma petición da el mismo resultado: marcar favorita dos veces no cambia `favorita_en`. Importa porque Favoritas (fase 9) se ordena por ese momento.
+
+### Pruebas
+
+- **Fixture que usa otras fixtures.** `tarea` pide `crear_lista` y `crear_tarea` y devuelve una tarea lista para usar. Las pruebas solo escriben `def test_...(cliente, tarea)`.
+- **`**cambios` en la ayuda `cambiar`.** `cambiar(cliente, id, fecha=None)` envía exactamente `{"fecha": null}`: así cada prueba envía solo los campos que quiere probar.

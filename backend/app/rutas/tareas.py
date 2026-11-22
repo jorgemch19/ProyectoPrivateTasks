@@ -22,7 +22,10 @@ def crear_tarea(datos: TareaCrear, sesion: SesionBD):
 
 @router.patch("/{tarea_id}", response_model=TareaLeer)
 def cambiar_tarea(tarea_id: uuid.UUID, datos: TareaCambiar, sesion: SesionBD):
-    return tareas.cambiar_tarea(sesion, tarea_id, completada=datos.completada)
+    # exclude_unset=True: solo los campos que el frontend ha enviado de verdad.
+    # Así {"favorita": true} no se confunde con "y además quita la fecha".
+    cambios = datos.model_dump(exclude_unset=True)
+    return tareas.cambiar_tarea(sesion, tarea_id, cambios)
 
 
 @router.delete("/{tarea_id}", status_code=status.HTTP_204_NO_CONTENT)
