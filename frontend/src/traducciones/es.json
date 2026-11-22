@@ -17,6 +17,18 @@
     "marcarPendiente": "Marcar «{{titulo}}» como pendiente",
     "eliminar": "Eliminar «{{titulo}}»"
   },
+  "sesion": {
+    "subtitulo": "Inicia sesión para ver tus tareas",
+    "usuario": "Usuario",
+    "contrasena": "Contraseña",
+    "entrar": "Entrar",
+    "entrando": "Entrando…",
+    "cerrar": "Cerrar sesión",
+    "incorrectos": "Usuario o contraseña incorrectos",
+    "demasiadosIntentos": "Demasiados intentos. Prueba de nuevo en un minuto",
+    "caducada": "Tu sesión ha caducado. Vuelve a entrar para seguir donde estabas.",
+    "errorConexion": "No se ha podido conectar con el servidor. Inténtalo de nuevo."
+  },
   "errores": {
     "guardar": "No se ha podido guardar el cambio",
     "cargar": "No se han podido cargar los datos",

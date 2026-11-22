@@ -5,8 +5,7 @@ import { createRoot } from "react-dom/client";
 
 import "./traducciones/i18n";
 import "./estilos.css";
-import { ProveedorAvisos } from "./componentes/Aviso";
-import { PantallaTareas } from "./pantallas/PantallaTareas";
+import { App } from "./App";
 
 // TanStack Query: guarda en caché lo que llega del backend.
 const clienteQuery = new QueryClient({
@@ -19,9 +18,7 @@ const clienteQuery = new QueryClient({
 createRoot(document.getElementById("raiz")!).render(
   <StrictMode>
     <QueryClientProvider client={clienteQuery}>
-      <ProveedorAvisos>
-        <PantallaTareas />
-      </ProveedorAvisos>
+      <App />
     </QueryClientProvider>
   </StrictMode>,
 );

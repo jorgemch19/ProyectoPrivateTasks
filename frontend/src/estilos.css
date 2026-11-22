@@ -69,8 +69,19 @@ input {
   overflow-x: auto;
 }
 
+.cabecera__acciones {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .mensaje {
   color: var(--texto-suave);
+}
+
+.mensaje--centrado {
+  margin-top: 30vh;
+  text-align: center;
 }
 
 /* --- Botones --- */
@@ -96,6 +107,85 @@ input {
   border: 1px solid var(--borde);
   background: var(--superficie);
   color: var(--texto);
+}
+
+.boton-principal:disabled,
+.boton-secundario:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* --- Inicio de sesión --- */
+
+.acceso {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+
+.acceso__tarjeta {
+  width: 100%;
+  max-width: 360px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 32px 24px;
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+}
+
+.acceso__titulo {
+  margin: 0;
+  text-align: center;
+  font-size: 1.5rem;
+  color: var(--verde-oscuro);
+}
+
+.acceso__subtitulo {
+  margin: 0;
+  text-align: center;
+  color: var(--texto-suave);
+}
+
+.acceso__campo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.9rem;
+  color: var(--texto-suave);
+}
+
+.acceso__campo input {
+  padding: 10px 12px;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  color: var(--texto);
+  font-size: 1rem;
+}
+
+.acceso__campo input:focus {
+  border-color: var(--verde);
+  outline: 1px solid var(--verde);
+}
+
+.acceso__tarjeta .boton-principal {
+  padding: 10px 16px;
+}
+
+/* Mensaje de error (rojo) o informativo (verde, sesión caducada). */
+.acceso__mensaje {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #fbeaea;
+  color: var(--error);
+}
+
+.acceso__mensaje--info {
+  background: var(--verde-claro);
+  color: var(--verde-oscuro);
 }
 
 /* --- Nueva lista --- */

@@ -90,3 +90,15 @@ Lo que voy aprendiendo en cada fase, explicado con palabras sencillas.
 - **Fixture `autouse`.** Se aplica sola a todas las pruebas. La usamos para poner un usuario y una contraseña de prueba en lugar de los del `.env`.
 - **`parametrize`.** Ejecuta la misma prueba con varios datos (usuario mal, contraseña mal, vacíos), y cada caso sale como una prueba aparte.
 - **"Viajar en el tiempo" en las pruebas.** Para no esperar un minuto de verdad, la prueba cambia las fechas en la base de datos (`momento - interval '61 seconds'`).
+
+## Fase 2B — Inicio de sesión (frontend)
+
+- **Decidir qué pantalla se ve.** `App.tsx` pregunta al backend "¿tengo sesión?" (`GET /api/session`). Con la respuesta elige: pantalla de inicio de sesión o app. Es un simple `if` que devuelve un componente u otro.
+- **Un 401 que no es un error.** En `useSesion`, un 401 solo significa "todavía no has entrado", así que se convierte en `null` en lugar de tratarlo como fallo. En cualquier otra dirección, un 401 significa "tu sesión ha caducado".
+- **Avisar desde fuera de React.** `cliente.ts` no es un componente, pero necesita avisar a la app cuando llega un 401. `App.tsx` le deja registrada una función (`alCaducarSesion`) y `cliente.ts` la llama. Es como dejarle tu teléfono a alguien: "si pasa algo, llámame".
+- **`useEffect` con limpieza.** El efecto que registra esa función devuelve otra función que quita el registro. React la ejecuta cuando el componente desaparece, para no dejar avisos apuntando a algo que ya no existe.
+- **Olvidar los datos al salir.** Al cerrar sesión o al caducar, se borran de la caché de TanStack Query las listas y las tareas (`removeQueries`). Así no quedan datos privados en memoria y, al volver a entrar, se piden de nuevo.
+- **Atributos para los gestores de contraseñas.** `autoComplete="username"` y `"current-password"` le dicen al navegador qué es cada campo, para que pueda rellenarlos o guardar la contraseña. `type="password"` oculta lo que se escribe.
+- **`role="alert"` y `role="status"`.** Indican qué tipo de mensaje es: un error importante o un aviso informativo. Los lectores de pantalla los leen en voz alta, y en las pruebas sirven para encontrarlos (`findByRole("alert")`).
+- **Backend falso con memoria.** En `App.test.tsx`, el fetch falso recuerda si hay sesión (`estado.conSesion`). Así una prueba puede "hacer caducar" la sesión a mitad de camino y comprobar qué hace la app.
+- **Ayudas de prueba compartidas.** `backendFalso`, `respuestaJson` y `llamadas` estaban dentro de `Columna.test.tsx`. Ahora están en `pruebas/backendFalso.ts` para que las usen todas las pruebas sin repetir código.

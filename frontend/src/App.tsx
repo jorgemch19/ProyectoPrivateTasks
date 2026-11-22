@@ -1,0 +1,66 @@
+// Decide qué se ve: la pantalla de inicio de sesión o la app.
+//
+// "Volver a donde estaba" (spec, apartado 5): iniciar sesión no cambia la
+// dirección de la página, así que al entrar se pinta la misma pantalla que
+// había y sus datos se vuelven a pedir.
+import { useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+
+import { alCaducarSesion } from "./api/cliente";
+import { olvidarSesion, useSesion } from "./api/sesion";
+import { ProveedorAvisos } from "./componentes/Aviso";
+import { PantallaInicioSesion } from "./pantallas/PantallaInicioSesion";
+import { PantallaTareas } from "./pantallas/PantallaTareas";
+
+export function App() {
+  const { t } = useTranslation();
+  const clienteQuery = useQueryClient();
+  const sesion = useSesion();
+  const [caducada, setCaducada] = useState(false);
+
+  // Si cualquier petición recibe un 401, la sesión ha caducado:
+  // volvemos al inicio de sesión con su mensaje.
+  useEffect(
+    () =>
+      alCaducarSesion(() => {
+        setCaducada(true);
+        olvidarSesion(clienteQuery);
+      }),
+    [clienteQuery],
+  );
+
+  // Cuando vuelve a haber sesión, el mensaje de "caducada" ya no hace falta.
+  useEffect(() => {
+    if (sesion.data) {
+      setCaducada(false);
+    }
+  }, [sesion.data]);
+
+  if (sesion.isPending) {
+    return <p className="mensaje mensaje--centrado">{t("app.cargando")}</p>;
+  }
+
+  if (sesion.isError) {
+    return (
+      <p className="mensaje mensaje--centrado">
+        {t("errores.cargar")}{" "}
+        <button type="button" onClick={() => sesion.refetch()}>
+          {t("errores.reintentar")}
+        </button>
+      </p>
+    );
+  }
+
+  if (!sesion.data) {
+    return <PantallaInicioSesion caducada={caducada} />;
+  }
+
+  // El aviso de "No se ha podido guardar" vive solo dentro de la app con
+  // sesión: si la sesión caduca, desaparece junto con ella.
+  return (
+    <ProveedorAvisos>
+      <PantallaTareas />
+    </ProveedorAvisos>
+  );
+}

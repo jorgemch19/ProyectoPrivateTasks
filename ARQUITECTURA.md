@@ -143,6 +143,7 @@ FastAPI usa SQLAlchemy para traducir operaciones de Python a SQL (`SELECT`, `INS
 4. Un **portero** (`requerir_sesion` en `backend/app/dependencias.py`) está delante de listas y tareas: sin una sesión válida responde **401**. Si es válida, la renueva otros 30 días.
 5. Cerrar la sesión (`DELETE /api/session`) = borrar su fila. Por eso guardamos las sesiones en la base de datos: así funciona "Dispositivos conectados".
 6. **Demasiados intentos:** cada fallo se apunta en **intentos_fallidos** con la IP. Con 5 fallos de la misma IP en un minuto, esa IP recibe **429** durante ese minuto, incluso con la contraseña correcta.
+7. **En el frontend**, `App.tsx` pregunta al abrir `GET /api/session` y muestra la pantalla de inicio de sesión o la app. Si cualquier otra petición recibe un **401**, `cliente.ts` avisa a `App.tsx`, que borra los datos de la caché y vuelve al inicio de sesión con el mensaje "Tu sesión ha caducado". Entrar no cambia la dirección de la página, así que se vuelve a la misma pantalla.
 
 **La IP real detrás del proxy.** El backend nunca recibe las peticiones directamente: le llegan a través de Vite (en desarrollo) o de Caddy (en el VPS). Los dos añaden la cabecera `X-Forwarded-For` con la IP del navegador, y `ProxyHeadersMiddleware` (en `main.py`) la lee. Fiarse de esa cabecera es seguro porque el backend no está expuesto fuera de la red de Docker, y Caddy la reescribe con la IP real (no deja que el navegador la falsee).
 

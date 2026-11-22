@@ -32,15 +32,15 @@ Marca cada casilla cuando la tarea esté hecha y probada. Las fases están expli
 - [x] Usuario o contraseña incorrectos (401, sin decir cuál)
 - [x] Bloqueo por demasiados intentos: 5 fallos en 1 minuto desde la misma IP (429)
 - [x] Pruebas automáticas (backend: 39 con pytest, 18 de ellas nuevas)
-- [ ] Probarlo en `/api/docs` y hacer commit
+- [x] Probarlo en `/api/docs` y hacer commit
 
 ### 2B — Frontend
 
-- [ ] Pantalla de inicio de sesión con sus mensajes de error
-- [ ] Botón de cerrar sesión
-- [ ] Sesión caducada: volver al inicio de sesión y después al punto donde estaba
-- [ ] Pruebas automáticas (Vitest)
-- [ ] Probarlo y hacer commit
+- [x] Pantalla de inicio de sesión con sus mensajes de error
+- [x] Botón de cerrar sesión
+- [x] Sesión caducada: volver al inicio de sesión y después al punto donde estaba
+- [x] Pruebas automáticas (frontend: 16 con Vitest, 8 de ellas nuevas)
+- [x] Probarlo y hacer commit
 
 ## Fase 3 — Detalles de la tarea
 

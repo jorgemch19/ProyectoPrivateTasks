@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useCrearLista, useListas } from "../api/listas";
+import { useCerrarSesion } from "../api/sesion";
 import { Columna } from "../componentes/Columna";
 
 export function PantallaTareas() {
@@ -14,7 +15,10 @@ export function PantallaTareas() {
     <div className="pantalla">
       <header className="cabecera">
         <h1 className="cabecera__titulo">{t("app.titulo")}</h1>
-        <NuevaLista />
+        <div className="cabecera__acciones">
+          <NuevaLista />
+          <BotonCerrarSesion />
+        </div>
       </header>
 
       <main className="columnas">
@@ -38,6 +42,23 @@ export function PantallaTareas() {
         ))}
       </main>
     </div>
+  );
+}
+
+/** Cierra la sesión de este dispositivo y vuelve al inicio de sesión. */
+function BotonCerrarSesion() {
+  const { t } = useTranslation();
+  const cerrar = useCerrarSesion();
+
+  return (
+    <button
+      type="button"
+      className="boton-secundario"
+      onClick={() => cerrar.mutate()}
+      disabled={cerrar.isPending}
+    >
+      {t("sesion.cerrar")}
+    </button>
   );
 }
 
