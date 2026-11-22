@@ -26,7 +26,17 @@
     "plegar": "Plegar",
     "guardando": "Guardando…",
     "guardado": "Cambios guardados",
-    "completadas": "Completadas ({{n}})"
+    "completadas": "Completadas ({{n}})",
+    "fecha": "Fecha",
+    "hora": "Hora",
+    "quitarFecha": "Quitar fecha"
+  },
+  "fechas": {
+    "hoy": "Hoy",
+    "manana": "Mañana",
+    "haceUnDia": "Hace un día",
+    "haceDias": "Hace {{n}} días",
+    "conHora": "{{dia}}, {{hora}}"
   },
   "sesion": {
     "subtitulo": "Inicia sesión para ver tus tareas",

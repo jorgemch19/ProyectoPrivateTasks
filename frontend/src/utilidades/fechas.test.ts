@@ -1,0 +1,78 @@
+// Pruebas de las fechas: la tabla "Fechas relativas" del spec, una fila a una.
+// "Hoy" es siempre el domingo 22 de noviembre de 2026.
+import { describe, expect, it } from "vitest";
+
+import { tareaDePrueba } from "../pruebas/datos";
+import { diasEntre, estaVencida, hoyEn, textoFecha } from "./fechas";
+
+const HOY = "2026-11-22"; // domingo
+
+describe("hoyEn", () => {
+  it("el mismo instante puede ser un día distinto según la zona horaria", () => {
+    const instante = new Date("2026-11-03T23:30:00Z");
+
+    expect(hoyEn("Europe/Madrid", instante)).toBe("2026-11-04");
+    expect(hoyEn("America/New_York", instante)).toBe("2026-11-03");
+    expect(hoyEn("UTC", instante)).toBe("2026-11-03");
+  });
+});
+
+describe("diasEntre", () => {
+  it("cuenta los días, también hacia atrás y cruzando meses y años", () => {
+    expect(diasEntre(HOY, "2026-11-22")).toBe(0);
+    expect(diasEntre(HOY, "2026-11-27")).toBe(5);
+    expect(diasEntre(HOY, "2026-11-19")).toBe(-3);
+    expect(diasEntre("2026-12-31", "2027-01-01")).toBe(1);
+  });
+
+  it("no le afecta el cambio de hora de marzo", () => {
+    // En España, la noche del 28 al 29 de marzo de 2026 dura una hora menos.
+    expect(diasEntre("2026-03-28", "2026-03-30")).toBe(2);
+  });
+});
+
+describe("textoFecha", () => {
+  it.each([
+    // [fecha,       hora,       texto esperado]
+    ["2026-11-22", null, "Hoy"],
+    ["2026-11-22", "18:00:00", "Hoy, 18:00"],
+    ["2026-11-23", null, "Mañana"],
+    ["2026-11-23", "09:30:00", "Mañana, 9:30"],
+    ["2026-11-24", null, "Martes"], // dentro de 2 días
+    ["2026-11-27", null, "Viernes"], // dentro de 5 días
+    ["2026-11-28", "10:00:00", "Sábado, 10:00"], // dentro de 6 días
+    ["2026-11-29", null, "dom, 29 nov"], // dentro de 7 días: ya no es "esta semana"
+    ["2026-12-14", null, "lun, 14 dic"],
+    ["2027-01-04", null, "lun, 4 ene 2027"], // de otro año: con el año
+    ["2026-11-21", null, "Hace un día"],
+    ["2026-11-21", "18:00:00", "Hace un día"], // en las pasadas no se pone la hora
+    ["2026-11-19", null, "Hace 3 días"],
+    ["2025-11-22", null, "Hace 365 días"],
+  ])("%s %s → %s", (fecha, hora, esperado) => {
+    expect(textoFecha(fecha, hora, HOY)).toBe(esperado);
+  });
+
+  it("de un año a otro, mañana sigue siendo Mañana", () => {
+    expect(textoFecha("2027-01-01", null, "2026-12-31")).toBe("Mañana");
+  });
+});
+
+describe("estaVencida", () => {
+  it("pendiente con fecha anterior a hoy: vencida", () => {
+    expect(estaVencida(tareaDePrueba("Ayer", { fecha: "2026-11-21" }), HOY)).toBe(true);
+  });
+
+  it("hoy no está vencida, aunque su hora ya haya pasado", () => {
+    const tarea = tareaDePrueba("Esta mañana", { fecha: HOY, hora: "08:00:00" });
+    expect(estaVencida(tarea, HOY)).toBe(false);
+  });
+
+  it("una completada nunca está vencida", () => {
+    const tarea = tareaDePrueba("Hecha", { fecha: "2026-11-01", completada: true });
+    expect(estaVencida(tarea, HOY)).toBe(false);
+  });
+
+  it("sin fecha no está vencida", () => {
+    expect(estaVencida(tareaDePrueba("Algún día"), HOY)).toBe(false);
+  });
+});

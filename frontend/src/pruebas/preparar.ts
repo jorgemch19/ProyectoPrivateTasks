@@ -8,4 +8,5 @@ import "../traducciones/i18n";
 afterEach(() => {
   cleanup(); // quita de la pantalla lo que pintó la prueba anterior
   vi.unstubAllGlobals(); // devuelve fetch a su versión original
+  vi.useRealTimers(); // si una prueba fijó la fecha o los relojes, los devuelve
 });

@@ -1,4 +1,5 @@
-// La tarea desplegada: título y descripción editables, sin botón de guardar.
+// La tarea desplegada: título, descripción, fecha y hora editables, sin botón
+// de guardar.
 //
 // Guardado automático (spec: "se guarda sola"):
 // - cuando dejas de escribir durante PAUSA_GUARDADO milisegundos, y
@@ -70,6 +71,11 @@ export function DetalleTarea({ tarea, onPlegar }: Props) {
     return () => clearTimeout(temporizador);
   }, [titulo, descripcion]); // solo se reprograma cuando cambia lo escrito
 
+  /** Para la fecha y la hora: se envían en cuanto cambian. */
+  function cambiarAlMomento(cambios: CambiosTarea) {
+    cambiar.mutate({ id: tarea.id, cambios });
+  }
+
   function alSalirDelTitulo() {
     const tituloLimpio = titulo.trim();
     if (!tituloLimpio) {
@@ -111,6 +117,42 @@ export function DetalleTarea({ tarea, onPlegar }: Props) {
           rows={2}
         />
       </label>
+
+      {/* Fecha y hora se guardan al momento (sin esperar): se eligen de una
+          vez, no letra a letra. Sus valores salen de la tarea (la caché). */}
+      <div className="detalle__fecha">
+        <input
+          type="date"
+          className="pastilla"
+          value={tarea.fecha ?? ""}
+          onChange={(evento) => {
+            // Mientras se escribe la fecha a medias, el campo vale "": eso no
+            // es "quitar la fecha" (para eso está el botón), así que se ignora.
+            if (evento.target.value) {
+              cambiarAlMomento({ fecha: evento.target.value });
+            }
+          }}
+          aria-label={t("tareas.fecha")}
+        />
+        <input
+          type="time"
+          className="pastilla"
+          // "18:00:00" → "18:00", que es lo que entiende el campo.
+          value={tarea.hora?.slice(0, 5) ?? ""}
+          onChange={(evento) => cambiarAlMomento({ hora: evento.target.value || null })}
+          disabled={!tarea.fecha} // solo puede haber hora si hay fecha
+          aria-label={t("tareas.hora")}
+        />
+        {tarea.fecha && (
+          <button
+            type="button"
+            className="detalle__quitar"
+            onClick={() => cambiarAlMomento({ fecha: null })}
+          >
+            {t("tareas.quitarFecha")}
+          </button>
+        )}
+      </div>
 
       <div className="detalle__pie">
         <span className="detalle__estado" role="status">

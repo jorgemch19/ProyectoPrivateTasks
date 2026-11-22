@@ -62,14 +62,14 @@ Marca cada casilla cuando la tarea esté hecha y probada. Las fases están expli
 - [x] Sección Completadas (n) plegable
 - [x] Contador de pendientes de cada lista
 - [x] Pruebas automáticas (frontend: 28 con Vitest, 12 de ellas nuevas)
-- [ ] Probarlo y hacer commit
+- [x] Probarlo y hacer commit
 
 ### 3C — Fechas
 
-- [ ] Elegir fecha con hora opcional
-- [ ] Fechas relativas
-- [ ] Color de vencida (y vencida + favorita)
-- [ ] Pruebas automáticas
+- [x] Elegir fecha con hora opcional
+- [x] Fechas relativas
+- [x] Color de vencida (y vencida + favorita)
+- [x] Pruebas automáticas (frontend: 59 con Vitest, 31 de ellas nuevas)
 - [ ] Probarlo y hacer commit
 
 ## Fase 4 — Primer despliegue en el VPS

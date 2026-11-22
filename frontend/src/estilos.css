@@ -13,6 +13,9 @@
   --error: #b3261e;
   --favorita: #b7791f;
   --favorita-fondo: rgb(245 190 40 / 0.18);
+  /* Rojo neutro y algo más intenso: uno más pálido o anaranjado se confundía
+     con el amarillo de favorita. */
+  --vencida-fondo: rgb(220 30 30 / 0.16);
 
   --ancho-columna: 320px;
 
@@ -300,6 +303,13 @@ input {
   background: var(--favorita-fondo);
 }
 
+/* Spec: vencida → fondo rojo semitransparente. Va DESPUÉS de favorita:
+   si es las dos cosas, gana el rojo y la estrella sigue a la vista. */
+.tarea--vencida,
+.tarea--vencida:hover {
+  background: var(--vencida-fondo);
+}
+
 /* La tarea desplegada se distingue con un borde verde (como en el boceto). */
 .tarea--abierta {
   border-color: var(--verde);
@@ -343,6 +353,16 @@ input {
   color: var(--texto-suave);
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+
+.tarea__fecha {
+  font-size: 0.8rem;
+  color: var(--texto-suave);
+}
+
+.tarea--vencida .tarea__fecha {
+  color: var(--error);
+  font-weight: 600;
 }
 
 .tarea--hecha .tarea__titulo {
@@ -428,6 +448,48 @@ input {
 .detalle__descripcion:focus {
   border-color: var(--verde);
   outline: 1px solid var(--verde);
+}
+
+.detalle__fecha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Fecha y hora con aspecto de "pastilla", como en el boceto. */
+.pastilla {
+  padding: 4px 10px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: var(--verde-claro);
+  color: var(--verde-oscuro);
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.pastilla:focus {
+  border-color: var(--verde);
+  outline: none;
+}
+
+.pastilla:disabled {
+  background: var(--fondo);
+  color: var(--texto-suave);
+  cursor: default;
+}
+
+.detalle__quitar {
+  padding: 2px 6px;
+  border: none;
+  background: none;
+  color: var(--texto-suave);
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.detalle__quitar:hover {
+  color: var(--error);
 }
 
 .detalle__pie {

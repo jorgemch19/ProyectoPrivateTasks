@@ -1,0 +1,125 @@
+// Fechas de las tareas: qué día es hoy, cómo se muestran ("Hoy", "Viernes",
+// "Hace 3 días"...) y cuándo una tarea está vencida.
+//
+// Las fechas de las tareas son "de reloj": un día ("2026-11-27") y, si acaso,
+// una hora ("18:00:00"), sin zona horaria. Lo único que depende de la zona
+// horaria es saber qué día es HOY. Por eso todas estas funciones reciben `hoy`
+// en vez de mirarlo ellas: así son fáciles de probar con cualquier fecha.
+//
+// Para los nombres de días y meses se usa Intl, que viene con el navegador
+// y ya sabe español e inglés (fase 12).
+import type { Tarea } from "../api/tareas";
+import i18n from "../traducciones/i18n";
+
+const MILISEGUNDOS_DIA = 24 * 60 * 60 * 1000;
+
+/**
+ * La zona horaria con la que se decide qué día es hoy.
+ * PROVISIONAL: la del navegador. En la fase 12 será la de Ajustes.
+ */
+export function zonaHoraria(): string {
+  return Intl.DateTimeFormat().resolvedOptions().timeZone;
+}
+
+/**
+ * Qué día es hoy en una zona horaria, como "2026-11-22".
+ * El mismo instante puede ser un día distinto según la zona: las 23:30 UTC
+ * del 3 de noviembre ya son el 4 en Madrid.
+ */
+export function hoyEn(zona: string, ahora: Date = new Date()): string {
+  const partes = new Intl.DateTimeFormat("en-CA", {
+    timeZone: zona,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(ahora);
+  const parte = (tipo: string) => partes.find((p) => p.type === tipo)?.value;
+  return `${parte("year")}-${parte("month")}-${parte("day")}`;
+}
+
+/** Un día "de reloj" ("2026-11-27") como fecha a las 00:00 UTC. */
+function comoFechaUtc(dia: string): Date {
+  const [anio, mes, diaMes] = dia.split("-").map(Number);
+  return new Date(Date.UTC(anio, mes - 1, diaMes));
+}
+
+/** Cuántos días hay de `desde` a `hasta` (negativo si `hasta` es antes). */
+export function diasEntre(desde: string, hasta: string): number {
+  // En UTC no hay cambios de hora, así que cada día dura exactamente 24 h.
+  return Math.round(
+    (comoFechaUtc(hasta).getTime() - comoFechaUtc(desde).getTime()) / MILISEGUNDOS_DIA,
+  );
+}
+
+/** Formatea un día con Intl, en el idioma de la app. */
+function formatearDia(dia: string, opciones: Intl.DateTimeFormatOptions): string {
+  return new Intl.DateTimeFormat(i18n.language, { ...opciones, timeZone: "UTC" }).format(
+    comoFechaUtc(dia),
+  );
+}
+
+/** "18:00:00" → "18:00"; "09:30:00" → "9:30". */
+function formatearHora(hora: string): string {
+  const [horas, minutos] = hora.split(":").map(Number);
+  return new Intl.DateTimeFormat(i18n.language, {
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: "UTC",
+  }).format(new Date(Date.UTC(2000, 0, 1, horas, minutos)));
+}
+
+const conMayuscula = (texto: string) => texto.charAt(0).toUpperCase() + texto.slice(1);
+
+/**
+ * El texto de la fecha de una tarea (spec, "Fechas relativas"):
+ *
+ * | Fecha                   | Texto                                   |
+ * | ----------------------- | --------------------------------------- |
+ * | Hoy                     | "Hoy" (con hora: "Hoy, 18:00")          |
+ * | Mañana                  | "Mañana"                                |
+ * | En los próximos 6 días  | "Viernes"                               |
+ * | Más adelante            | "lun, 3 nov" (con el año si es de otro) |
+ * | Ayer                    | "Hace un día"                           |
+ * | Antes                   | "Hace 3 días"                           |
+ *
+ * La hora se añade a las de hoy y a las futuras ("Viernes, 9:30"),
+ * como en el boceto. En las pasadas no aporta nada.
+ */
+export function textoFecha(fecha: string, hora: string | null, hoy: string): string {
+  const dias = diasEntre(hoy, fecha);
+
+  if (dias === -1) {
+    return i18n.t("fechas.haceUnDia");
+  }
+  if (dias < -1) {
+    return i18n.t("fechas.haceDias", { n: -dias });
+  }
+
+  let dia: string;
+  if (dias === 0) {
+    dia = i18n.t("fechas.hoy");
+  } else if (dias === 1) {
+    dia = i18n.t("fechas.manana");
+  } else if (dias <= 6) {
+    dia = conMayuscula(formatearDia(fecha, { weekday: "long" }));
+  } else {
+    const mismoAnio = fecha.slice(0, 4) === hoy.slice(0, 4);
+    dia = formatearDia(fecha, {
+      weekday: "short",
+      day: "numeric",
+      month: "short",
+      year: mismoAnio ? undefined : "numeric",
+    });
+  }
+
+  if (!hora) {
+    return dia;
+  }
+  return i18n.t("fechas.conHora", { dia, hora: formatearHora(hora) });
+}
+
+/** Spec: una tarea está vencida si está pendiente y su fecha es anterior a hoy. */
+export function estaVencida(tarea: Tarea, hoy: string): boolean {
+  // Los días "AAAA-MM-DD" se pueden comparar como texto: el orden es el mismo.
+  return !tarea.completada && tarea.fecha !== null && tarea.fecha < hoy;
+}

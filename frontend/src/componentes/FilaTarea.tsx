@@ -5,6 +5,7 @@
 import { useTranslation } from "react-i18next";
 
 import type { CambiosTarea, Tarea } from "../api/tareas";
+import { estaVencida, hoyEn, textoFecha, zonaHoraria } from "../utilidades/fechas";
 import { DetalleTarea } from "./DetalleTarea";
 
 type Props = {
@@ -25,12 +26,16 @@ export function FilaTarea({
   onEliminar,
 }: Props) {
   const { t } = useTranslation();
-  const { titulo, descripcion, completada, favorita } = tarea;
+  const { titulo, descripcion, fecha, hora, completada, favorita } = tarea;
+  const hoy = hoyEn(zonaHoraria());
+  const vencida = estaVencida(tarea, hoy);
 
-  // Las clases deciden los colores en estilos.css.
+  // Las clases deciden los colores en estilos.css. Vencida y favorita a la
+  // vez: manda el rojo, y la estrella sigue a la vista (spec, Diseño).
   const clases = ["tarea"];
   if (completada) clases.push("tarea--hecha");
   if (favorita) clases.push("tarea--favorita");
+  if (vencida) clases.push("tarea--vencida");
   if (abierta) clases.push("tarea--abierta");
 
   return (
@@ -62,6 +67,9 @@ export function FilaTarea({
             {descripcion && (
               // Solo la primera línea, como en el boceto.
               <span className="tarea__descripcion">{descripcion.split("\n")[0]}</span>
+            )}
+            {fecha && (
+              <span className="tarea__fecha">{textoFecha(fecha, hora, hoy)}</span>
             )}
           </button>
         )}

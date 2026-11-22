@@ -2,7 +2,7 @@
 // se sustituye fetch por una función que responde lo que cada prueba necesita.
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Tarea } from "../api/tareas";
 import { backendFalso, llamadas, respuestaJson } from "../pruebas/backendFalso";
@@ -217,5 +217,64 @@ describe("Columna", () => {
 
     expect(await screen.findByText("Plazas limitadas")).toBeInTheDocument();
     expect(screen.queryByText(/Preguntar en secretaría/)).not.toBeInTheDocument();
+  });
+
+  // --- Fase 3C: fechas y colores ---
+
+  describe("con hoy = domingo 22 de noviembre de 2026", () => {
+    beforeEach(() => {
+      // Solo se falsea la fecha del reloj; los temporizadores siguen siendo reales.
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date("2026-11-22T12:00:00Z"));
+    });
+
+    it("muestra la fecha relativa bajo el título", async () => {
+      backendConTareas([
+        tareaDePrueba("Informe", { fecha: "2026-11-22", hora: "18:00:00" }),
+        tareaDePrueba("Reunión", { fecha: "2026-11-27" }),
+      ]);
+      pintarColumna();
+
+      expect(await screen.findByText("Hoy, 18:00")).toBeInTheDocument();
+      expect(screen.getByText("Viernes")).toBeInTheDocument();
+    });
+
+    it("una tarea vencida sale en rojo", async () => {
+      backendConTareas([
+        tareaDePrueba("Revisar la propuesta", { fecha: "2026-11-21" }),
+        tareaDePrueba("Para hoy", { fecha: "2026-11-22" }),
+      ]);
+      pintarColumna();
+
+      const vencida = (await screen.findByText("Hace un día")).closest("li");
+      expect(vencida).toHaveClass("tarea--vencida");
+      expect(screen.getByText("Hoy").closest("li")).not.toHaveClass("tarea--vencida");
+    });
+
+    it("vencida y favorita: en rojo y con la estrella a la vista", async () => {
+      backendConTareas([
+        tareaDePrueba("Pagar el alquiler", { fecha: "2026-11-19", favorita: true }),
+      ]);
+      pintarColumna();
+
+      const estrella = await screen.findByRole("button", {
+        name: "Marcar «Pagar el alquiler» como favorita",
+      });
+      expect(estrella).toHaveAttribute("aria-pressed", "true");
+      expect(estrella).toHaveTextContent("★");
+      expect(estrella.closest("li")).toHaveClass("tarea--vencida", "tarea--favorita");
+      expect(screen.getByText("Hace 3 días")).toBeInTheDocument();
+    });
+
+    it("una completada con fecha pasada no sale en rojo", async () => {
+      backendConTareas([
+        tareaDePrueba("Entregada", { fecha: "2026-11-01", completada: true }),
+      ]);
+      pintarColumna();
+
+      await userEvent.click(await screen.findByRole("button", { name: "Completadas (1)" }));
+
+      expect(screen.getByText("Entregada").closest("li")).not.toHaveClass("tarea--vencida");
+    });
   });
 });

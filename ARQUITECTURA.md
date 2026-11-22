@@ -81,7 +81,7 @@ Solo Caddy está expuesto a internet (puertos 80 y 443). El backend y la base de
 | **react-i18next** | Traducciones. Los textos van en archivos `es.json` y `en.json` en vez de escritos dentro del código. |
 | **dnd-kit** | Arrastrar y soltar tareas y columnas (fase 7). |
 | **Lucide** | Colección grande de iconos libres para las listas, con buscador (fase 8). |
-| **date-fns** | Calcular y mostrar fechas: "Hoy", "Mañana", "Hace 3 días", con la zona horaria de Ajustes. |
+| **Intl** (viene con el navegador) | Calcular y mostrar fechas: "Hoy", "Mañana", "Hace 3 días", con la zona horaria de Ajustes. Sustituye a date-fns, que se había previsto: no hace falta instalar nada y ya sabe inglés (ver apartado 8). |
 | **Fontsource** | La letra de la app servida desde mi propio servidor, en vez de cargarla de Google Fonts. Así el navegador no avisa a Google cada vez que abro la app. |
 | **vite-plugin-pwa** | Convierte la web en instalable y crea el *service worker* que la hace funcionar sin conexión (fase 14). |
 | **Vitest + Playwright** | Pruebas del frontend: Vitest para piezas sueltas y Playwright para los recorridos completos en un navegador real (fase 15). |
@@ -190,6 +190,8 @@ Como lo borrado solo se marca con `borrada_en`, deshacer un borrado es simplemen
 
 - **`borrada_en`:** borrar no elimina la fila, solo la marca. Esto permite **Deshacer** y la futura sincronización con Android.
 - **Fecha y hora "de reloj":** se guardan tal cual las escribes (`2026-11-27` y `18:00`), sin convertir a UTC, para que una tarea del viernes nunca aparezca el jueves. La zona horaria de Ajustes se usa para saber qué día es "hoy" (y con eso, qué está vencido y qué es "Mañana") y para convertir las fechas al importar desde Google.
+- **Dónde se calcula "hoy":** las fechas relativas y el color de vencida se calculan en el frontend (`frontend/src/utilidades/fechas.ts`), porque son cosas de *cómo se ve*. Hasta la fase 12, la zona horaria es la del navegador: sale de una sola función, `zonaHoraria()`, que en la fase 12 leerá la de Ajustes.
+- **Solo hay hora si hay fecha:** el backend rechaza una hora sin fecha (422) y, al quitar la fecha, quita también la hora.
 
 ## 6. Desarrollo y producción
 
@@ -242,3 +244,8 @@ Aprobadas el 21 de noviembre de 2026, al cerrar la Fase 0.
 2. **Caddy como puerta HTTPS** (en lugar de Nginx). Caddy consigue el certificado solo y su configuración ocupa pocas líneas.
 3. **Sesión con cookie guardada en la base de datos** (en lugar de tokens JWT). Encaja con "Dispositivos conectados" y con poder cerrar una sesión concreta.
 4. **Las piezas de apoyo del apartado 3.** Son todas de código abierto, sin servicios externos ni seguimiento, como pide el spec.
+
+Aprobadas el 22 de noviembre de 2026, con el plan de la Fase 3:
+
+5. **Fechas con `Intl` en lugar de date-fns.** Para los textos del spec ("Hoy", "Viernes", "lun, 3 nov", "Hace 3 días") basta con `Intl.DateTimeFormat` y una resta de días. Es una librería menos.
+6. **Zona horaria provisional = la del navegador**, hasta que los Ajustes (fase 12) tengan la suya.

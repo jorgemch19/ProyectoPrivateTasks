@@ -149,3 +149,28 @@ Lo que voy aprendiendo en cada fase, explicado con palabras sencillas.
 - **Relojes de mentira.** `vi.useFakeTimers()` congela el tiempo y `vi.advanceTimersByTime(1000)` lo hace avanzar un segundo al momento. Así se prueba el "espera 1 segundo y guarda" sin esperar de verdad, y se comprueba que antes de ese segundo no se ha enviado nada.
 - **Backend falso con memoria.** `backendConTareas` aplica los `PATCH` a su lista de tareas. Cuando la columna vuelve a pedirlas, recibe el resultado del cambio, como con el servidor de verdad.
 - **Ayudas compartidas.** `tareaDePrueba("Título", { favorita: true })` crea una tarea completa cambiando solo lo que importa, y `pintarConProveedores` pinta con la caché y los avisos. Antes cada archivo de pruebas repetía eso.
+
+## Fase 3C — Fechas
+
+### Fechas "de reloj" y zonas horarias
+
+- **Lo único que depende de la zona horaria es "hoy".** La tarea guarda un día de reloj (`2026-11-27`), igual en todo el mundo. Lo que cambia según dónde estés es qué día es hoy: las 23:30 UTC del 3 de noviembre ya son el 4 en Madrid. `hoyEn(zona)` lo calcula, y todo lo demás (Hoy, Mañana, vencida) se deduce comparando días.
+- **Funciones puras.** `textoFecha(fecha, hora, hoy)` y `estaVencida(tarea, hoy)` no miran el reloj: reciben `hoy`. Con los mismos datos dan siempre el mismo resultado, y por eso se prueban fácil con cualquier fecha.
+- **Contar días en UTC.** Para saber cuántos días hay entre dos fechas, las dos se ponen a las 00:00 UTC y se restan. En UTC no hay cambio de hora, así que cada día dura exactamente 24 horas y la cuenta no falla en marzo ni en octubre.
+- **Comparar días como texto.** `"2026-11-21" < "2026-11-22"` funciona porque el formato AAAA-MM-DD ordena igual como texto que como fecha.
+- **`Intl.DateTimeFormat`.** Viene con el navegador y sabe escribir fechas en cada idioma: `{ weekday: "long" }` da "viernes", y `{ weekday: "short", day: "numeric", month: "short" }` da "lun, 3 nov". En la fase 12, al cambiar el idioma a inglés, saldrá "Mon, Nov 3" sin tocar nada más.
+- **Un solo punto que cambiar.** `zonaHoraria()` devuelve de momento la zona del navegador. En la fase 12 solo habrá que cambiar esa función para que use la de Ajustes.
+
+### Campos de fecha y hora
+
+- **`<input type="date">` y `<input type="time">`.** El navegador pone su propio calendario y reloj para elegir, sin librerías. El valor es texto: `"2026-11-27"` y `"18:00"`.
+- **Guardar al momento o con pausa.** El título se escribe letra a letra, así que espera a que pares. La fecha se elige de una vez, así que se envía en cuanto cambia.
+- **Un campo a medio escribir vale `""`.** Mientras tecleas una fecha incompleta, el campo dice "vacío". Eso no significa "quitar la fecha", así que se ignora. Para quitarla está el botón **Quitar fecha**.
+- **Un color semitransparente se mezcla con lo de debajo.** `rgb(220 60 50 / 0.12)` sobre blanco daba un melocotón muy pálido que, en pantalla, se confundía con el amarillo de favorita. Ahora es un rojo neutro (verde y azul iguales) y algo más intenso: `rgb(220 30 30 / 0.16)`. Lección: el color de verdad se comprueba mirándolo en la pantalla, no leyendo el código.
+- **El orden del CSS decide.** Las reglas de `.tarea--vencida` van después de las de `.tarea--favorita`. Si una tarea tiene las dos clases, gana la última: fondo rojo, con la estrella todavía a la vista.
+
+### Pruebas
+
+- **`it.each`.** Una sola prueba con una tabla de casos: cada fila (fecha, hora, texto esperado) sale como una prueba aparte. Es casi una copia de la tabla del spec.
+- **Fijar la fecha sin parar los relojes.** `vi.useFakeTimers({ toFake: ["Date"] })` y `vi.setSystemTime(...)` hacen que `new Date()` sea siempre el 22 de noviembre, mientras los temporizadores siguen funcionando de verdad. `preparar.ts` devuelve el reloj real después de cada prueba.
+- **`fireEvent.change`.** Para un campo de fecha se simula "el valor ha cambiado" de una vez, como al elegir un día en el calendario. Escribir tecla a tecla no tiene sentido en este tipo de campo.
