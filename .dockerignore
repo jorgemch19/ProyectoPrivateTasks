@@ -1,0 +1,14 @@
+# Solo lo usa la imagen de Caddy de producción (frontend/Dockerfile.prod),
+# que se construye desde la raíz del proyecto. Las imágenes de desarrollo
+# usan los .dockerignore de backend/ y frontend/.
+#
+# Se deja fuera TODO (*) y después se deja entrar solo lo necesario (!).
+# Así nunca se cuela el .env ni las copias de seguridad.
+
+*
+!Caddyfile
+!frontend
+
+# Dentro de frontend/, lo que se genera o se instala dentro del contenedor.
+frontend/node_modules
+frontend/dist

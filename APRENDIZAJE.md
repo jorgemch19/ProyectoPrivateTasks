@@ -174,3 +174,32 @@ Lo que voy aprendiendo en cada fase, explicado con palabras sencillas.
 - **`it.each`.** Una sola prueba con una tabla de casos: cada fila (fecha, hora, texto esperado) sale como una prueba aparte. Es casi una copia de la tabla del spec.
 - **Fijar la fecha sin parar los relojes.** `vi.useFakeTimers({ toFake: ["Date"] })` y `vi.setSystemTime(...)` hacen que `new Date()` sea siempre el 22 de noviembre, mientras los temporizadores siguen funcionando de verdad. `preparar.ts` devuelve el reloj real después de cada prueba.
 - **`fireEvent.change`.** Para un campo de fecha se simula "el valor ha cambiado" de una vez, como al elegir un día en el calendario. Escribir tecla a tecla no tiene sentido en este tipo de campo.
+
+## Fase 4A — Empaquetado para producción
+
+### Desarrollo y producción
+
+- **Dos formas de arrancar la misma app.** En desarrollo (`compose.yml`) se busca comodidad: tu código se comparte con los contenedores y todo se reinicia al guardar. En producción (`compose.prod.yml`) se busca que sea estable y segura. El código va **copiado dentro** de las imágenes, no hay recarga y todo vuelve a arrancar solo (`restart: unless-stopped`) si se cae o se reinicia el servidor.
+- **Nombre de proyecto (`name:`).** Docker Compose agrupa contenedores y volúmenes por proyecto. Desarrollo se llama `proyectoprivatetasks` y producción `privatetasks`, así que sus bases de datos son volúmenes distintos y nunca se mezclan, aunque los dos estén arrancados en el mismo ordenador.
+- **Variables obligatorias.** `${DOMINIO:?mensaje}` hace que Docker Compose se pare con ese mensaje si falta la variable, en vez de arrancar algo roto.
+- **Varios archivos de Compose a la vez.** `-f compose.prod.yml -f compose.puertos.yml` suma el segundo al primero. Así, lo común está una sola vez y lo que cambia según el servidor (abrir o no los puertos) va aparte. `COMPOSE_FILE` en el `.env` hace lo mismo sin tener que escribirlo en cada comando.
+
+### Build en dos etapas
+
+- **"Multi-stage build".** El `Dockerfile.prod` tiene dos `FROM`. La primera etapa (con Node) compila React y genera `dist/`. La segunda empieza limpia desde Caddy y solo copia `dist/` (`COPY --from=compilar`). Node, `node_modules` y el código fuente no llegan a la imagen final: es más pequeña y tiene menos cosas que puedan fallar o atacarse.
+- **`npm ci` en vez de `npm install`.** Instala exactamente lo que dice `package-lock.json` y nunca lo cambia. Así lo que se compila en el servidor es lo mismo que probaste.
+- **El contexto de construcción.** Es la carpeta que Docker puede ver al construir. La imagen de Caddy necesita `frontend/` y el `Caddyfile`, así que se construye desde la raíz. El `.dockerignore` de la raíz funciona como una lista blanca: primero lo excluye todo (`*`) y luego deja pasar solo lo necesario (`!frontend`). Así el `.env` nunca se cuela en una imagen.
+
+### Caddy, la puerta
+
+- **Proxy inverso.** Caddy recibe todas las peticiones y decide a dónde van: `/api/*` al backend y lo demás a los archivos del frontend. El navegador solo ve una dirección.
+- **`try_files {path} /index.html`.** React decide la pantalla según la dirección (`/calendario`), pero ese archivo no existe en el disco. Si el archivo no existe, Caddy entrega `index.html` y React hace el resto.
+- **HTTPS automático.** Si en `DOMINIO` pones un nombre (`tareas.tudominio.com`), Caddy pide el certificado a Let's Encrypt, lo renueva y redirige de HTTP a HTTPS. Con `localhost` se fabrica un certificado propio, y por eso el navegador avisa. Con `:80` no pone HTTPS, porque ya lo hace otra puerta delante (EasyPanel).
+- **Caché en el navegador.** Los archivos de `/assets` llevan una huella en el nombre (`index-C-sZSf6l.js`): si cambian, cambia el nombre. Por eso se pueden guardar "para siempre" (`immutable`). `index.html` se revisa siempre (`no-cache`), y así, tras una actualización, el navegador ve los nombres nuevos.
+- **Cabeceras de seguridad.** `X-Frame-Options DENY` impide que otra web meta la app en un marco para engañarte con clics. `nosniff` impide que el navegador trate un archivo como si fuera de otro tipo. `Referrer-Policy` evita enviar la dirección de la app a webs externas.
+
+### La IP real detrás de dos puertas
+
+- **El problema.** En EasyPanel, el camino es navegador → Traefik → Caddy → backend. El backend necesita la IP del navegador para el bloqueo por demasiados intentos. Cada puerta la apunta en la cabecera `X-Forwarded-For`, pero el navegador también puede escribir esa cabecera e inventarse una IP.
+- **La solución.** Caddy solo se fía de puertas con IP privada, es decir, de dentro del servidor (`trusted_proxies private_ranges`). Además lee la cabecera de derecha a izquierda (`trusted_proxies_strict`): la IP de la derecha la ha añadido Traefik, y lo que haya a su izquierda puede ser inventado. Al backend le envía una sola IP, ya calculada (`{client_ip}`).
+- **Comprobado.** Se envió `X-Forwarded-For: 6.6.6.6, 81.40.1.2`, simulando una IP falsa del navegador más la real que añade Traefik. El backend apuntó `81.40.1.2`.

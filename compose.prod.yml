@@ -1,0 +1,78 @@
+# Arranque en PRODUCCIÓN (en el servidor).
+#
+# Tres contenedores:
+#   db       → PostgreSQL, guarda los datos
+#   backend  → FastAPI, la API en /api/...
+#   caddy    → la "puerta": sirve el frontend compilado y reenvía /api al backend
+#
+# Los valores ${...} salen del archivo .env (copia de .env.example).
+#
+# Sirve igual para los dos servidores; solo cambia el .env (ver DESPLIEGUE.md):
+#   - EasyPanel:      DOMINIO=:80. EasyPanel pone el HTTPS y envía el tráfico a
+#                     caddy:80. Este archivo no publica puertos (EasyPanel lo pide así).
+#   - Ubuntu limpio:  DOMINIO=tareas.tudominio.com, y compose.puertos.yml abre
+#                     los puertos 80 y 443 para que Caddy ponga el HTTPS.
+
+# Nombre de proyecto distinto del de desarrollo: así sus contenedores y su
+# volumen de datos nunca se mezclan con los de compose.yml en tu ordenador.
+name: privatetasks
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      # Volumen con nombre: los datos sobreviven aunque se borre el contenedor.
+      # (Sin db/init: en producción no hace falta la base de datos de pruebas.)
+      - datos-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+    # Si el contenedor se cae o el servidor se reinicia, vuelve a arrancar solo.
+    restart: unless-stopped
+
+  backend:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      APP_USUARIO: ${APP_USUARIO}
+      APP_HASH_CONTRASENA: ${APP_HASH_CONTRASENA}
+      # Con HTTPS, la cookie de sesión solo viaja cifrada.
+      COOKIE_SEGURA: "true"
+    # Pone las tablas al día (migraciones) y arranca la API.
+    # Sin --reload: el código no cambia mientras está en marcha.
+    # "exec" hace que Uvicorn sustituya a sh: así recibe directamente la orden
+    # de pararse y se cierra limpio.
+    command: sh -c "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  caddy:
+    build:
+      # Desde la raíz: la imagen necesita frontend/ y el Caddyfile.
+      context: .
+      dockerfile: frontend/Dockerfile.prod
+    environment:
+      # Si falta en el .env, Docker Compose se para y lo dice.
+      DOMINIO: ${DOMINIO:?Falta DOMINIO en el .env (ver .env.example)}
+    volumes:
+      # Certificados HTTPS y configuración de Caddy. Se guardan para no pedir
+      # un certificado nuevo en cada arranque (Let's Encrypt limita cuántos
+      # se pueden pedir por semana).
+      - caddy-datos:/data
+      - caddy-config:/config
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  datos-db:
+  caddy-datos:
+  caddy-config:

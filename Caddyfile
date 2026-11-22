@@ -1,0 +1,70 @@
+# Configuración de Caddy, la "puerta" de la app en PRODUCCIÓN.
+#
+# - "/api/..."  → se reenvía al backend (FastAPI).
+# - todo lo demás → los archivos del frontend ya compilado (en /srv).
+#
+# La dirección del sitio sale de la variable DOMINIO del .env:
+#   DOMINIO=tareas.tudominio.com  → Caddy consigue y renueva SOLO el
+#                                   certificado HTTPS (Let's Encrypt).
+#   DOMINIO=:80                   → Caddy escucha en HTTP sin certificado.
+#                                   Es el modo EasyPanel: allí el HTTPS lo
+#                                   pone EasyPanel (Traefik), delante de Caddy.
+{
+	servers {
+		# ¿De quién nos fiamos cuando dice "la IP real del navegador es X"
+		# (cabecera X-Forwarded-For)? Solo de direcciones privadas, es decir,
+		# de otra puerta dentro del mismo servidor (Traefik en EasyPanel).
+		# Una petición que llega directa de internet nunca es de confianza:
+		# su IP es la de la conexión, diga lo que diga la cabecera.
+		trusted_proxies static private_ranges
+		# Lee la cabecera de derecha a izquierda y se queda con la primera IP
+		# que no sea de confianza: la que añadió nuestra propia puerta, no
+		# una que el navegador haya escrito para hacerse pasar por otro.
+		trusted_proxies_strict
+	}
+}
+
+{$DOMINIO} {
+	# Comprime las respuestas: la app carga antes, sobre todo en el móvil.
+	encode zstd gzip
+
+	header {
+		# El navegador no "adivina" el tipo de un archivo.
+		X-Content-Type-Options nosniff
+		# Al pulsar un enlace externo, no se envía la dirección de la app.
+		Referrer-Policy same-origin
+		# Ninguna otra web puede meter la app dentro de un marco (iframe).
+		X-Frame-Options DENY
+		# No anunciar qué servidor somos.
+		-Server
+	}
+
+	handle /api/* {
+		reverse_proxy backend:8000 {
+			# Al backend le llega UNA sola IP: la real del navegador
+			# (calculada con las reglas de arriba). Así el bloqueo por
+			# demasiados intentos de inicio de sesión no se puede engañar.
+			header_up X-Forwarded-For {client_ip}
+		}
+	}
+
+	handle {
+		root * /srv
+
+		# Los archivos de /assets llevan una huella en el nombre
+		# (index-3f9a2c.js): si cambian, cambia el nombre. Se pueden guardar
+		# en el navegador para siempre.
+		@assets path /assets/*
+		header @assets Cache-Control "public, max-age=31536000, immutable"
+
+		# Todo lo demás (sobre todo index.html) se comprueba siempre con el
+		# servidor, para que tras una actualización se vea la versión nueva.
+		@resto not path /assets/*
+		header @resto Cache-Control "no-cache"
+
+		# Si el archivo no existe, se sirve index.html y React decide qué
+		# pantalla mostrar.
+		try_files {path} /index.html
+		file_server
+	}
+}

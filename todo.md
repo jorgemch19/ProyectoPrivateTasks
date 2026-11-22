@@ -70,17 +70,34 @@ Marca cada casilla cuando la tarea esté hecha y probada. Las fases están expli
 - [x] Fechas relativas
 - [x] Color de vencida (y vencida + favorita)
 - [x] Pruebas automáticas (frontend: 59 con Vitest, 31 de ellas nuevas)
-- [ ] Probarlo y hacer commit
+- [x] Probarlo y hacer commit
 
 ## Fase 4 — Primer despliegue en el VPS
 
-- [ ] Empaquetar la app con Docker
-- [ ] Configuración para el servidor con HTTPS
-- [ ] Guía de instalación en Ubuntu
-- [ ] Guía de actualización
-- [ ] Guía de copias de seguridad y recuperación
-- [ ] Instalarla en el VPS
-- [ ] Probarlo desde el ordenador y el móvil y hacer commit
+Los mismos archivos sirven para EasyPanel (ahora) y para un Ubuntu limpio (más adelante); solo cambia el `.env`.
+
+### 4A — Empaquetado para producción
+
+- [x] Frontend compilado dentro de la imagen de Caddy (`frontend/Dockerfile.prod`, en dos etapas)
+- [x] `Caddyfile`: `/api` al backend, el resto al frontend, HTTPS automático, compresión, caché y cabeceras de seguridad
+- [x] IP real del navegador detrás de otra puerta (EasyPanel), sin que se pueda falsear
+- [x] `compose.prod.yml` (sin puertos, para EasyPanel) y `compose.puertos.yml` (80 y 443, para Ubuntu)
+- [x] `DOMINIO` en `.env.example`
+- [x] Probado en local en los dos modos (HTTPS con `localhost` y HTTP `:80`); pruebas: 63 backend y 59 frontend siguen pasando
+- [ ] Probarlo en el navegador y hacer commit
+
+### 4B — Copias de seguridad y guía
+
+- [ ] Contenedor de copias: diaria a las 4:00, se guardan 14 días
+- [ ] Comandos para hacer y recuperar una copia
+- [ ] `DESPLIEGUE.md`: instalar en EasyPanel y en Ubuntu, actualizar, copias, mudanza
+- [ ] Probar copia y recuperación en local y hacer commit
+
+### 4C — Instalación en EasyPanel
+
+- [ ] Instalarla en EasyPanel siguiendo la guía
+- [ ] Probarlo desde el ordenador y el móvil (con copia y recuperación) y hacer commit
+- [ ] Mudanza al Ubuntu limpio (dentro de un mes)
 
 ## Fase 5 — Subtareas
 

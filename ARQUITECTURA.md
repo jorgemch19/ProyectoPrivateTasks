@@ -200,10 +200,21 @@ Como lo borrado solo se marca con `borrada_en`, deshacer un borrado es simplemen
 | Base de datos | PostgreSQL en Docker | PostgreSQL en Docker, con volumen y copias de seguridad |
 | Backend | Uvicorn que se reinicia solo al guardar cambios | Uvicorn en su contenedor |
 | Frontend | Servidor de Vite con recarga instantánea; reenvía `/api` al backend | Archivos ya empaquetados que sirve Caddy |
-| HTTPS | No hace falta (`localhost`) | Caddy con certificado de Let's Encrypt |
-| Arranque | `docker compose up` | `docker compose -f compose.prod.yml up -d` |
+| HTTPS | No hace falta (`localhost`) | Caddy con certificado de Let's Encrypt, o EasyPanel (ver abajo) |
+| Arranque | `docker compose up` | `docker compose -f compose.prod.yml up -d` (en Ubuntu, más `compose.puertos.yml`) |
 
 En los dos casos el navegador ve **una sola dirección** (`/` para la app y `/api` para los datos). Así no hacen falta permisos especiales entre dominios (CORS) y la cookie funciona sin complicaciones.
+
+### Dos servidores posibles, los mismos archivos
+
+| | EasyPanel (Hostinger, ahora) | Ubuntu limpio (más adelante) |
+| --- | --- | --- |
+| Quién pone el HTTPS | EasyPanel (su puerta, Traefik) | Caddy |
+| `DOMINIO` en el `.env` | `:80` | `tareas.tudominio.com` |
+| Puertos 80 y 443 | Los tiene Traefik; `compose.prod.yml` no publica ninguno | `compose.puertos.yml` se los da a Caddy |
+| Camino de una petición | navegador → Traefik → Caddy → backend | navegador → Caddy → backend |
+
+Caddy solo se fía de la cabecera `X-Forwarded-For` cuando la envía una dirección privada (Traefik, dentro del servidor). Además, la lee de derecha a izquierda y envía al backend una sola IP ya calculada. Así, el navegador no puede inventarse otra IP para saltarse el bloqueo por demasiados intentos.
 
 ## 7. Cómo quedarán las carpetas
 
@@ -227,11 +238,14 @@ ProyectoPrivateTasks/
 │   │   ├── utilidades/      ← funciones sueltas (ordenar tareas...)
 │   │   ├── pruebas/         ← preparación común de las pruebas (Vitest)
 │   │   └── traducciones/    ← es.json, en.json
-│   └── Dockerfile
+│   ├── Dockerfile           ← desarrollo (servidor de Vite)
+│   └── Dockerfile.prod      ← producción: compila React y lo mete en la imagen de Caddy
 ├── db/init/                 ← SQL de la primera vez (crea la base de datos de pruebas)
 ├── Caddyfile                ← configuración de la puerta HTTPS
 ├── compose.yml              ← arranque en desarrollo
-├── compose.prod.yml         ← arranque en el VPS
+├── compose.prod.yml         ← arranque en el VPS (EasyPanel o Ubuntu)
+├── compose.puertos.yml      ← solo Ubuntu sin EasyPanel: abre los puertos 80 y 443
+├── .dockerignore            ← qué entra en la imagen de Caddy (lista blanca)
 ├── .env.example             ← plantilla del .env (el .env real no se sube a GitHub)
 └── spec.md, plan.md, todo.md, ARQUITECTURA.md, APRENDIZAJE.md
 ```

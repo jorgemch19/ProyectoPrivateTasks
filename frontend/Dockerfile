@@ -1,5 +1,5 @@
 # Contenedor del frontend para DESARROLLO (servidor de Vite).
-# En la fase 4 se añadirá la versión para el servidor (archivos empaquetados).
+# La versión para el servidor (archivos compilados con Caddy) es Dockerfile.prod.
 
 FROM node:24-alpine
 

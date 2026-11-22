@@ -1,0 +1,32 @@
+# Contenedor de PRODUCCIÓN: Caddy con el frontend ya compilado.
+#
+# Se construye en dos etapas ("multi-stage build"):
+#   1. "compilar": una imagen con Node compila React y deja los archivos
+#      finales (HTML, JS y CSS) en dist/.
+#   2. La imagen final es Caddy con SOLO esos archivos. Node, node_modules y el
+#      código fuente se quedan en la primera etapa y no llegan al servidor.
+#
+# Se construye desde la RAÍZ del proyecto (ver compose.prod.yml) porque
+# necesita frontend/ y también el Caddyfile. El .dockerignore de la raíz
+# decide qué archivos entran.
+
+# ---------- Etapa 1: compilar el frontend ----------
+FROM node:24-alpine AS compilar
+
+WORKDIR /app
+
+# Primero solo la lista de librerías: este paso se reutiliza mientras no cambie.
+# "npm ci" instala exactamente lo que dice package-lock.json.
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci
+
+COPY frontend/ .
+
+# Comprueba los tipos (tsc) y genera dist/.
+RUN npm run build
+
+# ---------- Etapa 2: la imagen final ----------
+FROM caddy:2.11-alpine
+
+COPY Caddyfile /etc/caddy/Caddyfile
+COPY --from=compilar /app/dist /srv

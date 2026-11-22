@@ -1,0 +1,18 @@
+# Solo para un servidor Ubuntu SIN EasyPanel.
+#
+# Se suma a compose.prod.yml y abre a internet los puertos de Caddy:
+#   80        → HTTP. Let's Encrypt lo usa para comprobar que el dominio es
+#               tuyo, y Caddy redirige a HTTPS a quien entre por aquí.
+#   443       → HTTPS.
+#   443/udp   → HTTP/3, una versión más rápida de HTTPS (opcional, si el
+#               navegador la usa).
+#
+# Para no escribir los dos archivos en cada comando, pon en el .env:
+#   COMPOSE_FILE=compose.prod.yml:compose.puertos.yml
+
+services:
+  caddy:
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
