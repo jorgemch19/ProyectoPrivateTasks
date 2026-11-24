@@ -1,0 +1,8 @@
+# Finales de línea.
+#
+# En Windows, git puede convertir los saltos de línea al formato de Windows
+# (CRLF) al descargar los archivos. Los scripts que se ejecutan dentro de los
+# contenedores (Linux) fallan con CRLF, así que se quedan siempre en LF.
+
+*.sh text eol=lf
+copias-seguridad/horario text eol=lf

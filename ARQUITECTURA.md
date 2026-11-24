@@ -91,6 +91,7 @@ Solo Caddy está expuesto a internet (puertos 80 y 443). El backend y la base de
 | Pieza | Para qué |
 | --- | --- |
 | **Caddy** | La "puerta" del servidor. Consigue y renueva solo el certificado HTTPS (Let's Encrypt), sirve los archivos del frontend y reenvía las peticiones `/api/...` al backend. |
+| **Contenedor de copias** | Hace con `pg_dump` una copia de la base de datos cada día a las 4:00 (con `crond`), guarda las de los últimos 14 días y trae los comandos `copia` y `restaurar`. Está en un contenedor, no en el cron del servidor, para funcionar igual en EasyPanel y en Ubuntu. Cómo se usa: `DESPLIEGUE.md`. |
 | **ntfy** (más adelante) | Enviar recordatorios al móvil sin depender de Google. Se añadirá como un contenedor más. |
 
 ## 4. Cómo se comunican
@@ -240,12 +241,15 @@ ProyectoPrivateTasks/
 │   │   └── traducciones/    ← es.json, en.json
 │   ├── Dockerfile           ← desarrollo (servidor de Vite)
 │   └── Dockerfile.prod      ← producción: compila React y lo mete en la imagen de Caddy
+├── copias-seguridad/        ← contenedor de copias: Dockerfile, copia.sh, restaurar.sh, horario
 ├── db/init/                 ← SQL de la primera vez (crea la base de datos de pruebas)
 ├── Caddyfile                ← configuración de la puerta HTTPS
 ├── compose.yml              ← arranque en desarrollo
 ├── compose.prod.yml         ← arranque en el VPS (EasyPanel o Ubuntu)
 ├── compose.puertos.yml      ← solo Ubuntu sin EasyPanel: abre los puertos 80 y 443
 ├── .dockerignore            ← qué entra en la imagen de Caddy (lista blanca)
+├── .gitattributes           ← los scripts .sh siempre con saltos de línea de Linux
+├── DESPLIEGUE.md            ← guía del servidor: instalar, actualizar, copias, mudanza
 ├── .env.example             ← plantilla del .env (el .env real no se sube a GitHub)
 └── spec.md, plan.md, todo.md, ARQUITECTURA.md, APRENDIZAJE.md
 ```

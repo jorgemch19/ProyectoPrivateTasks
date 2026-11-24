@@ -1,9 +1,11 @@
 # Arranque en PRODUCCIÓN (en el servidor).
 #
-# Tres contenedores:
+# Cuatro contenedores:
 #   db       → PostgreSQL, guarda los datos
 #   backend  → FastAPI, la API en /api/...
 #   caddy    → la "puerta": sirve el frontend compilado y reenvía /api al backend
+#   copias   → copia de seguridad automática cada día (y los comandos
+#              "copia" y "restaurar"; ver DESPLIEGUE.md)
 #
 # Los valores ${...} salen del archivo .env (copia de .env.example).
 #
@@ -72,7 +74,26 @@ services:
       - backend
     restart: unless-stopped
 
+  copias:
+    build: ./copias-seguridad
+    environment:
+      # Variables que leen pg_dump y pg_restore para conectarse a la base de datos.
+      PGHOST: db
+      PGUSER: ${POSTGRES_USER}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: ${POSTGRES_DB}
+      # Para que "las 4:00" sean las 4:00 de tu hora, no de la hora UTC.
+      TZ: ${ZONA_HORARIA_COPIAS:-Europe/Madrid}
+    volumes:
+      # Las copias se guardan en su propio volumen, aparte de los datos.
+      - copias:/copias
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
 volumes:
   datos-db:
   caddy-datos:
   caddy-config:
+  copias:

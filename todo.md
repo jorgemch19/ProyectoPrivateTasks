@@ -84,14 +84,15 @@ Los mismos archivos sirven para EasyPanel (ahora) y para un Ubuntu limpio (más 
 - [x] `compose.prod.yml` (sin puertos, para EasyPanel) y `compose.puertos.yml` (80 y 443, para Ubuntu)
 - [x] `DOMINIO` en `.env.example`
 - [x] Probado en local en los dos modos (HTTPS con `localhost` y HTTP `:80`); pruebas: 63 backend y 59 frontend siguen pasando
-- [ ] Probarlo en el navegador y hacer commit
+- [x] Probarlo en el navegador y hacer commit
 
 ### 4B — Copias de seguridad y guía
 
-- [ ] Contenedor de copias: diaria a las 4:00, se guardan 14 días
-- [ ] Comandos para hacer y recuperar una copia
-- [ ] `DESPLIEGUE.md`: instalar en EasyPanel y en Ubuntu, actualizar, copias, mudanza
-- [ ] Probar copia y recuperación en local y hacer commit
+- [x] Contenedor de copias: diaria a las 4:00, se guardan 14 días
+- [x] Comandos para hacer y recuperar una copia
+- [x] `DESPLIEGUE.md`: instalar en EasyPanel y en Ubuntu, actualizar, copias, mudanza
+- [x] Probado en local: copia, borrar una tarea, recuperar (vuelve); copia lanzada por crond; borrado de copias antiguas
+- [ ] Revisar la guía y hacer commit
 
 ### 4C — Instalación en EasyPanel
 

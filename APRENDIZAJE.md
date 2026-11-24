@@ -203,3 +203,30 @@ Lo que voy aprendiendo en cada fase, explicado con palabras sencillas.
 - **El problema.** En EasyPanel, el camino es navegador → Traefik → Caddy → backend. El backend necesita la IP del navegador para el bloqueo por demasiados intentos. Cada puerta la apunta en la cabecera `X-Forwarded-For`, pero el navegador también puede escribir esa cabecera e inventarse una IP.
 - **La solución.** Caddy solo se fía de puertas con IP privada, es decir, de dentro del servidor (`trusted_proxies private_ranges`). Además lee la cabecera de derecha a izquierda (`trusted_proxies_strict`): la IP de la derecha la ha añadido Traefik, y lo que haya a su izquierda puede ser inventado. Al backend le envía una sola IP, ya calculada (`{client_ip}`).
 - **Comprobado.** Se envió `X-Forwarded-For: 6.6.6.6, 81.40.1.2`, simulando una IP falsa del navegador más la real que añade Traefik. El backend apuntó `81.40.1.2`.
+
+## Fase 4B — Copias de seguridad y guía del servidor
+
+### Copias con PostgreSQL
+
+- **`pg_dump` y `pg_restore`.** `pg_dump` guarda toda la base de datos (tablas y datos) en un archivo, y `pg_restore` la reconstruye a partir de él. Con `--format=custom`, el archivo va comprimido: nuestra base de datos de prueba ocupa 12 KB.
+- **La misma versión que el servidor.** El contenedor de copias parte de `postgres:17-alpine`, igual que la base de datos. Un `pg_dump` más antiguo que el servidor se niega a hacer la copia.
+- **Variables `PG...`.** `pg_dump` y `pg_restore` leen solos `PGHOST`, `PGUSER`, `PGPASSWORD` y `PGDATABASE`. Por eso los comandos no llevan la contraseña escrita.
+- **Recuperar "todo o nada".** `--single-transaction` hace toda la recuperación en una transacción: si algo falla, la base de datos queda como estaba. `--clean --if-exists` borra antes las tablas actuales, para que queden exactamente como en la copia.
+- **Escribir con otro nombre y renombrar.** La copia se escribe como `.parcial` y se renombra al terminar. Si se corta a mitad, nunca queda un archivo a medias que parezca una copia buena.
+- **No borrar si falla.** `set -e` detiene el script en el primer error. Si `pg_dump` falla, no se llega a borrar ninguna copia antigua: no te quedas sin copias por un fallo repetido.
+
+### Tareas programadas con cron
+
+- **Formato cron.** `0 4 * * *` significa: minuto 0, hora 4, cualquier día del mes, cualquier mes y cualquier día de la semana. Es decir, cada día a las 4:00.
+- **`crond` dentro del contenedor.** En vez del cron del servidor, el propio contenedor de copias lleva su "reloj". Así funciona igual en EasyPanel (donde no controlas el servidor) y en Ubuntu.
+- **Trampa: cron no pasa las variables de entorno.** Las tareas que lanza `crond` no ven `PGHOST`, `PGPASSWORD`... del contenedor. Al arrancar, `arrancar.sh` las guarda en `/etc/copias.env`, un archivo que solo lee root, y `copia` lo carga. Se comprobó con un horario temporal "cada minuto".
+- **`TZ`.** La zona horaria del contenedor decide qué son "las 4:00". Sin ella serían las 4:00 UTC (las 5:00 en Madrid en invierno).
+- **`find -mtime +13 -delete`.** Borra los archivos con 14 días cumplidos o más. Se probó con copias falsas de fechas antiguas (`touch -d`): la de hace 21 días se borró y la de hace 12 se conservó.
+- **`ENTRYPOINT`.** Es lo que ejecuta el contenedor al arrancar. La imagen de postgres arrancaría una base de datos, y la sustituimos por nuestro `arrancar`. `exec crond -f` deja a crond como proceso principal y en primer plano: si terminara, el contenedor se pararía.
+
+### Saltos de línea y otros detalles
+
+- **LF y CRLF.** Linux termina las líneas con LF y Windows con CRLF. Un script `.sh` con CRLF falla dentro del contenedor con errores raros. `.gitattributes` (`*.sh text eol=lf`) obliga a git a dejarlos siempre en LF, también en Windows.
+- **`docker compose cp`.** Copia archivos entre un contenedor y el servidor, en los dos sentidos. Junto con `scp` (copiar por SSH), sirve para bajar las copias a tu ordenador o subirlas.
+- **Clave de despliegue.** Es una llave SSH que GitHub asocia a un solo repositorio y solo para leer. Si alguien se la robara al servidor, no podría tocar tu código ni ver tus otros repositorios.
+- **Registro DNS A.** Es la entrada que dice "este nombre (tareas.tudominio.com) está en esta IP". Cambiarlo es como se muda la app a otro servidor sin cambiar de dirección.

@@ -1,0 +1,6 @@
+# Horario de las copias automáticas (formato cron):
+# minuto  hora  día-del-mes  mes  día-de-la-semana  comando
+#
+# Cada día a las 4:00. La salida va al registro del contenedor
+# (docker compose logs copias): /proc/1/fd/1 es la pantalla de crond.
+0 4 * * * /usr/local/bin/copia > /proc/1/fd/1 2>&1
