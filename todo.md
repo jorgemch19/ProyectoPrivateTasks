@@ -92,13 +92,15 @@ Los mismos archivos sirven para EasyPanel (ahora) y para un Ubuntu limpio (más 
 - [x] Comandos para hacer y recuperar una copia
 - [x] `DESPLIEGUE.md`: instalar en EasyPanel y en Ubuntu, actualizar, copias, mudanza
 - [x] Probado en local: copia, borrar una tarea, recuperar (vuelve); copia lanzada por crond; borrado de copias antiguas
-- [ ] Revisar la guía y hacer commit
+- [x] Revisar la guía y hacer commit
 
 ### 4C — Instalación en EasyPanel
 
-- [ ] Instalarla en EasyPanel siguiendo la guía
-- [ ] Probarlo desde el ordenador y el móvil (con copia y recuperación) y hacer commit
-- [ ] Mudanza al Ubuntu limpio (dentro de un mes)
+- [x] Instalarla en EasyPanel siguiendo la guía
+- [x] Probarlo desde el ordenador y el móvil: copia y recuperación, IP real y bloqueo por intentos
+- [x] Corregir la guía con lo aprendido en la instalación real
+- [ ] Hacer commit
+- [ ] Mudanza al Ubuntu limpio (a finales de diciembre de 2026; el apartado 2B de la guía está sin probar)
 
 ## Fase 5 — Subtareas
 

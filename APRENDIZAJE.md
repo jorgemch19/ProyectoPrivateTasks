@@ -218,7 +218,7 @@ Lo que voy aprendiendo en cada fase, explicado con palabras sencillas.
 ### Tareas programadas con cron
 
 - **Formato cron.** `0 4 * * *` significa: minuto 0, hora 4, cualquier día del mes, cualquier mes y cualquier día de la semana. Es decir, cada día a las 4:00.
-- **`crond` dentro del contenedor.** En vez del cron del servidor, el propio contenedor de copias lleva su "reloj". Así funciona igual en EasyPanel (donde no controlas el servidor) y en Ubuntu.
+- **`crond` dentro del contenedor.** En vez del cron del servidor, el propio contenedor de copias lleva su "reloj". Así funciona igual en EasyPanel y en Ubuntu, sin configurar nada fuera de Docker.
 - **Trampa: cron no pasa las variables de entorno.** Las tareas que lanza `crond` no ven `PGHOST`, `PGPASSWORD`... del contenedor. Al arrancar, `arrancar.sh` las guarda en `/etc/copias.env`, un archivo que solo lee root, y `copia` lo carga. Se comprobó con un horario temporal "cada minuto".
 - **`TZ`.** La zona horaria del contenedor decide qué son "las 4:00". Sin ella serían las 4:00 UTC (las 5:00 en Madrid en invierno).
 - **`find -mtime +13 -delete`.** Borra los archivos con 14 días cumplidos o más. Se probó con copias falsas de fechas antiguas (`touch -d`): la de hace 21 días se borró y la de hace 12 se conservó.
@@ -230,3 +230,21 @@ Lo que voy aprendiendo en cada fase, explicado con palabras sencillas.
 - **`docker compose cp`.** Copia archivos entre un contenedor y el servidor, en los dos sentidos. Junto con `scp` (copiar por SSH), sirve para bajar las copias a tu ordenador o subirlas.
 - **Clave de despliegue.** Es una llave SSH que GitHub asocia a un solo repositorio y solo para leer. Si alguien se la robara al servidor, no podría tocar tu código ni ver tus otros repositorios.
 - **Registro DNS A.** Es la entrada que dice "este nombre (tareas.tudominio.com) está en esta IP". Cambiarlo es como se muda la app a otro servidor sin cambiar de dirección.
+
+## Fase 4C — Instalación en EasyPanel
+
+### Desplegar
+
+- **Desplegar.** Es llevar una versión de la app al servidor y ponerla en marcha. En EasyPanel, el botón **Deploy** descarga el código de GitHub, construye las imágenes y arranca los contenedores. Por eso solo llega lo que está en un commit y con `git push` hecho.
+- **Panel de control.** EasyPanel es una web para manejar Docker sin escribir comandos. Por debajo sigue siendo Ubuntu con Docker, y por SSH se pueden usar los comandos de siempre.
+- **Las variables no viajan con el código.** El `.env` no está en GitHub, así que cada servidor tiene el suyo. En EasyPanel se escriben en Environment, y **Create .env file** las convierte en el archivo que lee Docker Compose.
+- **Fallar pronto y claro.** Como las variables no llegaban, `${DOMINIO:?...}` paró el arranque con un mensaje que decía qué faltaba, antes de crear la base de datos con una contraseña vacía.
+- **La contraseña de PostgreSQL se fija una vez.** `POSTGRES_PASSWORD` solo se usa cuando el volumen está vacío. Cambiar la variable después no cambia la contraseña de la base de datos.
+- **Dos contraseñas distintas.** `POSTGRES_PASSWORD` la usa el backend para entrar en la base de datos. El hash es de la contraseña con la que entro yo en la app.
+
+### Comprobar que está bien de verdad
+
+- **Una copia no vale hasta que se recupera.** Se hizo una copia en el VPS, se eliminó una tarea, se recuperó la copia y la tarea volvió.
+- **Probar con datos móviles.** Con el wifi de casa, el móvil y el ordenador salen a internet con la misma IP. Para probar el bloqueo por IP hacen falta dos IP distintas.
+- **Probar en una ventana de incógnito.** El bloqueo solo afecta a iniciar sesión. Con una sesión ya abierta no se notaría, y la prueba no diría nada.
+- **Leer el error completo.** Cada error señalaba un paso distinto: acceso al repositorio, archivo no encontrado y variables vacías. Si el error cambia, es que se ha avanzado.

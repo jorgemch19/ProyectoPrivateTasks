@@ -45,7 +45,7 @@ El **navegador** muestra las pantallas (React). Cuando hace falta leer o guardar
  └─────────────────────────────────────────────┘
 ```
 
-Solo Caddy está expuesto a internet (puertos 80 y 443). El backend y la base de datos están en una red interna de Docker y **no se pueden alcanzar desde fuera**.
+Solo Caddy está expuesto a internet (puertos 80 y 443); en EasyPanel, delante de él está la puerta de EasyPanel (ver apartado 6). El backend y la base de datos están en una red interna de Docker y **no se pueden alcanzar desde fuera**.
 
 ## 3. Las piezas, una a una
 
@@ -267,3 +267,8 @@ Aprobadas el 22 de noviembre de 2026, con el plan de la Fase 3:
 
 5. **Fechas con `Intl` en lugar de date-fns.** Para los textos del spec ("Hoy", "Viernes", "lun, 3 nov", "Hace 3 días") basta con `Intl.DateTimeFormat` y una resta de días. Es una librería menos.
 6. **Zona horaria provisional = la del navegador**, hasta que los Ajustes (fase 12) tengan la suya.
+
+Aprobadas el 22 de noviembre de 2026, con el plan de la Fase 4:
+
+7. **Primero EasyPanel y más adelante un Ubuntu limpio, con los mismos archivos.** Solo cambia el `.env` (y `compose.puertos.yml` en Ubuntu). La mudanza se hace con una copia de seguridad.
+8. **Las copias, en un contenedor propio** en lugar del cron del servidor: una diaria a las 4:00, y se guardan 14 días. También hay copias manuales, que siguen la misma regla de los 14 días.

@@ -78,23 +78,26 @@ Los nombres de los botones pueden variar un poco según la versión de EasyPanel
    - Rama: `main`.
    - **Build Path:** `/`
    - **Docker Compose File:** `compose.prod.yml`
-   - Si el repositorio es privado, EasyPanel te muestra una clave SSH. Añádela en GitHub como clave de despliegue (apartado 1.3).
-4. **Variables de entorno.** EasyPanel copia solo el contenido de `.env.example`. Cambia los valores:
-   - `POSTGRES_PASSWORD` = la contraseña del apartado 1.2.
+   - Si el repositorio es privado, EasyPanel te muestra una clave SSH. Añádela en GitHub como clave de despliegue (apartado 1.3). La clave es propia de cada servicio: si la regeneras o creas otro servicio, hay que cambiarla también en GitHub.
+4. **Variables de entorno.** Están en el apartado Environment **del servicio**. Si está vacío, pega el contenido de `.env.example`. Pon los valores **antes del primer Deploy**:
+   - `POSTGRES_USER` y `POSTGRES_DB` = déjalos como están.
+   - `POSTGRES_PASSWORD` = la contraseña del apartado 1.2. Solo se usa al crear la base de datos: cambiarla aquí después no cambia la de verdad y el backend dejaría de conectar.
    - `APP_USUARIO` = tu usuario para entrar en la app.
    - `APP_HASH_CONTRASENA` = la línea del apartado 1.2, **con las comillas simples**.
    - `DOMINIO=:80` (déjalo así).
    - `ZONA_HORARIA_COPIAS` = tu zona horaria (por defecto, `Europe/Madrid`).
-   - Activa **Create .env file**.
-5. **Dominio.** Añade un dominio con estos datos:
+   - `COMPOSE_FILE` = no la actives: es solo para Ubuntu sin panel.
+   - Activa **Create .env file** y guarda. Sin eso, Docker Compose no ve las variables.
+5. **Deploy.** La primera vez tarda unos minutos, porque construye las imágenes. En los registros (Logs) de `backend` debe salir `Application startup complete`.
+6. **Dominio.** Añade un dominio con estos datos:
    - Host: `tareas.tudominio.com`
    - Servicio: `caddy`
    - Puerto: `80`
    - Protocolo interno: HTTP
+   - Las dos rutas: `/`
    - HTTPS activado
 
    No añadas dominio a ningún otro servicio: la base de datos y el backend no deben verse desde fuera.
-6. **Deploy.** La primera vez tarda unos minutos, porque construye las imágenes.
 7. Abre `https://tareas.tudominio.com` y entra con tu usuario.
 
 ### Comandos en EasyPanel
@@ -105,11 +108,25 @@ En EasyPanel no escribes `docker compose`: los contenedores tienen nombres que p
 2. Busca el nombre del contenedor:
 
    ```
-   docker ps --format '{{.Names}}' | grep -E 'copias|backend'
+   COPIAS=$(docker ps --format '{{.Names}}' | grep copias)
+   BACKEND=${COPIAS/copias/backend}
+   echo "$COPIAS  $BACKEND"
    ```
 
-3. Donde la guía diga `docker compose exec copias ...`, escribe `docker exec -it NOMBRE-DEL-CONTENEDOR-COPIAS ...`.
-4. Donde diga `docker compose restart backend`, escribe `docker restart NOMBRE-DEL-CONTENEDOR-BACKEND`.
+   Tienen que salir **dos nombres**, uno con `copias` y otro con `backend`. Si salen más, hay otro proyecto con un contenedor parecido: escribe a mano los nombres de esta app. Estas variables se pierden al cerrar la sesión SSH.
+
+3. Usa estos comandos en lugar de los de la guía:
+
+   | Donde la guía dice | En EasyPanel |
+   | --- | --- |
+   | `docker compose exec copias copia` | `docker exec -it $COPIAS copia` |
+   | `docker compose exec copias restaurar NOMBRE` | `docker exec -it $COPIAS restaurar NOMBRE` |
+   | `docker compose restart backend` | `docker restart $BACKEND` |
+   | `docker compose logs copias` | `docker logs $COPIAS` |
+   | `docker compose cp copias:/copias/NOMBRE .` | `docker cp $COPIAS:/copias/NOMBRE .` |
+   | `docker compose cp NOMBRE copias:/copias/` | `docker cp NOMBRE $COPIAS:/copias/` |
+
+   Para `scp`, el archivo estará en la carpeta desde la que ejecutes `docker cp` (con `root`, normalmente `/root`), no en `~/ProyectoPrivateTasks`.
 
 ---
 
@@ -349,7 +366,7 @@ Los datos viajan en una copia de seguridad:
 2. **En el servidor nuevo**, instala la app (apartado 2B). Para el paso 3, la app tiene que estar arrancada.
 3. Sube la copia al servidor nuevo y recupérala (apartado 4, "Recuperar una copia que está en tu ordenador").
 4. Cambia el **registro DNS A** del dominio para que apunte a la **IP del servidor nuevo**. Cuando el cambio llegue, Caddy conseguirá el certificado solo. Mientras tanto, `docker compose logs caddy` mostrará reintentos; es normal.
-5. Comprueba que entras y que están tus tareas. Después, para la app en el servidor viejo: en EasyPanel, detén o borra el servicio.
+5. Comprueba que entras y que están tus tareas. Después, **detén** la app en el servidor viejo (en EasyPanel, **Stop**). No la borres hasta llevar unos días bien en el nuevo: borrar el servicio en EasyPanel es definitivo, y las copias que haya allí se pueden perder con él.
 
 ---
 
@@ -358,6 +375,9 @@ Los datos viajan en una copia de seguridad:
 | Qué pasa | Qué mirar |
 | --- | --- |
 | `Falta DOMINIO en el .env` | Falta la variable `DOMINIO` en el `.env` (o en las variables de entorno de EasyPanel). |
+| `Cannot access repository` (EasyPanel) | La URL tiene que empezar por `git@`, y la clave que muestra EasyPanel tiene que estar en **Deploy keys** de este repositorio. Guarda el origen otra vez después de añadirla. |
+| `Cannot find /compose.prod.yml` (EasyPanel) | Revisa la rama (`main`), el Build Path (`/`) y el nombre del archivo, sin barra ni espacios. |
+| `The "POSTGRES_USER" variable is not set` (EasyPanel) | Las variables no llegan: ponlas en el servicio, activa **Create .env file** y guarda. |
 | El navegador dice que el certificado no es válido (Ubuntu sin panel) | El dominio aún no apunta al servidor (`nslookup`), o los puertos 80 y 443 están cerrados (`ufw` o el cortafuegos del proveedor). Mira `docker compose logs caddy`. |
 | Error 502 | El backend no responde. Justo después de arrancar es normal durante unos segundos. Si sigue, mira `docker compose logs backend`. |
 | El backend no arranca y dice `APP_HASH_CONTRASENA no parece un hash de Argon2` | El hash se pegó sin las comillas simples. |
