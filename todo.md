@@ -113,16 +113,17 @@ Los mismos archivos sirven para EasyPanel (ahora) y para un Ubuntu limpio (más 
 - [x] Completar todas las subtareas no completa la tarea padre
 - [x] Borrar una tarea borra también sus subtareas
 - [x] Pruebas automáticas (backend: 84 con pytest, 21 de ellas nuevas)
-- [ ] Probarlo en `/api/docs` y hacer commit
+- [x] Probarlo en `/api/docs` y hacer commit
 
 ### 5B — Frontend
 
-- [ ] Añadir subtareas desde la tarea desplegada
-- [ ] Subtareas pendientes con sangría debajo de su tarea
-- [ ] Subtarea completada sola con "de: tarea padre"
-- [ ] Agrupar las subtareas completadas dentro de su tarea padre completada
-- [ ] Contadores: la cabecera sin subtareas; Completadas (n) solo el primer nivel
-- [ ] Pruebas automáticas
+- [x] Añadir subtareas desde la tarea desplegada
+- [x] Subtareas pendientes con sangría debajo de su tarea
+- [x] Subtarea completada sola con "de: tarea padre"
+- [x] Agrupar las subtareas completadas dentro de su tarea padre completada
+- [x] Contadores: la cabecera sin subtareas; Completadas (n) solo el primer nivel
+- [x] Cambio optimista con las reglas de subtareas (y borrar la tarea padre quita sus subtareas)
+- [x] Pruebas automáticas (frontend: 84 con Vitest, 25 de ellas nuevas)
 - [ ] Probarlo, hacer commit y actualizar el VPS
 
 ## Fase 6 — Deshacer, mover y borrar listas

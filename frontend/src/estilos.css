@@ -360,6 +360,19 @@ input {
   color: var(--texto-suave);
 }
 
+/* Subtarea: con sangría, para que el título quede bajo el de su tarea padre
+   (30px = ancho de la casilla + el hueco entre casilla y título). */
+.tarea--subtarea {
+  margin-left: 38px;
+}
+
+/* Subtarea completada sola: "de: Preparar examen". */
+.tarea__de {
+  font-size: 0.8rem;
+  color: var(--texto-suave);
+  font-style: italic;
+}
+
 .tarea--vencida .tarea__fecha {
   color: var(--error);
   font-weight: 600;
@@ -492,6 +505,31 @@ input {
   color: var(--error);
 }
 
+/* "Añadir subtarea": como "Añadir tarea" de la columna, pero dentro de la tarea. */
+.detalle__subtarea {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 8px;
+  border-radius: 8px;
+}
+
+.detalle__subtarea:focus-within {
+  background: var(--verde-claro);
+}
+
+.detalle__subtarea input {
+  flex: 1;
+  padding: 4px 0;
+  border: none;
+  background: transparent;
+  outline: none;
+}
+
+.detalle__subtarea input::placeholder {
+  color: var(--verde);
+}
+
 .detalle__pie {
   display: flex;
   align-items: center;
@@ -543,6 +581,11 @@ input {
 
 .completadas .columna__tareas .tarea {
   margin-inline: 0;
+}
+
+/* Las subtareas agrupadas dentro de una tarea completada, también con sangría. */
+.completadas .columna__tareas .tarea--subtarea {
+  margin-left: 30px;
 }
 
 /* --- Aviso de error --- */

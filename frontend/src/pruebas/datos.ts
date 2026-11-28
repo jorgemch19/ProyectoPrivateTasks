@@ -10,6 +10,7 @@ export function tareaDePrueba(titulo: string, cambios: Partial<Tarea> = {}): Tar
   return {
     id: titulo,
     lista_id: "lista-1",
+    tarea_padre_id: null,
     titulo,
     descripcion: "",
     fecha: null,

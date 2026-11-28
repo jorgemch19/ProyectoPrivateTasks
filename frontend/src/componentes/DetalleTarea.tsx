@@ -5,10 +5,19 @@
 // - cuando dejas de escribir durante PAUSA_GUARDADO milisegundos, y
 // - al salir de un campo (por ejemplo, al pulsar fuera o en "Plegar").
 // Si borras el título, al salir del campo vuelve el anterior (spec, apartado 5).
-import { useEffect, useRef, useState } from "react";
+//
+// Subtareas (fase 5): en una tarea principal pendiente hay un campo
+// "Añadir subtarea". No sale en una subtarea (solo hay un nivel) ni en una
+// tarea completada (el backend no lo permite).
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 
-import { useCambiarTarea, type CambiosTarea, type Tarea } from "../api/tareas";
+import {
+  useCambiarTarea,
+  useCrearTarea,
+  type CambiosTarea,
+  type Tarea,
+} from "../api/tareas";
 
 /** Cuánto se espera desde la última tecla para guardar (milisegundos). */
 export const PAUSA_GUARDADO = 1000;
@@ -23,6 +32,9 @@ export function DetalleTarea({ tarea, onPlegar }: Props) {
   // Una mutación propia: así "Guardando…" y "Cambios guardados" se refieren
   // solo a lo que se escribe aquí, no a la casilla o la estrella.
   const cambiar = useCambiarTarea(tarea.lista_id);
+  const crear = useCrearTarea(tarea.lista_id);
+  const [subtarea, setSubtarea] = useState("");
+  const puedeTenerSubtareas = tarea.tarea_padre_id === null && !tarea.completada;
 
   // ESTADO LOCAL: lo que hay escrito en los campos ahora mismo. Mientras
   // editas, manda esto y no la caché, para que una recarga de datos no te
@@ -74,6 +86,16 @@ export function DetalleTarea({ tarea, onPlegar }: Props) {
   /** Para la fecha y la hora: se envían en cuanto cambian. */
   function cambiarAlMomento(cambios: CambiosTarea) {
     cambiar.mutate({ id: tarea.id, cambios });
+  }
+
+  function anadirSubtarea(evento: FormEvent) {
+    evento.preventDefault(); // que el formulario no recargue la página
+    const titulo = subtarea.trim();
+    if (!titulo) {
+      return; // título vacío → no se crea nada, como con las tareas
+    }
+    crear.mutate({ titulo, tareaPadreId: tarea.id });
+    setSubtarea("");
   }
 
   function alSalirDelTitulo() {
@@ -153,6 +175,21 @@ export function DetalleTarea({ tarea, onPlegar }: Props) {
           </button>
         )}
       </div>
+
+      {puedeTenerSubtareas && (
+        <form className="detalle__subtarea" onSubmit={anadirSubtarea}>
+          <span className="columna__mas" aria-hidden="true">
+            +
+          </span>
+          <input
+            value={subtarea}
+            onChange={(evento) => setSubtarea(evento.target.value)}
+            placeholder={t("tareas.anadirSubtarea")}
+            aria-label={t("tareas.anadirSubtarea")}
+            maxLength={500}
+          />
+        </form>
+      )}
 
       <div className="detalle__pie">
         <span className="detalle__estado" role="status">

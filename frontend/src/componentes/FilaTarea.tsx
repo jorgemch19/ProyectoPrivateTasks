@@ -10,6 +10,10 @@ import { DetalleTarea } from "./DetalleTarea";
 
 type Props = {
   tarea: Tarea;
+  /** Se pinta con sangría, debajo de su tarea padre. */
+  esSubtarea?: boolean;
+  /** Subtarea completada sola: se muestra "de: <título de la tarea padre>". */
+  padreTitulo?: string;
   abierta: boolean;
   onAbrir: () => void;
   onPlegar: () => void;
@@ -19,6 +23,8 @@ type Props = {
 
 export function FilaTarea({
   tarea,
+  esSubtarea = false,
+  padreTitulo,
   abierta,
   onAbrir,
   onPlegar,
@@ -37,6 +43,7 @@ export function FilaTarea({
   if (favorita) clases.push("tarea--favorita");
   if (vencida) clases.push("tarea--vencida");
   if (abierta) clases.push("tarea--abierta");
+  if (esSubtarea) clases.push("tarea--subtarea");
 
   return (
     <li className={clases.join(" ")}>
@@ -64,6 +71,9 @@ export function FilaTarea({
             aria-label={t("tareas.abrir", { titulo })}
           >
             <span className="tarea__titulo">{titulo}</span>
+            {padreTitulo && (
+              <span className="tarea__de">{t("tareas.de", { titulo: padreTitulo })}</span>
+            )}
             {descripcion && (
               // Solo la primera línea, como en el boceto.
               <span className="tarea__descripcion">{descripcion.split("\n")[0]}</span>

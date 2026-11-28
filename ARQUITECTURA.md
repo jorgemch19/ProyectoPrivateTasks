@@ -113,6 +113,8 @@ El frontend y el backend se hablan con **peticiones HTTP**. Cada petición es un
 
 **Subtareas (fase 5).** No tienen direcciones propias. Una subtarea se crea con `POST /api/tasks` añadiendo `tarea_padre_id`, y `GET /api/lists/{id}/tasks` devuelve tareas y subtareas en una sola lista plana; el frontend las agrupa. Un `PATCH` que completa o desmarca una tarea puede cambiar también sus subtareas o su tarea padre (reglas del spec, apartado 2), todo en una transacción. La respuesta trae solo la tarea pedida: para ver el resto, el frontend vuelve a pedir la lista.
 
+En el frontend, `agruparTareas` (`utilidades/subtareas.ts`) convierte esa lista plana en lo que pinta la columna: cada tarea pendiente con sus subtareas pendientes debajo y, en Completadas, las tareas completadas con sus subtareas dentro y las subtareas completadas solas con «de: …». Para el cambio optimista, `cambiarEnLista` (`api/tareas.ts`) repite en pequeño las reglas en cascada del backend. Cuando llega la respuesta, la lista se vuelve a pedir y manda lo que diga el servidor.
+
 ### Ejemplo completo: marcar una tarea como hecha
 
 ```

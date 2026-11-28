@@ -1,5 +1,6 @@
 // Una columna = una lista: su nombre y cuántas tareas pendientes tiene,
-// "Añadir tarea" arriba, las pendientes y al final la sección Completadas.
+// "Añadir tarea" arriba, las pendientes (cada una con sus subtareas debajo)
+// y al final la sección Completadas.
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -11,6 +12,7 @@ import {
   useTareas,
   type Tarea,
 } from "../api/tareas";
+import { agruparTareas, type Grupo } from "../utilidades/subtareas";
 import { Completadas } from "./Completadas";
 import { FilaTarea } from "./FilaTarea";
 
@@ -25,10 +27,11 @@ export function Columna({ lista }: { lista: Lista }) {
   const cambiar = useCambiarTarea(lista.id);
   const eliminar = useEliminarTarea(lista.id);
 
-  // Las tareas ya llegan ordenadas: pendientes primero, completadas al final.
+  // El backend manda tareas y subtareas mezcladas: aquí se agrupan.
+  // `pendientes` solo tiene tareas principales, así que su número es el del
+  // contador de la cabecera (spec: sin contar subtareas).
   const todas = tareas.data ?? [];
-  const pendientes = todas.filter((tarea) => !tarea.completada);
-  const completadas = todas.filter((tarea) => tarea.completada);
+  const { pendientes, completadas } = agruparTareas(todas);
 
   function anadirTarea(evento: FormEvent) {
     evento.preventDefault(); // que el formulario no recargue la página
@@ -36,15 +39,28 @@ export function Columna({ lista }: { lista: Lista }) {
     if (!titulo) {
       return; // spec: título vacío → no se crea nada
     }
-    crear.mutate(titulo);
+    crear.mutate({ titulo });
     setTexto("");
   }
 
-  function pintarFila(tarea: Tarea) {
+  /** Una fila de primer nivel y, debajo, sus subtareas con sangría. */
+  function pintarGrupo(grupo: Grupo) {
+    return [
+      pintarFila(grupo.tarea, { padreTitulo: grupo.padreTitulo }),
+      ...grupo.subtareas.map((subtarea) => pintarFila(subtarea, { esSubtarea: true })),
+    ];
+  }
+
+  function pintarFila(
+    tarea: Tarea,
+    { esSubtarea = false, padreTitulo }: { esSubtarea?: boolean; padreTitulo?: string },
+  ) {
     return (
       <FilaTarea
         key={tarea.id}
         tarea={tarea}
+        esSubtarea={esSubtarea}
+        padreTitulo={padreTitulo}
         abierta={abierta === tarea.id}
         onAbrir={() => setAbierta(tarea.id)}
         onPlegar={() => setAbierta(null)}
@@ -94,10 +110,12 @@ export function Columna({ lista }: { lista: Lista }) {
           <p className="columna__mensaje">{t("tareas.ninguna")}</p>
         )}
 
-        <ul className="columna__tareas">{pendientes.map(pintarFila)}</ul>
+        {/* flatMap: cada grupo da varias filas (la tarea y sus subtareas), y
+            todas van seguidas en la misma lista. */}
+        <ul className="columna__tareas">{pendientes.flatMap(pintarGrupo)}</ul>
 
         <Completadas cantidad={completadas.length}>
-          {completadas.map(pintarFila)}
+          {completadas.flatMap(pintarGrupo)}
         </Completadas>
       </div>
     </section>

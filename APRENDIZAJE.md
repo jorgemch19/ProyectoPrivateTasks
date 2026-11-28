@@ -272,3 +272,31 @@ Lo que voy aprendiendo en cada fase, explicado con palabras sencillas.
 - **Una prueba por fila del spec.** `test_subtareas.py` sigue la tabla de reglas del apartado 2: cada fila de subtareas tiene su prueba, con la frase del spec en el docstring.
 - **Fixture con varias tareas.** `examen` crea una lista con "Examen" y tres subtareas, y devuelve sus `id` por título. Cada prueba empieza desde ahí.
 - **Comprobar muchas tareas de un vistazo.** `hechas()` devuelve `{título: ¿completada?}`. Así una sola línea compara el estado de toda la lista con el que debería tener.
+
+## Fase 5B — Subtareas (frontend)
+
+### De lista plana a grupos
+
+- **Lista plana frente a árbol.** El backend manda las tareas una detrás de otra, y cada subtarea dice de quién cuelga (`tarea_padre_id`). `agruparTareas` las convierte en **grupos**: una tarea con sus subtareas debajo. Se llama así porque, dibujado, parece un árbol con ramas.
+- **Un `Map` para buscar rápido.** `new Map(tareas.map(t => [t.id, t]))` hace un "índice": dado un `id`, `porId.get(id)` devuelve la tarea al momento, sin recorrer toda la lista. Así se encuentra la tarea padre de cada subtarea.
+- **Dónde va cada subtarea.** Si está pendiente, debajo de su tarea. Si está completada y su tarea padre también, agrupada dentro de ella. Si está completada y su tarea padre no, sola en Completadas con «de: …».
+- **Contar lo que se ve.** El contador de la cabecera es el número de grupos pendientes, que solo tienen tareas principales. «Completadas (n)» es el número de grupos completados: las subtareas agrupadas no suman.
+- **No perder datos raros.** Si llegara una subtarea sin su tarea padre, se muestra como una tarea más en vez de desaparecer de la pantalla.
+
+### Pintar
+
+- **`flatMap`.** Es como `map`, pero cada elemento puede dar varios resultados y todos quedan en la misma lista. Cada grupo da varias filas (la tarea y sus subtareas), y todas van seguidas en el mismo `<ul>`.
+- **Filas hermanas con sangría.** Las subtareas no van dentro de la fila de su tarea padre, sino detrás, con la clase `tarea--subtarea` (un margen a la izquierda). Así cada fila sigue siendo independiente: su casilla, su estrella y su desplegable funcionan igual.
+- **Especificidad del CSS.** `.completadas .columna__tareas .tarea` (tres clases) gana a `.tarea--subtarea` (una). Por eso, dentro de Completadas, la sangría necesita su propia regla con más clases.
+- **Mostrar un campo solo cuando tiene sentido.** «Añadir subtarea» solo sale en una tarea principal pendiente. Así la pantalla no ofrece algo que el backend rechazaría.
+
+### Reglas repetidas para el cambio optimista
+
+- **`cambiarEnLista`.** Al marcar una tarea, la pantalla debe cambiar al instante, también en sus subtareas. Por eso el frontend repite en pequeño las reglas del backend sobre **toda la lista**, no solo sobre la tarea marcada. Cuando responde el servidor, la lista se vuelve a pedir y manda lo que diga él.
+- **Evitar que dos archivos se importen el uno al otro.** `cambiarEnLista` usa `aplicarCambios`, así que vive con ella en `api/tareas.ts`. Si estuviera en `utilidades/subtareas.ts`, los dos archivos se importarían mutuamente (dependencia circular), y eso es fácil de liar.
+
+### Pruebas
+
+- **Comparar en texto.** `resumen(grupo)` convierte un grupo en `"Examen [Tema 1, Tema 2]"` o `"Tema 2 (de: Examen)"`. Comparar textos así se lee de un vistazo, y si falla se ve enseguida qué ha cambiado.
+- **El backend falso usa las mismas reglas.** `backendConTareas` aplica los `PATCH` con `cambiarEnLista`. Al volver a pedir la lista, recibe lo que habría hecho el servidor de verdad.
+- **El orden en pantalla.** `titulosVisibles()` lee los títulos en el orden en que aparecen. Con eso se comprueba que la subtarea sale debajo de su tarea y en qué sección.

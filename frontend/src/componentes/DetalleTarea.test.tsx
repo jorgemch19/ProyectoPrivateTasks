@@ -161,4 +161,47 @@ describe("DetalleTarea", () => {
 
     expect(cambiosEnviados(fetchFalso)).toEqual([]);
   });
+
+  // --- Fase 5: subtareas ---
+
+  it("Añadir subtarea crea una subtarea de esta tarea y vacía el campo", async () => {
+    const fetchFalso = backendQueAcepta();
+    pintarDetalle();
+    const campo = screen.getByLabelText("Añadir subtarea");
+
+    await userEvent.type(campo, "  Tema 1 {Enter}");
+
+    await waitFor(() => expect(llamadas(fetchFalso, "POST")).toHaveLength(1));
+    const [url, opciones] = llamadas(fetchFalso, "POST")[0];
+    expect(url).toBe("/api/tasks");
+    expect(JSON.parse(opciones?.body as string)).toEqual({
+      lista_id: "lista-1",
+      titulo: "Tema 1",
+      tarea_padre_id: "tarea-1",
+    });
+    expect(campo).toHaveValue("");
+  });
+
+  it("una subtarea con el título vacío no se crea", async () => {
+    const fetchFalso = backendQueAcepta();
+    pintarDetalle();
+
+    await userEvent.type(screen.getByLabelText("Añadir subtarea"), "   {Enter}");
+
+    expect(llamadas(fetchFalso, "POST")).toHaveLength(0);
+  });
+
+  it("una subtarea no puede tener subtareas: no sale el campo", () => {
+    backendQueAcepta();
+    pintarDetalle(vi.fn(), { ...tarea, tarea_padre_id: "otra-tarea" });
+
+    expect(screen.queryByLabelText("Añadir subtarea")).not.toBeInTheDocument();
+  });
+
+  it("en una tarea completada no sale el campo", () => {
+    backendQueAcepta();
+    pintarDetalle(vi.fn(), { ...tarea, completada: true });
+
+    expect(screen.queryByLabelText("Añadir subtarea")).not.toBeInTheDocument();
+  });
 });

@@ -4,7 +4,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { Tarea } from "../api/tareas";
+import { cambiarEnLista, type Tarea } from "../api/tareas";
 import { backendFalso, llamadas, respuestaJson } from "../pruebas/backendFalso";
 import { tareaDePrueba } from "../pruebas/datos";
 import { pintarConProveedores } from "../pruebas/pintar";
@@ -19,20 +19,42 @@ function pintarColumna() {
 }
 
 /**
- * Un backend falso con memoria: guarda las tareas y aplica los PATCH,
- * como haría el servidor. Así, cuando la columna vuelve a pedir las tareas,
- * recibe el resultado del cambio.
+ * Un backend falso con memoria: guarda las tareas y aplica los PATCH (con las
+ * reglas de subtareas, gracias a cambiarEnLista) y los DELETE, como haría el
+ * servidor. Así, cuando la columna vuelve a pedir las tareas, recibe el
+ * resultado del cambio.
  */
 function backendConTareas(iniciales: Tarea[]) {
   let tareas = iniciales;
   return backendFalso((metodo, url, cuerpo) => {
+    const id = url.split("/").pop()!;
     if (metodo === "PATCH") {
-      const id = url.split("/").pop();
-      tareas = tareas.map((tarea) => (tarea.id === id ? { ...tarea, ...cuerpo } : tarea));
+      tareas = cambiarEnLista(tareas, id, cuerpo);
       return respuestaJson(tareas.find((tarea) => tarea.id === id));
+    }
+    if (metodo === "DELETE") {
+      tareas = tareas.filter((tarea) => tarea.id !== id && tarea.tarea_padre_id !== id);
+      return new Response(null, { status: 204 });
     }
     return respuestaJson(tareas);
   });
+}
+
+/** Los títulos de las tareas a la vista, en el orden en que se ven. */
+function titulosVisibles() {
+  return screen
+    .getAllByRole("button", { name: /^Abrir/ })
+    .map((boton) => boton.querySelector(".tarea__titulo")?.textContent);
+}
+
+/** "Examen" con dos subtareas, y otra tarea "Llamar al banco". */
+function examenConTemas(cambios: Record<string, Partial<Tarea>> = {}) {
+  return [
+    tareaDePrueba("Examen", { posicion: 0, ...cambios["Examen"] }),
+    tareaDePrueba("Tema 1", { tarea_padre_id: "Examen", posicion: 0, ...cambios["Tema 1"] }),
+    tareaDePrueba("Tema 2", { tarea_padre_id: "Examen", posicion: 1, ...cambios["Tema 2"] }),
+    tareaDePrueba("Llamar al banco", { posicion: 1 }),
+  ];
 }
 
 describe("Columna", () => {
@@ -217,6 +239,101 @@ describe("Columna", () => {
 
     expect(await screen.findByText("Plazas limitadas")).toBeInTheDocument();
     expect(screen.queryByText(/Preguntar en secretaría/)).not.toBeInTheDocument();
+  });
+
+  // --- Fase 5: subtareas ---
+
+  it("las subtareas pendientes salen con sangría debajo de su tarea", async () => {
+    backendConTareas(examenConTemas());
+    pintarColumna();
+    await screen.findByText("Examen");
+
+    expect(titulosVisibles()).toEqual(["Examen", "Tema 1", "Tema 2", "Llamar al banco"]);
+    expect(screen.getByText("Tema 1").closest("li")).toHaveClass("tarea--subtarea");
+    expect(screen.getByText("Examen").closest("li")).not.toHaveClass("tarea--subtarea");
+  });
+
+  it("el contador de la cabecera no cuenta las subtareas", async () => {
+    backendConTareas(examenConTemas());
+    pintarColumna();
+
+    // Examen y Llamar al banco: 2, aunque haya 4 tareas pendientes.
+    expect(await screen.findByText("2 pendientes")).toBeInTheDocument();
+  });
+
+  it("completar la tarea padre lleva todo a Completadas, agrupado dentro", async () => {
+    backendConTareas(examenConTemas());
+    pintarColumna();
+
+    await userEvent.click(
+      await screen.findByRole("checkbox", { name: "Marcar «Examen» como hecha" }),
+    );
+
+    // Al instante (cambio optimista): las subtareas se van con su tarea padre,
+    // y Completadas cuenta solo el primer nivel.
+    const seccion = screen.getByRole("button", { name: "Completadas (1)" });
+    expect(titulosVisibles()).toEqual(["Llamar al banco"]);
+
+    await userEvent.click(seccion);
+    expect(titulosVisibles()).toEqual(["Llamar al banco", "Examen", "Tema 1", "Tema 2"]);
+    expect(screen.getByText("Tema 1").closest("li")).toHaveClass("tarea--subtarea");
+    expect(screen.queryByText(/^de:/)).not.toBeInTheDocument();
+  });
+
+  it("una subtarea completada sola va a Completadas con «de: tarea padre»", async () => {
+    backendConTareas(examenConTemas());
+    pintarColumna();
+
+    await userEvent.click(
+      await screen.findByRole("checkbox", { name: "Marcar «Tema 2» como hecha" }),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Completadas (1)" }));
+
+    expect(titulosVisibles()).toEqual(["Examen", "Tema 1", "Llamar al banco", "Tema 2"]);
+    const fila = screen.getByText("Tema 2").closest("li");
+    expect(fila).toHaveTextContent("de: Examen");
+    expect(fila).not.toHaveClass("tarea--subtarea");
+  });
+
+  it("desmarcar una subtarea de una tarea completada devuelve las dos a pendientes", async () => {
+    const hecha = { completada: true, completada_en: "2026-11-20T10:00:00Z" };
+    backendConTareas(
+      examenConTemas({ Examen: hecha, "Tema 1": hecha, "Tema 2": hecha }),
+    );
+    pintarColumna();
+    await userEvent.click(await screen.findByRole("button", { name: "Completadas (1)" }));
+
+    await userEvent.click(
+      screen.getByRole("checkbox", { name: "Marcar «Tema 1» como pendiente" }),
+    );
+
+    // Examen y Tema 1 vuelven arriba; Tema 2 sigue completada, ahora sola.
+    expect(titulosVisibles()).toEqual(["Examen", "Tema 1", "Llamar al banco", "Tema 2"]);
+    expect(screen.getByText("Tema 2").closest("li")).toHaveTextContent("de: Examen");
+  });
+
+  it("al eliminar la tarea padre desaparecen también sus subtareas", async () => {
+    backendConTareas(examenConTemas());
+    pintarColumna();
+
+    await userEvent.click(await screen.findByRole("button", { name: "Eliminar «Examen»" }));
+
+    expect(titulosVisibles()).toEqual(["Llamar al banco"]);
+  });
+
+  it("añadir una subtarea desde la tarea desplegada", async () => {
+    const fetchFalso = backendConTareas(examenConTemas());
+    pintarColumna();
+    await userEvent.click(await screen.findByRole("button", { name: "Abrir «Examen»" }));
+
+    await userEvent.type(screen.getByLabelText("Añadir subtarea"), "Tema 3{Enter}");
+
+    await waitFor(() => expect(llamadas(fetchFalso, "POST")).toHaveLength(1));
+    expect(JSON.parse(llamadas(fetchFalso, "POST")[0][1]?.body as string)).toEqual({
+      lista_id: lista.id,
+      titulo: "Tema 3",
+      tarea_padre_id: "Examen",
+    });
   });
 
   // --- Fase 3C: fechas y colores ---
