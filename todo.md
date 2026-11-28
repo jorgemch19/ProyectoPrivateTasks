@@ -144,14 +144,14 @@ Los mismos archivos sirven para EasyPanel (ahora) y para un Ubuntu limpio (más 
 - [x] Menú de tres puntos: Eliminar y Mover a otra lista
 - [x] Aviso si no se puede deshacer
 - [x] Pruebas automáticas (frontend: 98 con Vitest, 14 de ellas nuevas)
-- [ ] Probarlo y hacer commit
+- [x] Probarlo y hacer commit
 
 ### 6C — Frontend de las listas
 
-- [ ] Menú de la lista: cambiar nombre y eliminar
-- [ ] Confirmación con el número de tareas
-- [ ] Deshacer el borrado de una lista
-- [ ] Pruebas automáticas
+- [x] Menú de la lista: cambiar nombre y eliminar
+- [x] Confirmación con el número de tareas
+- [x] Deshacer el borrado de una lista
+- [x] Pruebas automáticas (frontend: 108 con Vitest, 10 de ellas nuevas)
 - [ ] Probarlo, hacer commit y actualizar el VPS
 
 ## Fase 7 — Ordenar arrastrando

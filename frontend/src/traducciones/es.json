@@ -10,7 +10,16 @@
     "cancelar": "Cancelar",
     "ninguna": "Todavía no tienes listas. Crea la primera con «Nueva lista».",
     "pendientes_one": "{{count}} pendiente",
-    "pendientes_other": "{{count}} pendientes"
+    "pendientes_other": "{{count}} pendientes",
+    "opciones": "Opciones de la lista «{{nombre}}»",
+    "renombrar": "Cambiar nombre",
+    "eliminar": "Eliminar lista",
+    "eliminarTitulo": "¿Eliminar «{{nombre}}»?",
+    "eliminarTexto_zero": "La lista está vacía.",
+    "eliminarTexto_one": "También se eliminará su única tarea.",
+    "eliminarTexto_other": "También se eliminarán sus {{count}} tareas.",
+    "eliminarTextoSinNumero": "También se eliminarán todas sus tareas.",
+    "eliminarConfirmar": "Eliminar"
   },
   "tareas": {
     "anadir": "Añadir tarea",
@@ -58,6 +67,7 @@
     "completada": "Tarea completada",
     "eliminada": "Tarea eliminada",
     "movida": "Tarea movida a «{{lista}}»",
+    "listaEliminada": "Lista «{{nombre}}» eliminada",
     "deshacer": "Deshacer",
     "noDeshecha": "No se ha podido deshacer: ha cambiado desde entonces"
   },

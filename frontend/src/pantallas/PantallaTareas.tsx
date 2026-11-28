@@ -3,13 +3,16 @@
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 
-import { useCrearLista, useListas } from "../api/listas";
+import { useBorrarLista, useCrearLista, useListas } from "../api/listas";
 import { useCerrarSesion } from "../api/sesion";
 import { Columna } from "../componentes/Columna";
 
 export function PantallaTareas() {
   const { t } = useTranslation();
   const listas = useListas();
+  // Borrar una lista se hace aquí y no en su columna: la columna desaparece,
+  // y lo que hace falta para deshacerlo tiene que seguir en pantalla.
+  const borrar = useBorrarLista();
 
   return (
     <div className="pantalla">
@@ -38,7 +41,12 @@ export function PantallaTareas() {
         )}
 
         {listas.data?.map((lista) => (
-          <Columna key={lista.id} lista={lista} listas={listas.data} />
+          <Columna
+            key={lista.id}
+            lista={lista}
+            listas={listas.data}
+            onEliminar={() => borrar.mutate(lista)}
+          />
         ))}
       </main>
     </div>

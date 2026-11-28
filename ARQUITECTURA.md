@@ -179,7 +179,8 @@ Los 5 segundos del aviso son cosa de la pantalla. El backend no pone límite de 
 - `componentes/Aviso.tsx` muestra un aviso cada vez, de tres tipos: error con **Reintentar** (se queda hasta cerrarlo), **Deshacer** e informativo (los dos desaparecen a los 5 segundos). Uno nuevo sustituye al anterior.
 - En `api/tareas.ts`, cuando el servidor confirma que se ha completado, eliminado o movido una tarea (`onSuccess`), los hooks piden el aviso de Deshacer con la versión de su respuesta. Al pulsarlo, `useDeshacerTarea` envía `/undo` y vuelve a pedir las listas afectadas (en el caso de mover, las dos).
 - Deshacer **no es optimista**: espera la respuesta, porque el servidor puede negarse. Con un 409 (o un 404) sale "No se ha podido deshacer" sin **Reintentar**, porque volver a intentarlo daría lo mismo.
-- El menú ⋮ (`componentes/MenuTarea.tsx`) se pinta con `position: fixed` para que la columna, que recorta lo que se sale de ella, no lo corte.
+- Los menús ⋮ comparten `componentes/Menu.tsx`: abrir y cerrar, teclado y posición. `MenuTarea` (Eliminar y Mover a) y `MenuLista` (Cambiar nombre y Eliminar lista) solo dicen qué opciones tienen. El menú se pinta con `position: fixed` para que la columna, que recorta lo que se sale de ella, no lo corte.
+- **Borrar una lista** pasa por `componentes/Confirmacion.tsx`, que dice cuántas tareas principales tiene (sin contar las subtareas, como los contadores). El borrado lo hace `PantallaTareas` (`useBorrarLista`) y no la columna: la columna desaparece al borrar su lista, y el aviso con Deshacer tiene que seguir funcionando.
 
 ### Sin conexión (fase 14)
 

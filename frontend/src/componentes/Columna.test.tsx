@@ -6,18 +6,20 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { cambiarEnLista, quitarConSubtareas, type Tarea } from "../api/tareas";
 import { backendFalso, llamadas, respuestaJson } from "../pruebas/backendFalso";
-import { tareaDePrueba } from "../pruebas/datos";
+import { listaDePrueba, tareaDePrueba } from "../pruebas/datos";
 import { pintarConProveedores } from "../pruebas/pintar";
 import { Columna } from "./Columna";
 
-const lista = { id: "lista-1", nombre: "Trabajo", posicion: 0 };
-const casa = { id: "lista-2", nombre: "Casa", posicion: 1 };
-const universidad = { id: "lista-3", nombre: "Universidad", posicion: 2 };
+const lista = listaDePrueba("lista-1", "Trabajo", 0);
+const casa = listaDePrueba("lista-2", "Casa", 1);
+const universidad = listaDePrueba("lista-3", "Universidad", 2);
 
 const pendiente = tareaDePrueba("Preparar examen", { id: "tarea-1" });
 
 function pintarColumna() {
-  pintarConProveedores(<Columna lista={lista} listas={[lista, casa, universidad]} />);
+  pintarConProveedores(
+    <Columna lista={lista} listas={[lista, casa, universidad]} onEliminar={vi.fn()} />,
+  );
 }
 
 /**

@@ -92,7 +92,8 @@ input {
 /* --- Botones --- */
 
 .boton-principal,
-.boton-secundario {
+.boton-secundario,
+.boton-peligro {
   padding: 8px 16px;
   border-radius: 8px;
   cursor: pointer;
@@ -106,6 +107,17 @@ input {
 
 .boton-principal:hover {
   background: var(--verde-oscuro);
+}
+
+/* Para confirmar algo que borra datos. */
+.boton-peligro {
+  border: none;
+  background: var(--error);
+  color: #fff;
+}
+
+.boton-peligro:hover {
+  background: #8c1d17;
 }
 
 .boton-secundario {
@@ -223,9 +235,34 @@ input {
   padding: 16px 16px 8px;
 }
 
+/* Nombre de la lista y su botón ⋮, en la misma línea. */
+.columna__titular {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .columna__nombre {
+  flex: 1;
+  min-width: 0;
   margin: 0;
   font-size: 1.05rem;
+  overflow-wrap: anywhere;
+}
+
+.columna__renombrar {
+  flex: 1;
+  min-width: 0;
+}
+
+.columna__campo-nombre {
+  width: 100%;
+  padding: 2px 6px;
+  border: 1px solid var(--verde);
+  border-radius: 6px;
+  font: inherit;
+  font-size: 1.05rem;
+  font-weight: 700;
 }
 
 .columna__resumen {
@@ -398,8 +435,9 @@ input {
   color: var(--favorita);
 }
 
-/* Botón ⋮. Siempre a la vista (en el móvil no hay "pasar el ratón por encima"). */
-.tarea__menu {
+/* Botón ⋮ (de tareas y listas). Siempre a la vista: en el móvil no hay
+   "pasar el ratón por encima". */
+.menu__boton {
   flex: none;
   padding: 0 4px;
   border: none;
@@ -411,8 +449,8 @@ input {
   cursor: pointer;
 }
 
-.tarea__menu:hover,
-.tarea__menu[aria-expanded="true"] {
+.menu__boton:hover,
+.menu__boton[aria-expanded="true"] {
   background: rgb(0 0 0 / 0.06);
   color: var(--texto);
 }
@@ -673,4 +711,44 @@ input {
   font-size: 1.25rem;
   line-height: 1;
   cursor: pointer;
+}
+
+/* --- Ventana de confirmación --- */
+
+/* El fondo oscuro que tapa toda la pantalla. */
+.confirmacion {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgb(0 0 0 / 0.4);
+}
+
+.confirmacion__ventana {
+  width: 100%;
+  max-width: 400px;
+  padding: 24px;
+  border-radius: 12px;
+  background: var(--superficie);
+  box-shadow: 0 8px 32px rgb(0 0 0 / 0.25);
+}
+
+.confirmacion__titulo {
+  margin: 0 0 8px;
+  font-size: 1.15rem;
+  overflow-wrap: anywhere;
+}
+
+.confirmacion__texto {
+  margin: 0 0 24px;
+  color: var(--texto-suave);
+}
+
+.confirmacion__botones {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
 }

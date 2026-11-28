@@ -355,3 +355,28 @@ Lo que voy aprendiendo en cada fase, explicado con palabras sencillas.
 - **`act()`.** Envuelve lo que hace cambiar el estado de React fuera de un clic (como un temporizador) para que la pantalla esté al día antes de comprobarla.
 - **Probar el proveedor solo.** `Aviso.test.tsx` pinta el proveedor con unos botones de prueba, sin columnas ni backend: así cada prueba mira solo los avisos.
 - **Backend falso con versiones.** `backendConTareas` da a cada cambio una versión ("v1", "v2"...) y recuerda cómo estaban las tareas antes. Así se comprueba que Deshacer envía la versión correcta y que la tarea vuelve.
+
+## Fase 6C — Cambiar el nombre y borrar listas (frontend)
+
+### Reutilizar sin copiar
+
+- **Sacar lo común a un componente.** El menú de la lista se comporta igual que el de la tarea. En vez de copiar 100 líneas, `Menu.tsx` tiene la parte común (abrir, cerrar, teclado, posición) y recibe las opciones como `children`. `MenuTarea` y `MenuLista` solo dicen qué opciones tienen.
+- **Delegación de eventos.** En vez de que cada opción cierre el menú, el menú escucha los clics de todas: el clic "sube" (burbujea) desde la opción hasta el menú, y ahí se mira si cayó en una opción (`closest('[role="menuitem"]')`).
+
+### Ventana de confirmación
+
+- **Ventana modal.** Tapa el resto de la pantalla y, mientras está abierta, solo se usa ella. `role="alertdialog"` y `aria-modal="true"` se lo dicen al lector de pantalla; `aria-labelledby` y `aria-describedby` le dicen cuál es su título y su texto.
+- **Trampa de foco.** Con Tab, el foco pasa de un botón al otro sin salir de la ventana. Si saliera, podrías acabar usando la página de detrás sin verla.
+- **Empezar por lo seguro.** El foco empieza en Cancelar: pulsar Intro sin mirar no borra nada.
+- **Plurales de i18next.** `eliminarTexto_zero`, `_one` y `_other` dan "La lista está vacía", "su única tarea" o "sus 7 tareas" según `count`. `_zero` es opcional, y aquí se usa porque en español "sus 0 tareas" suena raro.
+
+### Quién hace cada cosa
+
+- **El que se queda, borra.** Al borrar una lista, su columna desaparece. Si la columna fuera la encargada del borrado, al desaparecer ella se perdería lo que hace falta para deshacerlo. Por eso el borrado lo hace `PantallaTareas`, que siempre está, y la columna solo avisa con `onEliminar`.
+- **Editar en el sitio.** Cambiar el nombre convierte el título en un campo de texto con el nombre seleccionado: escribes encima, Intro o pulsar fuera guarda y Escape cancela. Un `useRef` (`terminado`) evita guardar dos veces cuando, al desaparecer el campo, el navegador avisa además de que ha perdido el foco.
+
+### Pruebas
+
+- **Probar la pantalla entera.** Para borrar y deshacer, la columna tiene que desaparecer y volver. Eso solo se ve probando `PantallaTareas`, con un backend falso que recuerda listas y tareas.
+- **Escribir como una persona.** `userEvent.type()` hace primero un clic en el campo, y el clic quita la selección. Para comprobar que lo que escribes sustituye al nombre seleccionado, la prueba usa `userEvent.keyboard()`, que escribe sin hacer clic.
+- **`toHaveAccessibleDescription`.** Comprueba el texto que un lector de pantalla leería como descripción de la ventana. Así la prueba mira también que `aria-describedby` está bien enlazado.
