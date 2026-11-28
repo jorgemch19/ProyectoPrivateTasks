@@ -111,6 +111,8 @@ El frontend y el backend se hablan con **peticiones HTTP**. Cada petición es un
 
 (La lista completa se irá definiendo fase a fase. FastAPI genera sola una página de documentación en `/api/docs` donde se pueden probar todas.)
 
+**Subtareas (fase 5).** No tienen direcciones propias. Una subtarea se crea con `POST /api/tasks` añadiendo `tarea_padre_id`, y `GET /api/lists/{id}/tasks` devuelve tareas y subtareas en una sola lista plana; el frontend las agrupa. Un `PATCH` que completa o desmarca una tarea puede cambiar también sus subtareas o su tarea padre (reglas del spec, apartado 2), todo en una transacción. La respuesta trae solo la tarea pedida: para ver el resto, el frontend vuelve a pedir la lista.
+
 ### Ejemplo completo: marcar una tarea como hecha
 
 ```
@@ -189,6 +191,7 @@ Como lo borrado solo se marca con `borrada_en`, deshacer un borrado es simplemen
                   └─────────────────────┘
 ```
 
+- **`tarea_padre_id`:** una subtarea apunta a otra fila de la misma tabla `tareas`. Vacío = tarea principal. Solo hay un nivel, y una tarea completada siempre tiene todas sus subtareas completadas. La `posicion` de una subtarea solo se compara con la de sus hermanas. Borrar una tarea borra también sus subtareas.
 - **`borrada_en`:** borrar no elimina la fila, solo la marca. Esto permite **Deshacer** y la futura sincronización con Android.
 - **Fecha y hora "de reloj":** se guardan tal cual las escribes (`2026-11-27` y `18:00`), sin convertir a UTC, para que una tarea del viernes nunca aparezca el jueves. La zona horaria de Ajustes se usa para saber qué día es "hoy" (y con eso, qué está vencido y qué es "Mañana") y para convertir las fechas al importar desde Google.
 - **Dónde se calcula "hoy":** las fechas relativas y el color de vencida se calculan en el frontend (`frontend/src/utilidades/fechas.ts`), porque son cosas de *cómo se ve*. Hasta la fase 12, la zona horaria es la del navegador: sale de una sola función, `zonaHoraria()`, que en la fase 12 leerá la de Ajustes.

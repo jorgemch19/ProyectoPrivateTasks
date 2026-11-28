@@ -11,7 +11,10 @@ from app.servicios.listas import obtener_lista
 
 
 def listar_tareas(sesion: Session, lista_id: uuid.UUID) -> list[Tarea]:
-    """Las tareas no borradas de una lista.
+    """Las tareas no borradas de una lista, subtareas incluidas.
+
+    Es una lista "plana": las subtareas van mezcladas con las tareas, y cada
+    una dice de quién cuelga con `tarea_padre_id`. El frontend las agrupa.
 
     Orden: primero las pendientes, por posición (orden manual).
     Después las completadas, la completada más recientemente primero.
@@ -37,21 +40,60 @@ def obtener_tarea(sesion: Session, tarea_id: uuid.UUID) -> Tarea:
     return tarea
 
 
-def crear_tarea(sesion: Session, lista_id: uuid.UUID, titulo: str) -> Tarea:
-    """Crea una tarea. Regla del spec: una tarea nueva aparece la primera.
+def _subtareas(sesion: Session, tarea: Tarea) -> list[Tarea]:
+    """Las subtareas no borradas de una tarea."""
+    consulta = select(Tarea).where(
+        Tarea.tarea_padre_id == tarea.id, Tarea.borrada_en.is_(None)
+    )
+    return list(sesion.scalars(consulta))
 
-    Para eso recibe una posición menor que la de todas las demás de su lista.
+
+def crear_tarea(
+    sesion: Session,
+    lista_id: uuid.UUID,
+    titulo: str,
+    tarea_padre_id: uuid.UUID | None = None,
+) -> Tarea:
+    """Crea una tarea o, si trae `tarea_padre_id`, una subtarea.
+
+    - Tarea: aparece la primera de su lista (spec, Orden manual). Para eso
+      recibe una posición menor que la de todas las tareas principales.
+    - Subtarea: aparece la última dentro de su tarea padre (como en Google
+      Tasks). Su posición solo se compara con la de sus hermanas.
     """
     obtener_lista(sesion, lista_id)
-    primera = sesion.scalar(
-        select(func.min(Tarea.posicion)).where(
-            Tarea.lista_id == lista_id, Tarea.borrada_en.is_(None)
+
+    if tarea_padre_id is None:
+        primera = sesion.scalar(
+            select(func.min(Tarea.posicion)).where(
+                Tarea.lista_id == lista_id,
+                Tarea.tarea_padre_id.is_(None),
+                Tarea.borrada_en.is_(None),
+            )
         )
-    )
+        posicion = 0 if primera is None else primera - 1
+    else:
+        padre = obtener_tarea(sesion, tarea_padre_id)  # 404 si no existe
+        if padre.tarea_padre_id is not None:
+            raise DatosNoValidos("Una subtarea no puede tener subtareas")
+        if padre.lista_id != lista_id:
+            raise DatosNoValidos("La tarea padre está en otra lista")
+        if padre.completada:
+            raise DatosNoValidos(
+                "No se pueden añadir subtareas a una tarea completada"
+            )
+        ultima = sesion.scalar(
+            select(func.max(Tarea.posicion)).where(
+                Tarea.tarea_padre_id == padre.id, Tarea.borrada_en.is_(None)
+            )
+        )
+        posicion = 0 if ultima is None else ultima + 1
+
     tarea = Tarea(
         lista_id=lista_id,
+        tarea_padre_id=tarea_padre_id,
         titulo=titulo,
-        posicion=0 if primera is None else primera - 1,
+        posicion=posicion,
     )
     sesion.add(tarea)
     sesion.commit()
@@ -69,6 +111,8 @@ def cambiar_tarea(
     Reglas:
     - Al completar o marcar favorita se guarda cuándo; al desmarcar se vacía.
     - Solo puede haber hora si hay fecha. Quitar la fecha quita la hora.
+    - Completar o desmarcar puede cambiar también otras tareas (subtareas o
+      tarea padre): ver `_completar`.
     """
     tarea = obtener_tarea(sesion, tarea_id)
 
@@ -92,20 +136,61 @@ def cambiar_tarea(
 
     completada = cambios.get("completada")
     if completada is not None and completada != tarea.completada:
-        tarea.completada = completada
-        tarea.completada_en = datetime.now(UTC) if completada else None
+        _completar(sesion, tarea, completada)
 
     favorita = cambios.get("favorita")
     if favorita is not None and favorita != tarea.favorita:
         tarea.favorita = favorita
         tarea.favorita_en = datetime.now(UTC) if favorita else None
 
+    # Un solo commit para la tarea y todas las que han cambiado con ella:
+    # o se guarda todo, o nada (transacción).
     sesion.commit()
     return tarea
 
 
+def _completar(sesion: Session, tarea: Tarea, completada: bool) -> None:
+    """Marca o desmarca una tarea, con las reglas de subtareas del spec.
+
+    | Situación                                  | Qué pasa                         |
+    | Completar una tarea con subtareas          | Se completan también sus         |
+    |                                            | subtareas pendientes             |
+    | Desmarcar una tarea completada             | Vuelven a pendientes todas sus   |
+    |                                            | subtareas                        |
+    | Completar una subtarea sola                | Solo ella (la tarea padre nunca  |
+    |                                            | se completa sola)                |
+    | Desmarcar una subtarea de una tarea        | Vuelve a pendientes también la   |
+    | completada                                 | tarea padre (las demás subtareas |
+    |                                            | siguen completadas)              |
+    """
+    momento = datetime.now(UTC) if completada else None
+    tarea.completada = completada
+    tarea.completada_en = momento
+
+    if tarea.tarea_padre_id is None:
+        # Es una tarea principal: sus subtareas la siguen.
+        for subtarea in _subtareas(sesion, tarea):
+            if completada and subtarea.completada:
+                continue  # ya estaba completada: conserva su momento
+            subtarea.completada = completada
+            subtarea.completada_en = momento
+    elif not completada:
+        # Es una subtarea que vuelve a pendientes: su tarea padre también.
+        padre = sesion.get(Tarea, tarea.tarea_padre_id)
+        if padre is not None and padre.completada:
+            padre.completada = False
+            padre.completada_en = None
+
+
 def borrar_tarea(sesion: Session, tarea_id: uuid.UUID) -> None:
-    """Borrado suave: la tarea se marca como borrada, la fila no se elimina."""
+    """Borrado suave: la tarea se marca como borrada, la fila no se elimina.
+
+    Spec: borrar una tarea con subtareas borra también sus subtareas. Todas
+    reciben el mismo momento, para poder deshacerlo junto (fase 6).
+    """
     tarea = obtener_tarea(sesion, tarea_id)
-    tarea.borrada_en = datetime.now(UTC)
+    momento = datetime.now(UTC)
+    tarea.borrada_en = momento
+    for subtarea in _subtareas(sesion, tarea):
+        subtarea.borrada_en = momento
     sesion.commit()

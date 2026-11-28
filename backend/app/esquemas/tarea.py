@@ -24,10 +24,12 @@ DescripcionTarea = Annotated[str, StringConstraints(max_length=5000)]
 
 
 class TareaCrear(BaseModel):
-    """Lo que envía el frontend para crear una tarea."""
+    """Lo que envía el frontend para crear una tarea (o una subtarea)."""
 
     lista_id: uuid.UUID
     titulo: TituloTarea
+    # Solo para crear una subtarea: la tarea de la que cuelga.
+    tarea_padre_id: uuid.UUID | None = None
 
 
 class TareaCambiar(BaseModel):
@@ -71,6 +73,7 @@ class TareaLeer(BaseModel):
 
     id: uuid.UUID
     lista_id: uuid.UUID
+    tarea_padre_id: uuid.UUID | None
     titulo: str
     descripcion: str
     fecha: date | None

@@ -99,17 +99,29 @@ Los mismos archivos sirven para EasyPanel (ahora) y para un Ubuntu limpio (más 
 - [x] Instalarla en EasyPanel siguiendo la guía
 - [x] Probarlo desde el ordenador y el móvil: copia y recuperación, IP real y bloqueo por intentos
 - [x] Corregir la guía con lo aprendido en la instalación real
-- [ ] Hacer commit
+- [x] Hacer commit
 - [ ] Mudanza al Ubuntu limpio (a finales de diciembre de 2026; el apartado 2B de la guía está sin probar)
 
 ## Fase 5 — Subtareas
 
-- [ ] Añadir subtareas (un solo nivel)
-- [ ] Completar la tarea padre completa sus subtareas
+### 5A — Backend
+
+- [x] Columna `tarea_padre_id` en `tareas` (migración 0004)
+- [x] Crear subtareas (`POST /api/tasks` con `tarea_padre_id`): un solo nivel, misma lista, no en tareas completadas (422); van al final de su tarea
+- [x] Completar la tarea padre completa sus subtareas (las ya completadas conservan su momento)
+- [x] Reglas de desmarcar (la tarea padre desmarca todas; una subtarea desmarca también su tarea padre completada)
+- [x] Completar todas las subtareas no completa la tarea padre
+- [x] Borrar una tarea borra también sus subtareas
+- [x] Pruebas automáticas (backend: 84 con pytest, 21 de ellas nuevas)
+- [ ] Probarlo en `/api/docs` y hacer commit
+
+### 5B — Frontend
+
+- [ ] Añadir subtareas desde la tarea desplegada
+- [ ] Subtareas pendientes con sangría debajo de su tarea
 - [ ] Subtarea completada sola con "de: tarea padre"
-- [ ] Agrupar las subtareas completadas al completar la tarea padre
-- [ ] Reglas de desmarcar
-- [ ] Completar todas las subtareas no completa la tarea padre
+- [ ] Agrupar las subtareas completadas dentro de su tarea padre completada
+- [ ] Contadores: la cabecera sin subtareas; Completadas (n) solo el primer nivel
 - [ ] Pruebas automáticas
 - [ ] Probarlo, hacer commit y actualizar el VPS
 

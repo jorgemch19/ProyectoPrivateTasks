@@ -12,7 +12,7 @@ class Tarea(Base):
 
     Fase 1: título, completada y posición.
     Fase 3: descripción, fecha, hora y favorita.
-    La tarea padre (subtareas) llegará en la fase 5.
+    Fase 5: tarea padre (subtareas).
     """
 
     __tablename__ = "tareas"
@@ -20,6 +20,12 @@ class Tarea(Base):
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     # A qué lista pertenece. "index" acelera buscar las tareas de una lista.
     lista_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("listas.id"), index=True)
+    # Si es una subtarea, su tarea padre (otra fila de esta misma tabla).
+    # Vacío (None) = tarea principal. Solo hay un nivel: la tarea padre nunca
+    # es a su vez una subtarea (lo comprueba el servicio al crear).
+    tarea_padre_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("tareas.id"), index=True
+    )
     titulo: Mapped[str] = mapped_column(String(500))
     # Texto libre. Sin descripción = texto vacío (nunca NULL).
     descripcion: Mapped[str] = mapped_column(Text, default="", server_default="")

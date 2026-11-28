@@ -248,3 +248,27 @@ Lo que voy aprendiendo en cada fase, explicado con palabras sencillas.
 - **Probar con datos móviles.** Con el wifi de casa, el móvil y el ordenador salen a internet con la misma IP. Para probar el bloqueo por IP hacen falta dos IP distintas.
 - **Probar en una ventana de incógnito.** El bloqueo solo afecta a iniciar sesión. Con una sesión ya abierta no se notaría, y la prueba no diría nada.
 - **Leer el error completo.** Cada error señalaba un paso distinto: acceso al repositorio, archivo no encontrado y variables vacías. Si el error cambia, es que se ha avanzado.
+
+## Fase 5A — Subtareas (backend)
+
+### Base de datos
+
+- **Una tabla que apunta a sí misma.** Una subtarea es una fila normal de `tareas` con un campo más, `tarea_padre_id`, que guarda el `id` de otra fila de la **misma** tabla. Si está vacío, es una tarea principal. Así una subtarea "funciona como una tarea" (spec) sin repetir columnas ni tablas.
+- **Clave foránea.** `tareas_tarea_padre_id_fkey` hace que PostgreSQL no deje guardar un `tarea_padre_id` que no exista. Es una segunda red de seguridad, además de las comprobaciones del servicio.
+- **Columna nueva que admite vacío.** Como `tarea_padre_id` puede ser `NULL`, las tareas que ya había se quedan como tareas principales sin necesidad de `server_default`.
+- **`downgrade` en orden inverso.** Se quita primero el índice, luego la clave foránea y por último la columna: lo contrario de cómo se crearon. Las pruebas lo comprueban solas, porque al empezar deshacen todas las migraciones.
+
+### Reglas
+
+- **Lista plana, y el frontend agrupa.** `GET /api/lists/{id}/tasks` devuelve tareas y subtareas mezcladas, cada una con su `tarea_padre_id`. No hacen falta direcciones nuevas en la API.
+- **Cambios en cascada.** Una sola petición puede cambiar varias filas: completar la tarea padre completa sus subtareas, y desmarcar una subtarea desmarca su tarea padre. Lo hace `_completar` en `servicios/tareas.py`.
+- **Transacción.** Todos esos cambios se guardan con un único `commit`. O se guardan todos, o ninguno: nunca queda una tarea completada con subtareas pendientes a medias.
+- **Una regla que se mantiene siempre.** "Una tarea completada tiene todas sus subtareas completadas". Por eso no se pueden añadir subtareas a una tarea completada (422), y desmarcar una subtarea devuelve su tarea padre a pendientes.
+- **Posición relativa.** La posición de una subtarea solo se compara con la de sus hermanas. Las tareas nuevas usan `mínimo - 1` entre las tareas principales (salen las primeras); las subtareas nuevas, `máximo + 1` entre sus hermanas (salen las últimas).
+- **Un mismo momento para lo que va junto.** Al completar o borrar una tarea con subtareas, todas reciben el mismo `completada_en` o `borrada_en`. Servirá para deshacerlo junto en la fase 6.
+
+### Pruebas
+
+- **Una prueba por fila del spec.** `test_subtareas.py` sigue la tabla de reglas del apartado 2: cada fila de subtareas tiene su prueba, con la frase del spec en el docstring.
+- **Fixture con varias tareas.** `examen` crea una lista con "Examen" y tres subtareas, y devuelve sus `id` por título. Cada prueba empieza desde ahí.
+- **Comprobar muchas tareas de un vistazo.** `hechas()` devuelve `{título: ¿completada?}`. Así una sola línea compara el estado de toda la lista con el que debería tener.
