@@ -7,9 +7,9 @@ from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
 from app.basedatos import obtener_sesion
-from app.esquemas.lista import ListaCrear, ListaLeer
+from app.esquemas.lista import ListaCambiar, ListaCrear, ListaDeshacer, ListaLeer
 from app.esquemas.tarea import TareaLeer
-from app.servicios import listas, tareas
+from app.servicios import deshacer, listas, tareas
 
 router = APIRouter(prefix="/lists", tags=["listas"])
 
@@ -25,6 +25,23 @@ def ver_listas(sesion: SesionBD):
 @router.post("", response_model=ListaLeer, status_code=status.HTTP_201_CREATED)
 def crear_lista(datos: ListaCrear, sesion: SesionBD):
     return listas.crear_lista(sesion, datos.nombre)
+
+
+@router.patch("/{lista_id}", response_model=ListaLeer)
+def cambiar_lista(lista_id: uuid.UUID, datos: ListaCambiar, sesion: SesionBD):
+    return listas.cambiar_nombre(sesion, lista_id, datos.nombre)
+
+
+@router.delete("/{lista_id}", response_model=ListaLeer)
+def borrar_lista(lista_id: uuid.UUID, sesion: SesionBD):
+    """Borra la lista y sus tareas. Devuelve la lista borrada (con su versión)."""
+    return listas.borrar_lista(sesion, lista_id)
+
+
+@router.post("/{lista_id}/undo", response_model=ListaLeer)
+def deshacer_borrar_lista(lista_id: uuid.UUID, datos: ListaDeshacer, sesion: SesionBD):
+    """Recupera una lista borrada y sus tareas. 409 si ha cambiado después."""
+    return deshacer.deshacer_borrar_lista(sesion, lista_id, datos.version)
 
 
 @router.get("/{lista_id}/tasks", response_model=list[TareaLeer])

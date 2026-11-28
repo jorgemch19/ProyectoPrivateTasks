@@ -40,12 +40,27 @@ def obtener_tarea(sesion: Session, tarea_id: uuid.UUID) -> Tarea:
     return tarea
 
 
-def _subtareas(sesion: Session, tarea: Tarea) -> list[Tarea]:
+def listar_subtareas(sesion: Session, tarea: Tarea) -> list[Tarea]:
     """Las subtareas no borradas de una tarea."""
     consulta = select(Tarea).where(
         Tarea.tarea_padre_id == tarea.id, Tarea.borrada_en.is_(None)
     )
     return list(sesion.scalars(consulta))
+
+
+def _posicion_primera(sesion: Session, lista_id: uuid.UUID) -> int:
+    """Una posición menor que la de todas las tareas principales de la lista.
+
+    Con ella, una tarea nueva (o recién movida) sale la primera.
+    """
+    primera = sesion.scalar(
+        select(func.min(Tarea.posicion)).where(
+            Tarea.lista_id == lista_id,
+            Tarea.tarea_padre_id.is_(None),
+            Tarea.borrada_en.is_(None),
+        )
+    )
+    return 0 if primera is None else primera - 1
 
 
 def crear_tarea(
@@ -64,14 +79,7 @@ def crear_tarea(
     obtener_lista(sesion, lista_id)
 
     if tarea_padre_id is None:
-        primera = sesion.scalar(
-            select(func.min(Tarea.posicion)).where(
-                Tarea.lista_id == lista_id,
-                Tarea.tarea_padre_id.is_(None),
-                Tarea.borrada_en.is_(None),
-            )
-        )
-        posicion = 0 if primera is None else primera - 1
+        posicion = _posicion_primera(sesion, lista_id)
     else:
         padre = obtener_tarea(sesion, tarea_padre_id)  # 404 si no existe
         if padre.tarea_padre_id is not None:
@@ -169,7 +177,7 @@ def _completar(sesion: Session, tarea: Tarea, completada: bool) -> None:
 
     if tarea.tarea_padre_id is None:
         # Es una tarea principal: sus subtareas la siguen.
-        for subtarea in _subtareas(sesion, tarea):
+        for subtarea in listar_subtareas(sesion, tarea):
             if completada and subtarea.completada:
                 continue  # ya estaba completada: conserva su momento
             subtarea.completada = completada
@@ -182,15 +190,43 @@ def _completar(sesion: Session, tarea: Tarea, completada: bool) -> None:
             padre.completada_en = None
 
 
-def borrar_tarea(sesion: Session, tarea_id: uuid.UUID) -> None:
+def borrar_tarea(sesion: Session, tarea_id: uuid.UUID) -> Tarea:
     """Borrado suave: la tarea se marca como borrada, la fila no se elimina.
 
     Spec: borrar una tarea con subtareas borra también sus subtareas. Todas
-    reciben el mismo momento, para poder deshacerlo junto (fase 6).
+    reciben el mismo momento, para poder deshacerlo junto.
+    Devuelve la tarea borrada: su `actualizada_en` hace falta para deshacer.
     """
     tarea = obtener_tarea(sesion, tarea_id)
     momento = datetime.now(UTC)
     tarea.borrada_en = momento
-    for subtarea in _subtareas(sesion, tarea):
+    for subtarea in listar_subtareas(sesion, tarea):
         subtarea.borrada_en = momento
     sesion.commit()
+    return tarea
+
+
+def mover_tarea(sesion: Session, tarea_id: uuid.UUID, lista_id: uuid.UUID) -> Tarea:
+    """Mueve una tarea a otra lista (spec, apartado 2).
+
+    - Una tarea se mueve con sus subtareas.
+    - Una subtarea movida pasa a ser una tarea normal en la otra lista.
+    - En la lista de destino aparece la primera, como una tarea nueva.
+    - Lo demás (completada, favorita, fecha...) no cambia.
+    """
+    tarea = obtener_tarea(sesion, tarea_id)
+    obtener_lista(sesion, lista_id)  # 404 si la lista de destino no existe
+    if lista_id == tarea.lista_id:
+        raise DatosNoValidos("La tarea ya está en esa lista")
+
+    # Las subtareas se buscan antes de cambiar nada. Si es una subtarea,
+    # no tiene: la lista sale vacía.
+    subtareas = listar_subtareas(sesion, tarea)
+
+    tarea.posicion = _posicion_primera(sesion, lista_id)
+    tarea.lista_id = lista_id
+    tarea.tarea_padre_id = None
+    for subtarea in subtareas:
+        subtarea.lista_id = lista_id
+    sesion.commit()
+    return tarea

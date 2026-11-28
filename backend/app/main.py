@@ -11,6 +11,7 @@ from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 from app.dependencias import requerir_sesion
 from app.rutas import acceso, listas, tareas
 from app.servicios import (
+    Conflicto,
     CredencialesIncorrectas,
     DatosNoValidos,
     DemasiadosIntentos,
@@ -54,6 +55,14 @@ def responder_datos_no_validos(
     return JSONResponse(
         status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
         content={"detail": str(error)},
+    )
+
+
+@app.exception_handler(Conflicto)
+def responder_conflicto(_peticion: Request, error: Conflicto) -> JSONResponse:
+    """Deshacer algo que ha cambiado desde entonces: 409, sin tocar nada."""
+    return JSONResponse(
+        status_code=status.HTTP_409_CONFLICT, content={"detail": str(error)}
     )
 
 

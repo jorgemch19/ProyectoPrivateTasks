@@ -107,7 +107,12 @@ El frontend y el backend se hablan con **peticiones HTTP**. Cada petición es un
 | `GET /api/lists/{id}/tasks` | Dame las tareas de esta lista |
 | `POST /api/tasks` | Crea una tarea |
 | `PATCH /api/tasks/{id}` | Cambia algo de una tarea (título, hecha, favorita...) |
-| `DELETE /api/tasks/{id}` | Borra una tarea (en realidad la marca como borrada) |
+| `DELETE /api/tasks/{id}` | Borra una tarea (en realidad la marca como borrada) y la devuelve |
+| `POST /api/tasks/{id}/move` | La mueve a otra lista (fase 6) |
+| `POST /api/tasks/{id}/undo` | Deshace completar, eliminar o mover (fase 6) |
+| `PATCH /api/lists/{id}` | Cambia el nombre de una lista (fase 6) |
+| `DELETE /api/lists/{id}` | Borra una lista con sus tareas y la devuelve (fase 6) |
+| `POST /api/lists/{id}/undo` | Deshace el borrado de una lista (fase 6) |
 
 (La lista completa se irá definiendo fase a fase. FastAPI genera sola una página de documentación en `/api/docs` donde se pueden probar todas.)
 
@@ -154,11 +159,20 @@ FastAPI usa SQLAlchemy para traducir operaciones de Python a SQL (`SELECT`, `INS
 
 ### Deshacer (fase 6)
 
-1. Antes de completar, borrar o mover, el frontend se guarda cómo estaba la tarea (incluida su `actualizada_en`).
-2. Si pulsas **Deshacer**, envía al backend "devuélvela a este estado, **si sigue siendo la versión que yo conozco**".
-3. El backend compara `actualizada_en`. Si coincide, la restaura (con sus subtareas, en una transacción). Si alguien la ha cambiado después (por ejemplo, desde el móvil), responde con un error `409 Conflicto` y no toca nada; el frontend muestra el aviso del spec.
+1. Cada respuesta de la API trae `actualizada_en`, la **versión** de la tarea o la lista: cambia cada vez que se guarda algo en esa fila. Por eso `DELETE` responde con lo borrado (y no con un 204 vacío): el frontend necesita su versión.
+2. Tras completar, borrar o mover, el frontend guarda esa versión. Para mover guarda también de dónde venía la tarea (lista, tarea padre y posición), porque el backend no guarda un historial.
+3. Si pulsas **Deshacer**, envía `POST /api/tasks/{id}/undo` con `{"accion": "completar" | "eliminar" | "mover", "version": ...}`: "deshazlo, **si sigue siendo la versión que yo conozco**". (Para una lista, `POST /api/lists/{id}/undo` con `{"version": ...}`.)
+4. El backend comprueba la versión de **todas** las filas que va a tocar. Si coinciden, lo devuelve todo a como estaba, en una transacción. Si alguna ha cambiado (por ejemplo, desde el móvil), responde **409 Conflicto** y no toca nada; el frontend muestra el aviso del spec.
 
-Como lo borrado solo se marca con `borrada_en`, deshacer un borrado es simplemente quitar esa marca.
+**Cómo sabe el backend qué filas cambió una acción**, sin guardar un historial:
+
+- PostgreSQL usa como "ahora" el inicio de la transacción, así que todas las filas que cambian juntas reciben la misma `actualizada_en`.
+- Completar y borrar ponen el mismo `completada_en` o `borrada_en` en la tarea y en las subtareas que cambiaron con ella (y borrar una lista, en la lista y sus tareas). Así se distinguen de las que ya estaban completadas o borradas antes, que se quedan como estaban.
+- Como lo borrado solo se marca con `borrada_en`, deshacer un borrado es simplemente quitar esa marca.
+
+También es un **409** cuando lo de alrededor ha cambiado y deshacer rompería una regla: la lista o la tarea padre ya no existen, o una subtarea volvería a pendientes bajo una tarea padre completada.
+
+Los 5 segundos del aviso son cosa de la pantalla. El backend no pone límite de tiempo: la comprobación de versión ya impide deshacer algo que ha cambiado. Las reglas están en `backend/app/servicios/deshacer.py`.
 
 ### Sin conexión (fase 14)
 

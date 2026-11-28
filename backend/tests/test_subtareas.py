@@ -272,7 +272,7 @@ def test_borrar_la_tarea_padre_borra_sus_subtareas(cliente, examen):
     """Spec: borrar una tarea con subtareas → se borran también sus subtareas."""
     respuesta = cliente.delete(f"/api/tasks/{examen['Examen']}")
 
-    assert respuesta.status_code == 204
+    assert respuesta.status_code == 200
     assert estado(cliente, examen["lista"]) == {}
     # Ya no existen: no se pueden cambiar.
     respuesta = cliente.patch(f"/api/tasks/{examen['Tema 1']}", json={"completada": True})

@@ -2,11 +2,12 @@
 
 import uuid
 from datetime import date, datetime, time
-from typing import Annotated, Self
+from typing import Annotated, Literal, Self
 
 from pydantic import (
     BaseModel,
     ConfigDict,
+    Field,
     StringConstraints,
     field_validator,
     model_validator,
@@ -66,6 +67,45 @@ class TareaCambiar(BaseModel):
         return self
 
 
+class TareaMover(BaseModel):
+    """Mover una tarea (o una subtarea) a otra lista."""
+
+    lista_id: uuid.UUID
+
+
+# --- Deshacer ---
+#
+# Un mismo cuerpo de petición con tres formas, según `accion`. Pydantic mira
+# `accion` (el "discriminador") y sabe qué forma esperar y qué campos exigir.
+# `version` es la `actualizada_en` que devolvió la acción que se deshace.
+
+
+class DeshacerCompletar(BaseModel):
+    accion: Literal["completar"]
+    version: datetime
+
+
+class DeshacerEliminar(BaseModel):
+    accion: Literal["eliminar"]
+    version: datetime
+
+
+class DeshacerMover(BaseModel):
+    """Para volver atrás hay que saber dónde estaba: lo envía el frontend."""
+
+    accion: Literal["mover"]
+    version: datetime
+    lista_id: uuid.UUID
+    tarea_padre_id: uuid.UUID | None
+    posicion: int
+
+
+TareaDeshacer = Annotated[
+    DeshacerCompletar | DeshacerEliminar | DeshacerMover,
+    Field(discriminator="accion"),
+]
+
+
 class TareaLeer(BaseModel):
     """Lo que devuelve el backend de cada tarea."""
 
@@ -83,3 +123,6 @@ class TareaLeer(BaseModel):
     favorita: bool
     favorita_en: datetime | None
     posicion: int
+    # La "versión" de la tarea: cambia cada vez que se guarda un cambio.
+    # Sirve para deshacer solo si nadie la ha cambiado después.
+    actualizada_en: datetime

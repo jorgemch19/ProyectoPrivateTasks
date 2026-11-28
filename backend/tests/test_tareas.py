@@ -140,7 +140,9 @@ def test_eliminar_una_tarea(cliente, sesion, crear_lista, crear_tarea):
 
     respuesta = cliente.delete(f"/api/tasks/{borrar['id']}")
 
-    assert respuesta.status_code == 204
+    # Responde con la tarea borrada: el frontend necesita su versión para deshacer.
+    assert respuesta.status_code == 200
+    assert respuesta.json()["id"] == borrar["id"]
     assert titulos(cliente, lista["id"]) == ["Se queda"]
 
     # Borrado suave: la fila sigue en la base de datos, marcada como borrada.

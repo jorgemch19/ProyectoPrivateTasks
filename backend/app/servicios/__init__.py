@@ -13,6 +13,14 @@ class DatosNoValidos(Exception):
     """El cambio no cumple una regla (por ejemplo, hora sin fecha). API: 422."""
 
 
+class Conflicto(Exception):
+    """No se puede deshacer: la tarea o la lista ha cambiado desde entonces.
+
+    Spec, apartado 5: "Deshacer cuando la tarea ya ha cambiado → no se deshace
+    nada y un aviso lo explica". La API responde 409.
+    """
+
+
 class CredencialesIncorrectas(Exception):
     """Usuario o contraseña incorrectos, sin decir cuál. La API responde 401."""
 

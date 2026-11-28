@@ -124,16 +124,33 @@ Los mismos archivos sirven para EasyPanel (ahora) y para un Ubuntu limpio (más 
 - [x] Contadores: la cabecera sin subtareas; Completadas (n) solo el primer nivel
 - [x] Cambio optimista con las reglas de subtareas (y borrar la tarea padre quita sus subtareas)
 - [x] Pruebas automáticas (frontend: 84 con Vitest, 25 de ellas nuevas)
-- [ ] Probarlo, hacer commit y actualizar el VPS
+- [x] Probarlo, hacer commit y actualizar el VPS
 
 ## Fase 6 — Deshacer, mover y borrar listas
 
-- [ ] Deshacer durante 5 segundos al completar, eliminar o mover
+### 6A — Backend
+
+- [x] `actualizada_en` (la "versión") en las respuestas; eliminar responde con la tarea borrada
+- [x] Mover a otra lista (`POST /api/tasks/{id}/move`): las subtareas van con su tarea; una subtarea movida pasa a ser tarea normal; aparece la primera
+- [x] Renombrar listas (`PATCH /api/lists/{id}`) y borrarlas con sus tareas (`DELETE /api/lists/{id}`)
+- [x] Deshacer completar, eliminar y mover (`POST /api/tasks/{id}/undo`) y borrar una lista (`POST /api/lists/{id}/undo`)
+- [x] Si ha cambiado desde entonces, no se deshace nada (409)
+- [x] Pruebas automáticas (backend: 134 con pytest, 50 de ellas nuevas)
+- [ ] Probarlo en `/api/docs` y hacer commit
+
+### 6B — Frontend de las tareas
+
+- [ ] Aviso con Deshacer durante 5 segundos al completar, eliminar o mover
 - [ ] Menú de tres puntos: Eliminar y Mover a otra lista
-- [ ] Reglas de mover tareas y subtareas
-- [ ] Renombrar listas
-- [ ] Borrar listas con confirmación y deshacer
 - [ ] Aviso si no se puede deshacer
+- [ ] Pruebas automáticas
+- [ ] Probarlo y hacer commit
+
+### 6C — Frontend de las listas
+
+- [ ] Menú de la lista: cambiar nombre y eliminar
+- [ ] Confirmación con el número de tareas
+- [ ] Deshacer el borrado de una lista
 - [ ] Pruebas automáticas
 - [ ] Probarlo, hacer commit y actualizar el VPS
 

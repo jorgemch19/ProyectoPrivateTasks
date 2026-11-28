@@ -300,3 +300,27 @@ Lo que voy aprendiendo en cada fase, explicado con palabras sencillas.
 - **Comparar en texto.** `resumen(grupo)` convierte un grupo en `"Examen [Tema 1, Tema 2]"` o `"Tema 2 (de: Examen)"`. Comparar textos así se lee de un vistazo, y si falla se ve enseguida qué ha cambiado.
 - **El backend falso usa las mismas reglas.** `backendConTareas` aplica los `PATCH` con `cambiarEnLista`. Al volver a pedir la lista, recibe lo que habría hecho el servidor de verdad.
 - **El orden en pantalla.** `titulosVisibles()` lee los títulos en el orden en que aparecen. Con eso se comprueba que la subtarea sale debajo de su tarea y en qué sección.
+
+## Fase 6A — Deshacer, mover y borrar listas (backend)
+
+### Deshacer con versiones
+
+- **Versión de una fila.** `actualizada_en` cambia cada vez que se guarda algo en esa fila, así que funciona como un número de versión. Si al deshacer la versión no es la que el frontend conoce, alguien ha cambiado la tarea entretanto.
+- **Control de concurrencia optimista.** "Optimista" porque no se bloquea nada mientras tanto: se confía en que nadie toque la tarea y se **comprueba al final**. Si alguien la ha tocado, no se hace nada y se avisa. Lo contrario sería un bloqueo (pesimista): "nadie puede tocar esta tarea durante 5 segundos".
+- **409 Conflicto.** El código HTTP para "tu petición choca con el estado actual". No es que los datos estén mal (eso sería un 422): es que llegan tarde.
+- **El "ahora" de PostgreSQL.** `now()` devuelve el momento en que **empezó la transacción**, no el instante exacto de cada línea. Por eso todas las filas que cambian en un mismo `commit` reciben la misma `actualizada_en`, y se puede comprobar de golpe si alguna ha cambiado después.
+- **Sin historial.** Para saber qué deshacer no hace falta una tabla de "acciones": lo que cambió junto comparte el mismo `completada_en` o `borrada_en`. Solo al mover el frontend tiene que decir de dónde venía la tarea, porque eso no queda guardado en ningún sitio.
+- **Deshacer sin romper reglas.** A veces la tarea no ha cambiado, pero sí lo de alrededor: la lista se ha borrado, o la tarea padre se ha completado. Deshacer entonces rompería una regla del spec, y también se responde 409.
+
+### API
+
+- **`DELETE` con cuerpo.** Un `DELETE` puede responder 204 (sin nada) o 200 con lo borrado. Ahora responde 200, porque el frontend necesita la versión de lo borrado para poder deshacerlo.
+- **Acciones que no son "cambiar un campo".** Mover y deshacer tienen sus propias reglas, así que no van dentro del `PATCH`: son `POST /api/tasks/{id}/move` y `POST /api/tasks/{id}/undo`. Es habitual usar `POST` en una dirección con un verbo para acciones así.
+- **Unión discriminada (Pydantic).** El cuerpo de `/undo` tiene tres formas posibles. `Field(discriminator="accion")` le dice a Pydantic que mire `accion` para saber cuál es, y así exige los campos de esa forma: con `"mover"` hacen falta `lista_id`, `tarea_padre_id` y `posicion`; con `"completar"`, solo la versión.
+- **`match` en Python.** `match datos: case DeshacerMover(): ...` elige qué hacer según la clase del objeto. Es una forma más clara de escribir una cadena de `if isinstance(...)`.
+- **Nombres "privados".** Una función que empieza por `_` es, por convención, solo para usarla dentro de su archivo. Como `deshacer.py` necesitaba `_subtareas`, pasó a llamarse `listar_subtareas`.
+
+### Pruebas
+
+- **Probar también lo que no debe pasar.** Por cada "deshacer funciona" hay varios "no se deshace si...": cambió el título, se añadió una subtarea, se borró la tarea padre, se borró la lista, se deshace dos veces. En esos casos no solo se mira el 409: también se comprueba que **nada** ha cambiado.
+- **Comparar todo menos la versión.** `sin_version()` quita `actualizada_en` para comprobar que, tras deshacer, cada tarea es exactamente igual que antes: lista, tarea padre, posición...

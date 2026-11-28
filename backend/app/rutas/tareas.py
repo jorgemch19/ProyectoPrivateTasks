@@ -3,12 +3,21 @@
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Response, status
+from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
 from app.basedatos import obtener_sesion
-from app.esquemas.tarea import TareaCambiar, TareaCrear, TareaLeer
-from app.servicios import tareas
+from app.esquemas.tarea import (
+    DeshacerCompletar,
+    DeshacerEliminar,
+    DeshacerMover,
+    TareaCambiar,
+    TareaCrear,
+    TareaDeshacer,
+    TareaLeer,
+    TareaMover,
+)
+from app.servicios import deshacer, tareas
 
 router = APIRouter(prefix="/tasks", tags=["tareas"])
 
@@ -30,7 +39,36 @@ def cambiar_tarea(tarea_id: uuid.UUID, datos: TareaCambiar, sesion: SesionBD):
     return tareas.cambiar_tarea(sesion, tarea_id, cambios)
 
 
-@router.delete("/{tarea_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/{tarea_id}", response_model=TareaLeer)
 def borrar_tarea(tarea_id: uuid.UUID, sesion: SesionBD):
-    tareas.borrar_tarea(sesion, tarea_id)
-    return Response(status_code=status.HTTP_204_NO_CONTENT)
+    """Devuelve la tarea borrada: el frontend necesita su versión para deshacer."""
+    return tareas.borrar_tarea(sesion, tarea_id)
+
+
+@router.post("/{tarea_id}/move", response_model=TareaLeer)
+def mover_tarea(tarea_id: uuid.UUID, datos: TareaMover, sesion: SesionBD):
+    return tareas.mover_tarea(sesion, tarea_id, datos.lista_id)
+
+
+@router.post("/{tarea_id}/undo", response_model=TareaLeer)
+def deshacer_tarea(
+    tarea_id: uuid.UUID,
+    datos: TareaDeshacer,
+    sesion: SesionBD,
+):
+    """Deshace completar, eliminar o mover. 409 si la tarea ha cambiado después."""
+    # "match" elige el caso según la forma que ha reconocido Pydantic.
+    match datos:
+        case DeshacerCompletar():
+            return deshacer.deshacer_completar(sesion, tarea_id, datos.version)
+        case DeshacerEliminar():
+            return deshacer.deshacer_eliminar(sesion, tarea_id, datos.version)
+        case DeshacerMover():
+            return deshacer.deshacer_mover(
+                sesion,
+                tarea_id,
+                datos.version,
+                datos.lista_id,
+                datos.tarea_padre_id,
+                datos.posicion,
+            )
