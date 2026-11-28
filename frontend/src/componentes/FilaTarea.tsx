@@ -1,12 +1,14 @@
 // Una tarea: casilla de hecha, título (al pulsarlo se despliega), estrella de
-// favorita y botón de eliminar.
-// No habla con el backend: avisa a su columna con onCambiar y onEliminar.
-// (La tarea desplegada sí guarda sola: ver DetalleTarea.)
+// favorita y menú de tres puntos (Eliminar y Mover a otra lista).
+// No habla con el backend: avisa a su columna con onCambiar, onEliminar y
+// onMover. (La tarea desplegada sí guarda sola: ver DetalleTarea.)
 import { useTranslation } from "react-i18next";
 
+import type { Lista } from "../api/listas";
 import type { CambiosTarea, Tarea } from "../api/tareas";
 import { estaVencida, hoyEn, textoFecha, zonaHoraria } from "../utilidades/fechas";
 import { DetalleTarea } from "./DetalleTarea";
+import { MenuTarea } from "./MenuTarea";
 
 type Props = {
   tarea: Tarea;
@@ -19,6 +21,9 @@ type Props = {
   onPlegar: () => void;
   onCambiar: (cambios: CambiosTarea) => void;
   onEliminar: () => void;
+  /** Las listas a las que se puede mover (todas menos la suya). */
+  otrasListas: Lista[];
+  onMover: (destino: Lista) => void;
 };
 
 export function FilaTarea({
@@ -30,6 +35,8 @@ export function FilaTarea({
   onPlegar,
   onCambiar,
   onEliminar,
+  otrasListas,
+  onMover,
 }: Props) {
   const { t } = useTranslation();
   const { titulo, descripcion, fecha, hora, completada, favorita } = tarea;
@@ -95,14 +102,12 @@ export function FilaTarea({
         {favorita ? "★" : "☆"}
       </button>
 
-      <button
-        type="button"
-        className="tarea__eliminar"
-        onClick={onEliminar}
-        aria-label={t("tareas.eliminar", { titulo })}
-      >
-        ×
-      </button>
+      <MenuTarea
+        titulo={titulo}
+        otrasListas={otrasListas}
+        onEliminar={onEliminar}
+        onMover={onMover}
+      />
     </li>
   );
 }

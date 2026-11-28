@@ -174,6 +174,13 @@ También es un **409** cuando lo de alrededor ha cambiado y deshacer rompería u
 
 Los 5 segundos del aviso son cosa de la pantalla. El backend no pone límite de tiempo: la comprobación de versión ya impide deshacer algo que ha cambiado. Las reglas están en `backend/app/servicios/deshacer.py`.
 
+**En el frontend:**
+
+- `componentes/Aviso.tsx` muestra un aviso cada vez, de tres tipos: error con **Reintentar** (se queda hasta cerrarlo), **Deshacer** e informativo (los dos desaparecen a los 5 segundos). Uno nuevo sustituye al anterior.
+- En `api/tareas.ts`, cuando el servidor confirma que se ha completado, eliminado o movido una tarea (`onSuccess`), los hooks piden el aviso de Deshacer con la versión de su respuesta. Al pulsarlo, `useDeshacerTarea` envía `/undo` y vuelve a pedir las listas afectadas (en el caso de mover, las dos).
+- Deshacer **no es optimista**: espera la respuesta, porque el servidor puede negarse. Con un 409 (o un 404) sale "No se ha podido deshacer" sin **Reintentar**, porque volver a intentarlo daría lo mismo.
+- El menú ⋮ (`componentes/MenuTarea.tsx`) se pinta con `position: fixed` para que la columna, que recorta lo que se sale de ella, no lo corte.
+
 ### Sin conexión (fase 14)
 
 - El **service worker** guarda en el móvil los archivos de la app, para que abra aunque no haya red.

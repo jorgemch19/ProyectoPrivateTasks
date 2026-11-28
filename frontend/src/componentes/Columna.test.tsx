@@ -4,40 +4,76 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { cambiarEnLista, type Tarea } from "../api/tareas";
+import { cambiarEnLista, quitarConSubtareas, type Tarea } from "../api/tareas";
 import { backendFalso, llamadas, respuestaJson } from "../pruebas/backendFalso";
 import { tareaDePrueba } from "../pruebas/datos";
 import { pintarConProveedores } from "../pruebas/pintar";
 import { Columna } from "./Columna";
 
 const lista = { id: "lista-1", nombre: "Trabajo", posicion: 0 };
+const casa = { id: "lista-2", nombre: "Casa", posicion: 1 };
+const universidad = { id: "lista-3", nombre: "Universidad", posicion: 2 };
 
 const pendiente = tareaDePrueba("Preparar examen", { id: "tarea-1" });
 
 function pintarColumna() {
-  pintarConProveedores(<Columna lista={lista} />);
+  pintarConProveedores(<Columna lista={lista} listas={[lista, casa, universidad]} />);
 }
 
 /**
  * Un backend falso con memoria: guarda las tareas y aplica los PATCH (con las
- * reglas de subtareas, gracias a cambiarEnLista) y los DELETE, como haría el
- * servidor. Así, cuando la columna vuelve a pedir las tareas, recibe el
- * resultado del cambio.
+ * reglas de subtareas, gracias a cambiarEnLista), los DELETE y los "mover",
+ * como haría el servidor. Así, cuando la columna vuelve a pedir las tareas,
+ * recibe el resultado del cambio.
+ *
+ * Cada cambio da a la tarea una versión nueva ("v1", "v2"...). "Deshacer"
+ * devuelve las tareas a como estaban antes del último cambio.
  */
 function backendConTareas(iniciales: Tarea[]) {
   let tareas = iniciales;
+  let antes = iniciales;
+  let cambios = 0;
   return backendFalso((metodo, url, cuerpo) => {
-    const id = url.split("/").pop()!;
-    if (metodo === "PATCH") {
-      tareas = cambiarEnLista(tareas, id, cuerpo);
+    // "/api/tasks/tarea-1/undo" → id "tarea-1", accion "undo"
+    const [, , recurso, id, accion] = url.split("/");
+    if (metodo === "GET" || recurso !== "tasks" || !id) {
+      return respuestaJson(tareas);
+    }
+    if (accion === "undo") {
+      tareas = antes;
       return respuestaJson(tareas.find((tarea) => tarea.id === id));
     }
-    if (metodo === "DELETE") {
-      tareas = tareas.filter((tarea) => tarea.id !== id && tarea.tarea_padre_id !== id);
-      return new Response(null, { status: 204 });
+
+    antes = tareas;
+    const version = `v${++cambios}`;
+    const tarea = { ...tareas.find((otra) => otra.id === id)!, actualizada_en: version };
+    if (metodo === "PATCH") {
+      tareas = cambiarEnLista(tareas, id, cuerpo).map((otra) =>
+        otra.id === id ? { ...otra, actualizada_en: version } : otra,
+      );
+      return respuestaJson(tareas.find((otra) => otra.id === id));
     }
-    return respuestaJson(tareas);
+    // DELETE o mover: desaparece de esta lista, con sus subtareas.
+    tareas = quitarConSubtareas(tareas, id);
+    if (accion === "move") {
+      return respuestaJson({ ...tarea, lista_id: cuerpo.lista_id, tarea_padre_id: null });
+    }
+    return respuestaJson(tarea);
   });
+}
+
+/** Abre el menú ⋮ de una tarea y pulsa una de sus opciones. */
+async function elegirEnMenu(titulo: string, opcion: string) {
+  await userEvent.click(
+    await screen.findByRole("button", { name: `Más opciones de «${titulo}»` }),
+  );
+  await userEvent.click(screen.getByRole("menuitem", { name: opcion }));
+}
+
+/** El cuerpo (ya convertido desde JSON) de la petición número `n` a esa dirección. */
+function cuerpoDe(fetchFalso: ReturnType<typeof backendFalso>, url: string, n = 0) {
+  const peticiones = fetchFalso.mock.calls.filter(([direccion]) => direccion === url);
+  return JSON.parse(peticiones[n][1]?.body as string);
 }
 
 /** Los títulos de las tareas a la vista, en el orden en que se ven. */
@@ -117,24 +153,12 @@ describe("Columna", () => {
   });
 
   it("al eliminar, la tarea desaparece al instante", async () => {
-    let borrada = false;
-    backendFalso((metodo) => {
-      if (metodo === "DELETE") {
-        borrada = true;
-        return new Response(null, { status: 204 });
-      }
-      return respuestaJson(borrada ? [] : [pendiente]);
-    });
+    backendConTareas([pendiente]);
     pintarColumna();
-    await screen.findByText("Preparar examen");
 
-    await userEvent.click(
-      screen.getByRole("button", { name: "Eliminar «Preparar examen»" }),
-    );
+    await elegirEnMenu("Preparar examen", "Eliminar");
 
-    await waitFor(() =>
-      expect(screen.queryByText("Preparar examen")).not.toBeInTheDocument(),
-    );
+    expect(screen.queryByText("Preparar examen")).not.toBeInTheDocument();
   });
 
   // --- Fase 3B ---
@@ -316,7 +340,7 @@ describe("Columna", () => {
     backendConTareas(examenConTemas());
     pintarColumna();
 
-    await userEvent.click(await screen.findByRole("button", { name: "Eliminar «Examen»" }));
+    await elegirEnMenu("Examen", "Eliminar");
 
     expect(titulosVisibles()).toEqual(["Llamar al banco"]);
   });
@@ -334,6 +358,190 @@ describe("Columna", () => {
       titulo: "Tema 3",
       tarea_padre_id: "Examen",
     });
+  });
+
+  // --- Fase 6: menú ⋮, mover y deshacer ---
+
+  it("el menú ⋮ ofrece Eliminar y mover a las demás listas", async () => {
+    backendConTareas([pendiente]);
+    pintarColumna();
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Más opciones de «Preparar examen»" }),
+    );
+
+    // Todas las listas menos la suya (Trabajo).
+    const opciones = screen.getAllByRole("menuitem").map((opcion) => opcion.textContent);
+    expect(opciones).toEqual(["Eliminar", "Casa", "Universidad"]);
+    expect(screen.getByRole("group", { name: "Mover a" })).toBeInTheDocument();
+  });
+
+  it("el menú se maneja con las flechas y se cierra con Escape", async () => {
+    backendConTareas([pendiente]);
+    pintarColumna();
+    const boton = await screen.findByRole("button", {
+      name: "Más opciones de «Preparar examen»",
+    });
+
+    await userEvent.click(boton);
+    expect(screen.getByRole("menuitem", { name: "Eliminar" })).toHaveFocus();
+
+    await userEvent.keyboard("{ArrowDown}");
+    expect(screen.getByRole("menuitem", { name: "Casa" })).toHaveFocus();
+    // Desde la primera, la flecha arriba salta a la última.
+    await userEvent.keyboard("{ArrowUp}{ArrowUp}");
+    expect(screen.getByRole("menuitem", { name: "Universidad" })).toHaveFocus();
+
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+    expect(boton).toHaveFocus();
+  });
+
+  it("pulsar fuera cierra el menú sin hacer nada", async () => {
+    const fetchFalso = backendConTareas([pendiente]);
+    pintarColumna();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Más opciones de «Preparar examen»" }),
+    );
+
+    await userEvent.click(screen.getByRole("heading", { name: "Trabajo" }));
+
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+    // Solo ha leído (GET): ni ha borrado ni ha movido nada.
+    expect(fetchFalso.mock.calls.every(([, opciones]) => opciones?.method === "GET")).toBe(true);
+  });
+
+  it("al completar sale «Deshacer», que la devuelve a pendientes", async () => {
+    const fetchFalso = backendConTareas([pendiente]);
+    pintarColumna();
+
+    await userEvent.click(
+      await screen.findByRole("checkbox", { name: "Marcar «Preparar examen» como hecha" }),
+    );
+    const aviso = await screen.findByRole("status");
+    expect(aviso).toHaveTextContent("Tarea completada");
+
+    await userEvent.click(within(aviso).getByRole("button", { name: "Deshacer" }));
+
+    // Envía la versión que devolvió el servidor al completar.
+    await waitFor(() =>
+      expect(cuerpoDe(fetchFalso, "/api/tasks/tarea-1/undo")).toEqual({
+        accion: "completar",
+        version: "v1",
+      }),
+    );
+    expect(
+      await screen.findByRole("checkbox", { name: "Marcar «Preparar examen» como hecha" }),
+    ).not.toBeChecked();
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  });
+
+  it("desmarcar una tarea no saca el aviso de Deshacer", async () => {
+    const fetchFalso = backendConTareas([
+      tareaDePrueba("Hecha", { completada: true, completada_en: "2026-11-20T10:00:00Z" }),
+    ]);
+    pintarColumna();
+    await userEvent.click(await screen.findByRole("button", { name: "Completadas (1)" }));
+
+    await userEvent.click(screen.getByRole("checkbox", { name: "Marcar «Hecha» como pendiente" }));
+
+    await waitFor(() => expect(llamadas(fetchFalso, "PATCH")).toHaveLength(1));
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  });
+
+  it("al eliminar sale «Deshacer», que la recupera con sus subtareas", async () => {
+    const fetchFalso = backendConTareas(examenConTemas());
+    pintarColumna();
+
+    await elegirEnMenu("Examen", "Eliminar");
+    const aviso = await screen.findByRole("status");
+    expect(aviso).toHaveTextContent("Tarea eliminada");
+
+    await userEvent.click(within(aviso).getByRole("button", { name: "Deshacer" }));
+
+    await waitFor(() =>
+      expect(cuerpoDe(fetchFalso, "/api/tasks/Examen/undo")).toEqual({
+        accion: "eliminar",
+        version: "v1",
+      }),
+    );
+    await waitFor(() =>
+      expect(titulosVisibles()).toEqual(["Examen", "Tema 1", "Tema 2", "Llamar al banco"]),
+    );
+  });
+
+  it("mover a otra lista: desaparece, avisa, y «Deshacer» dice de dónde venía", async () => {
+    const fetchFalso = backendConTareas(examenConTemas());
+    pintarColumna();
+
+    await elegirEnMenu("Tema 2", "Casa");
+
+    // Al instante, sin esperar al servidor.
+    expect(titulosVisibles()).toEqual(["Examen", "Tema 1", "Llamar al banco"]);
+    await waitFor(() =>
+      expect(cuerpoDe(fetchFalso, "/api/tasks/Tema 2/move")).toEqual({ lista_id: "lista-2" }),
+    );
+    const aviso = await screen.findByRole("status");
+    expect(aviso).toHaveTextContent("Tarea movida a «Casa»");
+
+    await userEvent.click(within(aviso).getByRole("button", { name: "Deshacer" }));
+
+    // Era una subtarea de "Examen", la segunda: ahí debe volver.
+    await waitFor(() =>
+      expect(cuerpoDe(fetchFalso, "/api/tasks/Tema 2/undo")).toEqual({
+        accion: "mover",
+        version: "v1",
+        lista_id: "lista-1",
+        tarea_padre_id: "Examen",
+        posicion: 1,
+      }),
+    );
+    await waitFor(() =>
+      expect(titulosVisibles()).toEqual(["Examen", "Tema 1", "Tema 2", "Llamar al banco"]),
+    );
+  });
+
+  it("si ha cambiado desde entonces, no se deshace y un aviso lo explica", async () => {
+    let borrada = false;
+    backendFalso((metodo, url) => {
+      if (url.endsWith("/undo")) {
+        return respuestaJson({ detail: "Ha cambiado desde entonces" }, 409);
+      }
+      if (metodo === "DELETE") {
+        borrada = true;
+        return respuestaJson({ ...pendiente, actualizada_en: "v1" });
+      }
+      return respuestaJson(borrada ? [] : [pendiente]);
+    });
+    pintarColumna();
+    await elegirEnMenu("Preparar examen", "Eliminar");
+
+    await userEvent.click(
+      within(await screen.findByRole("status")).getByRole("button", { name: "Deshacer" }),
+    );
+
+    expect(
+      await screen.findByText("No se ha podido deshacer: ha cambiado desde entonces"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Preparar examen")).not.toBeInTheDocument();
+    // Sin "Reintentar": volver a intentarlo daría lo mismo.
+    expect(screen.queryByRole("button", { name: "Reintentar" })).not.toBeInTheDocument();
+  });
+
+  it("si no se puede mover, la tarea vuelve y avisa con Reintentar", async () => {
+    backendFalso((_metodo, url) =>
+      url.endsWith("/move")
+        ? respuestaJson({ detail: "error" }, 500)
+        : respuestaJson([pendiente]),
+    );
+    pintarColumna();
+
+    await elegirEnMenu("Preparar examen", "Universidad");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "No se ha podido guardar el cambio",
+    );
+    expect(screen.getByText("Preparar examen")).toBeInTheDocument();
   });
 
   // --- Fase 3C: fechas y colores ---

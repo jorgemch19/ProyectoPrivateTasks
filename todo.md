@@ -136,14 +136,14 @@ Los mismos archivos sirven para EasyPanel (ahora) y para un Ubuntu limpio (más 
 - [x] Deshacer completar, eliminar y mover (`POST /api/tasks/{id}/undo`) y borrar una lista (`POST /api/lists/{id}/undo`)
 - [x] Si ha cambiado desde entonces, no se deshace nada (409)
 - [x] Pruebas automáticas (backend: 134 con pytest, 50 de ellas nuevas)
-- [ ] Probarlo en `/api/docs` y hacer commit
+- [x] Probarlo en `/api/docs` y hacer commit
 
 ### 6B — Frontend de las tareas
 
-- [ ] Aviso con Deshacer durante 5 segundos al completar, eliminar o mover
-- [ ] Menú de tres puntos: Eliminar y Mover a otra lista
-- [ ] Aviso si no se puede deshacer
-- [ ] Pruebas automáticas
+- [x] Aviso con Deshacer durante 5 segundos al completar, eliminar o mover
+- [x] Menú de tres puntos: Eliminar y Mover a otra lista
+- [x] Aviso si no se puede deshacer
+- [x] Pruebas automáticas (frontend: 98 con Vitest, 14 de ellas nuevas)
 - [ ] Probarlo y hacer commit
 
 ### 6C — Frontend de las listas

@@ -19,7 +19,9 @@
     "ninguna": "No hay tareas",
     "marcarHecha": "Marcar «{{titulo}}» como hecha",
     "marcarPendiente": "Marcar «{{titulo}}» como pendiente",
-    "eliminar": "Eliminar «{{titulo}}»",
+    "eliminar": "Eliminar",
+    "opciones": "Más opciones de «{{titulo}}»",
+    "moverA": "Mover a",
     "abrir": "Abrir «{{titulo}}»",
     "favorita": "Marcar «{{titulo}}» como favorita",
     "titulo": "Título",
@@ -51,6 +53,13 @@
     "demasiadosIntentos": "Demasiados intentos. Prueba de nuevo en un minuto",
     "caducada": "Tu sesión ha caducado. Vuelve a entrar para seguir donde estabas.",
     "errorConexion": "No se ha podido conectar con el servidor. Inténtalo de nuevo."
+  },
+  "avisos": {
+    "completada": "Tarea completada",
+    "eliminada": "Tarea eliminada",
+    "movida": "Tarea movida a «{{lista}}»",
+    "deshacer": "Deshacer",
+    "noDeshecha": "No se ha podido deshacer: ha cambiado desde entonces"
   },
   "errores": {
     "guardar": "No se ha podido guardar el cambio",

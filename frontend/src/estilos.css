@@ -398,23 +398,74 @@ input {
   color: var(--favorita);
 }
 
-.tarea__eliminar {
+/* Botón ⋮. Siempre a la vista (en el móvil no hay "pasar el ratón por encima"). */
+.tarea__menu {
+  flex: none;
+  padding: 0 4px;
   border: none;
+  border-radius: 4px;
   background: none;
   color: var(--texto-suave);
-  font-size: 1.25rem;
-  line-height: 1;
+  font-size: 1.1rem;
+  line-height: 1.2;
   cursor: pointer;
-  opacity: 0;
 }
 
-.tarea:hover .tarea__eliminar,
-.tarea__eliminar:focus-visible {
-  opacity: 1;
+.tarea__menu:hover,
+.tarea__menu[aria-expanded="true"] {
+  background: rgb(0 0 0 / 0.06);
+  color: var(--texto);
 }
 
-.tarea__eliminar:hover {
+/* --- Menú desplegable (⋮) --- */
+
+/* position: fixed → se coloca respecto a la ventana, así que la columna
+   (overflow: hidden) no lo recorta. top/right/bottom los pone MenuTarea. */
+.menu {
+  position: fixed;
+  z-index: 10;
+  min-width: 180px;
+  max-height: 60vh;
+  overflow-y: auto;
+  padding: 6px 0;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  background: var(--superficie);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.15);
+}
+
+.menu__opcion {
+  display: block;
+  width: 100%;
+  padding: 8px 16px;
+  border: none;
+  background: none;
+  color: var(--texto);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.menu__opcion:hover,
+.menu__opcion:focus-visible {
+  background: var(--fondo);
+  outline: none;
+}
+
+.menu__opcion--peligro {
   color: var(--error);
+}
+
+.menu__separador {
+  margin: 6px 0;
+  border-top: 1px solid var(--borde);
+}
+
+.menu__titulo {
+  padding: 4px 16px;
+  color: var(--texto-suave);
+  font-size: 0.8rem;
+  font-weight: 600;
 }
 
 /* --- Tarea desplegada --- */
@@ -592,6 +643,7 @@ input {
 
 .aviso {
   position: fixed;
+  z-index: 20; /* por encima de los menús */
   left: 50%;
   bottom: 24px;
   transform: translateX(-50%);

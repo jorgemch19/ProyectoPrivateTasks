@@ -9,6 +9,7 @@ import {
   useCambiarTarea,
   useCrearTarea,
   useEliminarTarea,
+  useMoverTarea,
   useTareas,
   type Tarea,
 } from "../api/tareas";
@@ -16,7 +17,13 @@ import { agruparTareas, type Grupo } from "../utilidades/subtareas";
 import { Completadas } from "./Completadas";
 import { FilaTarea } from "./FilaTarea";
 
-export function Columna({ lista }: { lista: Lista }) {
+type Props = {
+  lista: Lista;
+  /** Todas las listas, para el menú "Mover a" de cada tarea. */
+  listas: Lista[];
+};
+
+export function Columna({ lista, listas }: Props) {
   const { t } = useTranslation();
   const [texto, setTexto] = useState("");
   // Qué tarea está desplegada (solo una por columna), o null si ninguna.
@@ -26,6 +33,8 @@ export function Columna({ lista }: { lista: Lista }) {
   const crear = useCrearTarea(lista.id);
   const cambiar = useCambiarTarea(lista.id);
   const eliminar = useEliminarTarea(lista.id);
+  const mover = useMoverTarea(lista.id);
+  const otrasListas = listas.filter((otra) => otra.id !== lista.id);
 
   // El backend manda tareas y subtareas mezcladas: aquí se agrupan.
   // `pendientes` solo tiene tareas principales, así que su número es el del
@@ -66,6 +75,8 @@ export function Columna({ lista }: { lista: Lista }) {
         onPlegar={() => setAbierta(null)}
         onCambiar={(cambios) => cambiar.mutate({ id: tarea.id, cambios })}
         onEliminar={() => eliminar.mutate(tarea.id)}
+        otrasListas={otrasListas}
+        onMover={(destino) => mover.mutate({ tarea, destino })}
       />
     );
   }

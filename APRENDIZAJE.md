@@ -324,3 +324,34 @@ Lo que voy aprendiendo en cada fase, explicado con palabras sencillas.
 
 - **Probar también lo que no debe pasar.** Por cada "deshacer funciona" hay varios "no se deshace si...": cambió el título, se añadió una subtarea, se borró la tarea padre, se borró la lista, se deshace dos veces. En esos casos no solo se mira el 409: también se comprueba que **nada** ha cambiado.
 - **Comparar todo menos la versión.** `sin_version()` quita `actualizada_en` para comprobar que, tras deshacer, cada tarea es exactamente igual que antes: lista, tarea padre, posición...
+
+## Fase 6B — Deshacer, mover y menú de la tarea (frontend)
+
+### Avisos con tiempo
+
+- **Temporizador (`setTimeout`).** "Ejecuta esto dentro de 5000 ms". Devuelve un número con el que se puede cancelar (`clearTimeout`).
+- **Limpieza de un `useEffect`.** La función que devuelve un efecto se ejecuta antes de volver a lanzarlo y al quitar el componente. Ahí se cancela el temporizador del aviso anterior: si llega un aviso nuevo, el viejo no puede cerrar el nuevo antes de tiempo.
+- **Unión de tipos en TypeScript.** `Aviso` puede ser `{ tipo: "error", reintentar }`, `{ tipo: "deshacer", texto, deshacer }` o `{ tipo: "info", texto }`. Al comprobar `aviso.tipo === "deshacer"`, TypeScript ya sabe que existe `aviso.deshacer`. Es la misma idea que la unión discriminada de Pydantic en el backend.
+- **`role="alert"` y `role="status"`.** Los dos hacen que un lector de pantalla lea el aviso. `alert` interrumpe (para errores); `status` espera a que termine lo que estaba leyendo.
+
+### Deshacer en la pantalla
+
+- **`onSuccess`.** Se ejecuta cuando el servidor ha dicho que sí. El aviso de Deshacer sale ahí, y no en `onMutate`, porque necesita la versión que manda el servidor en su respuesta.
+- **No todo es optimista.** Completar o eliminar se pintan al instante porque casi nunca fallan. Deshacer espera la respuesta, porque el servidor puede negarse (409) y entonces no hay que cambiar nada.
+- **Un error que no se reintenta.** Si el problema es la red (500), "Reintentar" tiene sentido. Si es un 409 ("ha cambiado"), reintentar daría lo mismo: por eso sale un aviso informativo sin botón.
+- **Invalidar dos listas.** Mover cambia dos columnas. Al terminar se vuelven a pedir las dos, y cada columna se actualiza sola.
+
+### El menú ⋮
+
+- **`position: fixed`.** Coloca algo respecto a la ventana, no respecto a su contenedor. La columna tiene `overflow: hidden` (corta lo que se sale), así que un menú normal quedaría cortado en las últimas tareas. Con `fixed`, el sitio se calcula con `getBoundingClientRect()` del botón, y el menú se cierra al desplazar la pantalla para que no se quede flotando.
+- **Escuchar en `document`.** Para saber si has pulsado *fuera* del menú, se escucha `pointerdown` en toda la página y se mira si el clic cayó dentro (`contains`). Al cerrarse, se deja de escuchar (otra vez la limpieza del efecto).
+- **Fase de captura (`addEventListener(..., true)`).** El evento `scroll` de una columna no "sube" hasta la ventana. Escuchando en fase de captura, la ventana se entera igualmente.
+- **Menú accesible.** `aria-haspopup` y `aria-expanded` en el botón; `role="menu"` y `role="menuitem"` en las opciones; las flechas mueven el foco, Escape cierra y devuelve el foco al botón. Así se usa igual de bien con teclado o con un lector de pantalla.
+- **`useId`.** Crea un `id` único por cada menú, para enlazar el título "Mover a" con su grupo (`aria-labelledby`) aunque haya muchos menús en la página.
+
+### Pruebas
+
+- **Reloj falso.** `vi.useFakeTimers()` sustituye el reloj, y `vi.advanceTimersByTime(4999)` hace "pasar" el tiempo al instante. Así se comprueba que el aviso sigue a los 4,999 s y desaparece a los 5 s sin esperar de verdad.
+- **`act()`.** Envuelve lo que hace cambiar el estado de React fuera de un clic (como un temporizador) para que la pantalla esté al día antes de comprobarla.
+- **Probar el proveedor solo.** `Aviso.test.tsx` pinta el proveedor con unos botones de prueba, sin columnas ni backend: así cada prueba mira solo los avisos.
+- **Backend falso con versiones.** `backendConTareas` da a cada cambio una versión ("v1", "v2"...) y recuerda cómo estaban las tareas antes. Así se comprueba que Deshacer envía la versión correcta y que la tarea vuelve.

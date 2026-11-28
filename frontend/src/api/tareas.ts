@@ -1,13 +1,18 @@
 // Tareas: llamadas al backend y "hooks" de TanStack Query para usarlas en React.
 //
-// Cambiar y eliminar son CAMBIOS OPTIMISTAS: la pantalla cambia al instante,
-// sin esperar al servidor. Si el servidor falla, se vuelve a como estaba y sale
-// el aviso con "Reintentar" (spec, apartado 5).
+// Cambiar, eliminar y mover son CAMBIOS OPTIMISTAS: la pantalla cambia al
+// instante, sin esperar al servidor. Si el servidor falla, se vuelve a como
+// estaba y sale el aviso con "Reintentar" (spec, apartado 5).
+//
+// Completar, eliminar y mover muestran además el aviso con "Deshacer" durante
+// 5 segundos (fase 6).
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 
 import { useAvisos } from "../componentes/Aviso";
 import { ordenarTareas } from "../utilidades/ordenarTareas";
-import { peticion } from "./cliente";
+import { ErrorApi, peticion } from "./cliente";
+import type { Lista } from "./listas";
 
 export type Tarea = {
   id: string;
@@ -25,6 +30,11 @@ export type Tarea = {
   favorita: boolean;
   favorita_en: string | null;
   posicion: number;
+  /**
+   * La "versión": cambia cada vez que el servidor guarda algo en la tarea.
+   * Deshacer la envía para que el servidor compruebe que nadie la ha cambiado.
+   */
+  actualizada_en: string;
 };
 
 /** Lo que se puede cambiar de una tarea. Solo se envía lo que cambia. */
@@ -95,7 +105,12 @@ export function cambiarEnLista(
   return ordenarTareas(resultado);
 }
 
-export const claveTareas = (listaId: string) => ["tareas", listaId] as const;
+/** La lista sin la tarea `id` ni sus subtareas (al eliminarla o moverla). */
+export function quitarConSubtareas(tareas: readonly Tarea[], id: string): Tarea[] {
+  return tareas.filter((tarea) => tarea.id !== id && tarea.tarea_padre_id !== id);
+}
+
+export const claveTareas =(listaId: string) => ["tareas", listaId] as const;
 
 export function useTareas(listaId: string) {
   return useQuery({
@@ -156,8 +171,10 @@ async function cambiarEnPantalla(
  * Uso: cambiar.mutate({ id, cambios: { favorita: true } })
  */
 export function useCambiarTarea(listaId: string) {
+  const { t } = useTranslation();
   const clienteQuery = useQueryClient();
-  const { avisarError } = useAvisos();
+  const { avisarError, avisarDeshacer } = useAvisos();
+  const deshacer = useDeshacerTarea();
   type Variables = { id: string; cambios: CambiosTarea };
 
   const mutacion = useMutation({
@@ -176,6 +193,19 @@ export function useCambiarTarea(listaId: string) {
       }
       avisarError(() => mutacion.mutate(variables));
     },
+    onSuccess: (tarea, { cambios }) => {
+      // Solo al completar (desmarcar no lleva aviso). La versión que manda el
+      // servidor es la que hay que enviar al deshacer.
+      if (cambios.completada === true) {
+        avisarDeshacer(t("avisos.completada"), () =>
+          deshacer.mutate({
+            id: tarea.id,
+            cuerpo: { accion: "completar", version: tarea.actualizada_en },
+            listas: [listaId],
+          }),
+        );
+      }
+    },
     onSettled: () =>
       clienteQuery.invalidateQueries({ queryKey: claveTareas(listaId) }),
   });
@@ -183,24 +213,128 @@ export function useCambiarTarea(listaId: string) {
 }
 
 export function useEliminarTarea(listaId: string) {
+  const { t } = useTranslation();
   const clienteQuery = useQueryClient();
-  const { avisarError } = useAvisos();
+  const { avisarError, avisarDeshacer } = useAvisos();
+  const deshacer = useDeshacerTarea();
 
   const mutacion = useMutation({
-    mutationFn: (id: string) => peticion<void>("DELETE", `/tasks/${id}`),
+    // El servidor responde con la tarea borrada: trae la versión para deshacer.
+    mutationFn: (id: string) => peticion<Tarea>("DELETE", `/tasks/${id}`),
     onMutate: (id: string) =>
       // Spec: borrar una tarea con subtareas borra también sus subtareas.
-      cambiarEnPantalla(clienteQuery, listaId, (tareas) =>
-        tareas.filter((tarea) => tarea.id !== id && tarea.tarea_padre_id !== id),
-      ),
+      cambiarEnPantalla(clienteQuery, listaId, (tareas) => quitarConSubtareas(tareas, id)),
     onError: (_error, id, contexto) => {
       if (contexto?.antes) {
         clienteQuery.setQueryData(claveTareas(listaId), contexto.antes);
       }
       avisarError(() => mutacion.mutate(id));
     },
+    onSuccess: (borrada) =>
+      avisarDeshacer(t("avisos.eliminada"), () =>
+        deshacer.mutate({
+          id: borrada.id,
+          cuerpo: { accion: "eliminar", version: borrada.actualizada_en },
+          listas: [listaId],
+        }),
+      ),
     onSettled: () =>
       clienteQuery.invalidateQueries({ queryKey: claveTareas(listaId) }),
+  });
+  return mutacion;
+}
+
+/**
+ * Mueve una tarea (con sus subtareas) a otra lista.
+ * Uso: mover.mutate({ tarea, destino })
+ *
+ * Se pasa la tarea entera, y no solo su id, porque Deshacer necesita saber
+ * dónde estaba: su lista, su tarea padre y su posición.
+ */
+export function useMoverTarea(listaId: string) {
+  const { t } = useTranslation();
+  const clienteQuery = useQueryClient();
+  const { avisarError, avisarDeshacer } = useAvisos();
+  const deshacer = useDeshacerTarea();
+  type Variables = { tarea: Tarea; destino: Lista };
+
+  const mutacion = useMutation({
+    mutationFn: ({ tarea, destino }: Variables) =>
+      peticion<Tarea>("POST", `/tasks/${tarea.id}/move`, { lista_id: destino.id }),
+    onMutate: ({ tarea }: Variables) =>
+      // Desaparece al instante de esta columna. En la de destino aparece
+      // cuando esa columna vuelve a pedir sus tareas (onSettled).
+      cambiarEnPantalla(clienteQuery, listaId, (tareas) =>
+        quitarConSubtareas(tareas, tarea.id),
+      ),
+    onError: (_error, variables, contexto) => {
+      if (contexto?.antes) {
+        clienteQuery.setQueryData(claveTareas(listaId), contexto.antes);
+      }
+      avisarError(() => mutacion.mutate(variables));
+    },
+    onSuccess: (movida, { tarea, destino }) =>
+      avisarDeshacer(t("avisos.movida", { lista: destino.nombre }), () =>
+        deshacer.mutate({
+          id: movida.id,
+          cuerpo: {
+            accion: "mover",
+            version: movida.actualizada_en,
+            // De dónde venía: así sabe el servidor a dónde devolverla.
+            lista_id: tarea.lista_id,
+            tarea_padre_id: tarea.tarea_padre_id,
+            posicion: tarea.posicion,
+          },
+          listas: [tarea.lista_id, destino.id],
+        }),
+      ),
+    onSettled: (_respuesta, _error, { destino }) =>
+      Promise.all([
+        clienteQuery.invalidateQueries({ queryKey: claveTareas(listaId) }),
+        clienteQuery.invalidateQueries({ queryKey: claveTareas(destino.id) }),
+      ]),
+  });
+  return mutacion;
+}
+
+/** Lo que se envía al deshacer (ver POST /api/tasks/{id}/undo en el backend). */
+export type CuerpoDeshacer =
+  | { accion: "completar" | "eliminar"; version: string }
+  | ({ accion: "mover"; version: string } & Pick<
+      Tarea,
+      "lista_id" | "tarea_padre_id" | "posicion"
+    >);
+
+/**
+ * Deshace completar, eliminar o mover.
+ * Uso: deshacer.mutate({ id, cuerpo, listas })   (listas = las columnas afectadas)
+ *
+ * NO es un cambio optimista: el servidor puede negarse (409) si la tarea ha
+ * cambiado desde entonces, y entonces no hay que tocar nada. Por eso se espera
+ * su respuesta y después se vuelven a pedir las listas afectadas.
+ */
+export function useDeshacerTarea() {
+  const { t } = useTranslation();
+  const clienteQuery = useQueryClient();
+  const { avisarError, avisarInfo } = useAvisos();
+  type Variables = { id: string; cuerpo: CuerpoDeshacer; listas: string[] };
+
+  const mutacion = useMutation({
+    mutationFn: ({ id, cuerpo }: Variables) =>
+      peticion<Tarea>("POST", `/tasks/${id}/undo`, cuerpo),
+    onError: (error, variables) => {
+      // 409: ha cambiado desde entonces. 404: ya no existe. En los dos casos
+      // no se ha deshecho nada, y reintentar daría lo mismo (spec, apartado 5).
+      if (error instanceof ErrorApi && (error.estado === 409 || error.estado === 404)) {
+        avisarInfo(t("avisos.noDeshecha"));
+      } else {
+        avisarError(() => mutacion.mutate(variables));
+      }
+    },
+    onSettled: (_respuesta, _error, { listas }) =>
+      Promise.all(
+        listas.map((id) => clienteQuery.invalidateQueries({ queryKey: claveTareas(id) })),
+      ),
   });
   return mutacion;
 }

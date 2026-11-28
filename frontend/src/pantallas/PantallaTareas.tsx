@@ -38,7 +38,7 @@ export function PantallaTareas() {
         )}
 
         {listas.data?.map((lista) => (
-          <Columna key={lista.id} lista={lista} />
+          <Columna key={lista.id} lista={lista} listas={listas.data} />
         ))}
       </main>
     </div>

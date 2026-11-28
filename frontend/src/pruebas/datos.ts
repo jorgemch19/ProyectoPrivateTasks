@@ -20,6 +20,7 @@ export function tareaDePrueba(titulo: string, cambios: Partial<Tarea> = {}): Tar
     favorita: false,
     favorita_en: null,
     posicion: 0,
+    actualizada_en: "2026-11-20T10:00:00Z",
     ...cambios,
   };
 }
