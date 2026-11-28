@@ -152,7 +152,7 @@ Los mismos archivos sirven para EasyPanel (ahora) y para un Ubuntu limpio (más 
 - [x] Confirmación con el número de tareas
 - [x] Deshacer el borrado de una lista
 - [x] Pruebas automáticas (frontend: 108 con Vitest, 10 de ellas nuevas)
-- [ ] Probarlo, hacer commit y actualizar el VPS
+- [x] Probarlo, hacer commit y actualizar el VPS
 
 ## Fase 7 — Ordenar arrastrando
 
