@@ -814,3 +814,39 @@ Lo que voy aprendiendo en cada fase, explicado con palabras sencillas.
 - **`<label htmlFor>`.** Une un texto con su campo por el `id`: al pulsar «Lista» se abre el desplegable, y el lector de pantalla dice «Lista» al llegar a él. Las pruebas encuentran el campo por ese mismo nombre (`getByRole("combobox", { name: "Lista" })`).
 - **Probar lo que se envía.** El backend de mentira guarda cada petición (`llamadas(fetchFalso, "POST")`), y la prueba comprueba el cuerpo exacto: `{ lista_id, titulo, fecha }`. Así se vigila que el título llegue sin los espacios de los lados y que la fecha sea la del día abierto.
 
+
+## Fase 12A — Guardar los ajustes (backend)
+
+- **Una tabla de una sola fila.** Hay un solo usuario, así que hay unos solos ajustes. La fila siempre tiene `id = 1`, y la regla `CHECK (id = 1)` hace que PostgreSQL rechace cualquier otra. Es una red de seguridad en la propia base de datos: aunque un error en el código intentara crear una segunda fila, no podría.
+- **Una migración que también crea datos.** La 0008 crea la tabla y, con un `INSERT`, su única fila con los valores por defecto. Así, al actualizar el VPS, los ajustes ya existen.
+- **«Leer o crear» sin tropezar.** `obtener_ajustes` busca la fila y, si falta, la crea con `INSERT … ON CONFLICT DO NOTHING`: «créala; si ya existe, no hagas nada y no des error». Si dos peticiones llegan a la vez y las dos ven que falta, solo una la crea y la otra sigue tan tranquila.
+- **Vacío = sin elegir.** `idioma` y `zona_horaria` empiezan en `NULL` (en Python, `None`). Es distinto de «español» o «Madrid»: dice «todavía nadie ha elegido», y así el frontend sabe que tiene que guardar los del navegador (decisión 33).
+- **El catálogo de zonas horarias (IANA).** Es una lista mundial, mantenida por voluntarios, con todas las zonas («Europe/Madrid», «America/Bogota») y sus cambios de hora a lo largo de la historia. Python la lee con `zoneinfo`: `available_timezones()` da todos los nombres. Algunos sistemas no la traen; la librería `tzdata` es una copia que se instala con `pip`, para no depender de eso.
+- **`@cache`: calcular una vez y recordar.** Leer el catálogo entero cuesta un poco. Con `@cache` encima de la función, la primera llamada lo lee y las siguientes devuelven lo mismo al momento.
+- **`AfterValidator`: una comprobación propia en el esquema.** Pydantic primero comprueba que la zona es texto y después llama a `comprobar_zona`. Si esta lanza un `ValueError`, la API responde **422** con su mensaje, igual que con un color que no está en la paleta.
+- **Instalar una librería en un contenedor que ya está en marcha.** `pip install` dentro del contenedor sirve para probar ya, pero se pierde al recrearlo. Lo que dura es añadirla a `requirements.txt` y reconstruir la imagen (`docker compose up -d --build backend`).
+
+## Fase 12B — Pantalla Ajustes y tema
+
+### Estilos
+
+- **Un tema = otro juego de variables.** Las reglas de CSS no saben nada del tema: dicen `color: var(--texto)`. El tema oscuro solo redefine las variables con `:root[data-tema="oscuro"] { --texto: #e3e8e5; ... }`. Por eso, antes de poder hacerlo, hubo que convertir en variables los 15 colores que estaban escritos a mano.
+- **Un nombre por uso, no por color.** `--verde-oscuro` servía para dos cosas: texto verde y fondo de un botón al pasar el ratón. En claro coincidían, pero en oscuro el texto tiene que ser un verde claro y el fondo del botón no. Se separaron en `--verde-oscuro` y `--verde-hover`, y el blanco de encima de los botones pasó a `--sobre-verde`.
+- **En oscuro, los colores se aclaran.** Un azul fuerte que se lee bien sobre blanco apenas se ve sobre casi negro. Los colores de las listas y el verde son más claros en oscuro, y los fondos suaves son el mismo color con transparencia (`rgb(130 169 245 / 0.16)`), que se mezcla con lo que tenga debajo.
+- **Contraste (WCAG).** La norma de accesibilidad mide cuánto se distingue un texto de su fondo, de 1:1 (igual) a 21:1 (negro sobre blanco), y pide al menos 4,5:1 para el texto normal. Los tonos del tema oscuro se calcularon y comprobaron con esa fórmula.
+- **`color-scheme`.** Le dice al navegador en qué tema está la página, para que pinte en ese tema lo que dibuja él: barras de desplazamiento, desplegables, casillas.
+- **`:has()`: estilo según lo que hay dentro.** `.ajustes__opcion:has(input:checked)` es «la opción cuyo radio está elegido». Así la etiqueta entera se ve como un botón pulsado, aunque lo elegido de verdad sea el `<input>` escondido dentro.
+
+### Componentes
+
+- **`prefers-color-scheme` y `matchMedia`.** El sistema dice si está en claro u oscuro con esa «media query». Desde JavaScript se pregunta con `matchMedia("(prefers-color-scheme: dark)")`: `.matches` dice la respuesta, y el evento `change` avisa cuando cambia. `useTema` escucha solo en automático y deja de escuchar al cambiar de tema (la función que devuelve `useEffect`).
+- **`localStorage`: lo que recuerda este navegador.** Es un pequeño almacén de textos que sigue ahí al cerrar el navegador, distinto en cada dispositivo. Los ajustes viven en el servidor y necesitan sesión, así que el navegador guarda una copia del último tema para la pantalla de inicio de sesión. Puede fallar (navegación privada estricta), y por eso cada uso va dentro de un `try`.
+- **Un script antes que la app.** El código de React tarda un poco en cargar; mientras, se vería la página con el tema claro. Un script corto dentro de `index.html` se ejecuta antes de pintar nada y pone el tema recordado.
+- **Botones de radio con `<fieldset>` y `<legend>`.** Los radios con el mismo `name` forman un grupo en el que solo uno puede estar elegido, y se cambia con las flechas del teclado. El `<fieldset>` los agrupa y su `<legend>` es el nombre del grupo para el lector de pantalla («Tema, grupo»).
+
+### Pruebas
+
+- **Un `matchMedia` de mentira.** El navegador de las pruebas (jsdom) no tiene `matchMedia`. La prueba pone uno propio con `vi.stubGlobal` que contesta «claro» u «oscuro» y puede simular que el sistema cambia, avisando a quien escucha.
+- **Simular que `localStorage` falla.** `vi.spyOn(Storage.prototype, "getItem")` cambia el método de verdad por uno que lanza un error, para comprobar que la app sigue funcionando. `vi.restoreAllMocks()` lo devuelve a su sitio.
+- **Limpiar entre pruebas.** Lo guardado en `localStorage` y el `data-tema` de `<html>` seguirían de una prueba a la siguiente, así que `preparar.ts` los borra después de cada una, como ya hacía con la dirección.
+- **El aviso de error es un `alert`.** Los avisos de Deshacer son `status` (se leen cuando el lector termina lo que estaba diciendo). Los de error son `alert` (se leen al momento). Por eso la prueba lo busca con `findByRole("alert")`.

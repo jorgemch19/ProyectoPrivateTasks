@@ -13,6 +13,9 @@ alembic==1.20.1
 # Inicio de sesión: hash de la contraseña con Argon2
 argon2-cffi==25.1.0
 
+# Ajustes (fase 12): el catálogo de zonas horarias, por si el sistema no lo trae
+tzdata==2026.5
+
 # Pruebas automáticas
 pytest==9.2.0
 httpx2==2.16.2

@@ -21,3 +21,6 @@ export const claveVistas = ["vistas"] as const;
 
 /** Las favoritas de todas las listas. */
 export const claveFavoritas = [...claveVistas, "favoritas"] as const;
+
+/** Los ajustes: tema, idioma y zona horaria (fase 12). */
+export const claveAjustes = ["ajustes"] as const;

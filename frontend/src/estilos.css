@@ -1,21 +1,46 @@
 /* Estilos de la app. El panel izquierdo y los colores de las listas llegan en
-   la fase 8B; el diseño final, en la 8C; el tema oscuro, en la fase 12. */
+   la fase 8B; el diseño final, en la 8C; el tema oscuro, en la fase 12.
+
+   Tema (fase 12): todos los colores son variables. Este bloque es el tema
+   claro; más abajo, :root[data-tema="oscuro"] cambia solo las variables.
+   El atributo data-tema lo pone utilidades/tema.ts (y, antes de que cargue
+   la app, el script de index.html). */
 
 :root {
+  /* Los controles del navegador (barras de desplazamiento, desplegables,
+     casillas sin estilo propio) también siguen el tema. */
+  color-scheme: light;
+
   --verde: #1e8e5a;
+  /* El texto verde (sobre blanco o sobre --verde-claro). */
   --verde-oscuro: #166b44;
   --verde-claro: #e6f4ec;
+  /* El texto que va encima de un fondo --verde (botones, hoy...). */
+  --sobre-verde: #fff;
+  /* El fondo de un botón verde al pasar el ratón. */
+  --verde-hover: #166b44;
   --fondo: #f6f7f6;
   --superficie: #ffffff;
   --texto: #1f2421;
   --texto-suave: #66706a;
   --borde: #dde2de;
+  /* Un fondo muy suave para los botones de icono al pasar el ratón. */
+  --hover-fondo: rgb(0 0 0 / 0.06);
   --error: #b3261e;
+  --error-hover: #8c1d17;
+  --error-fondo: #fbeaea;
+  --sobre-error: #fff;
   --favorita: #b7791f;
   --favorita-fondo: rgb(245 190 40 / 0.18);
   /* Rojo neutro y algo más intenso: uno más pálido o anaranjado se confundía
      con el amarillo de favorita. */
   --vencida-fondo: rgb(220 30 30 / 0.16);
+  /* El aviso de abajo (Deshacer, Reintentar): oscuro en el tema claro. */
+  --aviso-fondo: #2b2f2c;
+  --aviso-texto: #fff;
+  --aviso-enlace: #7fd6a8;
+  /* Lo que oscurece la pantalla detrás de una ventana. */
+  --fondo-modal: rgb(0 0 0 / 0.3);
 
   /* Los colores de las listas (fase 8): el del icono y el del fondo de su
      cuadradito. Los nombres son los de utilidades/paleta.ts. El tema oscuro
@@ -53,6 +78,61 @@
   --duracion-completar: 350ms;
   color: var(--texto);
   background: var(--fondo);
+}
+
+/* --- Tema oscuro (fase 12) ---
+   Solo cambian las variables: el resto de reglas no sabe nada del tema.
+   Sobre un fondo oscuro, el verde y los colores de las listas tienen que
+   ser más claros para leerse bien; por eso el texto encima de un botón
+   verde pasa a ser oscuro. Los fondos suaves (verde claro, el cuadradito de
+   cada lista, vencida, favorita) son el mismo color, semitransparente. */
+:root[data-tema="oscuro"] {
+  color-scheme: dark;
+
+  --verde: #45b27c;
+  --verde-oscuro: #74d3a3;
+  --verde-claro: rgb(69 178 124 / 0.16);
+  --sobre-verde: #0b2117;
+  --verde-hover: #5fc592;
+  --fondo: #121614;
+  --superficie: #1b201d;
+  --texto: #e3e8e5;
+  --texto-suave: #9aa59f;
+  --borde: #2f3733;
+  --hover-fondo: rgb(255 255 255 / 0.08);
+  --error: #f2857c;
+  --error-hover: #f6a39c;
+  --error-fondo: rgb(242 133 124 / 0.14);
+  --sobre-error: #2a0a07;
+  --favorita: #e2b04f;
+  --favorita-fondo: rgb(245 190 40 / 0.14);
+  --vencida-fondo: rgb(240 70 70 / 0.2);
+  /* En oscuro, el aviso es claro: así sigue destacando. */
+  --aviso-fondo: #e3e8e5;
+  --aviso-texto: #161a18;
+  --aviso-enlace: #166b44;
+  --fondo-modal: rgb(0 0 0 / 0.55);
+
+  --lista-azul: #82a9f5;
+  --lista-azul-fondo: rgb(130 169 245 / 0.16);
+  --lista-morado: #b494f0;
+  --lista-morado-fondo: rgb(180 148 240 / 0.16);
+  --lista-naranja: #f2935e;
+  --lista-naranja-fondo: rgb(242 147 94 / 0.16);
+  --lista-verde: #5cc790;
+  --lista-verde-fondo: rgb(92 199 144 / 0.16);
+  --lista-rosa: #ef86b6;
+  --lista-rosa-fondo: rgb(239 134 182 / 0.16);
+  --lista-turquesa: #4fc4c1;
+  --lista-turquesa-fondo: rgb(79 196 193 / 0.16);
+  --lista-amarillo: #e2b04f;
+  --lista-amarillo-fondo: rgb(226 176 79 / 0.16);
+  --lista-rojo: #f08080;
+  --lista-rojo-fondo: rgb(240 128 128 / 0.16);
+  --lista-lima: #a5cc55;
+  --lista-lima-fondo: rgb(165 204 85 / 0.16);
+  --lista-gris: #a3ada7;
+  --lista-gris-fondo: rgb(163 173 167 / 0.16);
 }
 
 * {
@@ -213,22 +293,22 @@ input {
 .boton-principal {
   border: none;
   background: var(--verde);
-  color: #fff;
+  color: var(--sobre-verde);
 }
 
 .boton-principal:hover {
-  background: var(--verde-oscuro);
+  background: var(--verde-hover);
 }
 
 /* Para confirmar algo que borra datos. */
 .boton-peligro {
   border: none;
   background: var(--error);
-  color: #fff;
+  color: var(--sobre-error);
 }
 
 .boton-peligro:hover {
-  background: #8c1d17;
+  background: var(--error-hover);
 }
 
 .boton-secundario {
@@ -307,7 +387,7 @@ input {
   margin: 0;
   padding: 10px 12px;
   border-radius: 8px;
-  background: #fbeaea;
+  background: var(--error-fondo);
   color: var(--error);
 }
 
@@ -345,7 +425,7 @@ input {
   height: 32px;
   border-radius: 8px;
   background: var(--verde);
-  color: #fff;
+  color: var(--sobre-verde);
 }
 
 /* Las pantallas (fases 9 y 10): el selector Tareas | Calendario y, debajo,
@@ -1027,7 +1107,7 @@ input {
 
 .menu__boton:hover,
 .menu__boton[aria-expanded="true"] {
-  background: rgb(0 0 0 / 0.06);
+  background: var(--hover-fondo);
   color: var(--texto);
 }
 
@@ -1348,15 +1428,15 @@ input {
   max-width: calc(100vw - 32px);
   padding: 12px 16px;
   border-radius: 8px;
-  background: #2b2f2c;
-  color: #fff;
+  background: var(--aviso-fondo);
+  color: var(--aviso-texto);
   box-shadow: 0 4px 16px rgb(0 0 0 / 0.2);
 }
 
 .aviso__accion {
   border: none;
   background: none;
-  color: #7fd6a8;
+  color: var(--aviso-enlace);
   font-weight: 600;
   cursor: pointer;
 }
@@ -1364,7 +1444,7 @@ input {
 .aviso__cerrar {
   border: none;
   background: none;
-  color: #fff;
+  color: var(--aviso-texto);
   font-size: 1.25rem;
   line-height: 1;
   cursor: pointer;
@@ -1381,7 +1461,7 @@ input {
   align-items: center;
   justify-content: center;
   padding: 16px;
-  background: rgb(0 0 0 / 0.3);
+  background: var(--fondo-modal);
   /* Lo de detrás, borroso: la atención va a la ventana. */
   backdrop-filter: blur(4px);
 }
@@ -1423,7 +1503,7 @@ input {
   align-items: center;
   justify-content: center;
   padding: 16px;
-  background: rgb(0 0 0 / 0.3);
+  background: var(--fondo-modal);
   backdrop-filter: blur(4px);
 }
 
@@ -1837,7 +1917,7 @@ input {
 .calendario__dia--elegido:hover {
   background: var(--verde);
   border-color: var(--verde);
-  color: #fff;
+  color: var(--sobre-verde);
   font-weight: 700;
 }
 
@@ -2042,7 +2122,7 @@ input {
 .dia--hoy .dia__numero,
 .dia--hoy .dia__numero:hover {
   background: var(--verde);
-  color: #fff;
+  color: var(--sobre-verde);
   font-weight: 700;
 }
 
@@ -2289,3 +2369,98 @@ input {
   font-weight: 600;
 }
 
+/* --- Ajustes (fase 12) --- */
+
+/* En Ajustes, su botón del pie del panel va marcado, como Favoritas. */
+.panel__boton-pie[aria-current="page"] {
+  background: var(--verde-claro);
+  color: var(--texto);
+  font-weight: 600;
+}
+
+/* Una tarjeta por sección (Apariencia, Idioma...), como la vista Favoritas. */
+.ajustes {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 720px;
+}
+
+.ajustes__seccion {
+  padding: 20px;
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+}
+
+.ajustes__titulo {
+  margin: 0 0 16px;
+  font-size: 1.1rem;
+}
+
+/* El <fieldset> agrupa las opciones; sin el borde que trae por defecto. */
+.ajustes__grupo {
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.ajustes__etiqueta {
+  margin-bottom: 8px;
+  padding: 0;
+  font-weight: 600;
+}
+
+/* Claro | Oscuro | Automático: como Mes | Semana, el elegido en blanco
+   sobre un fondo gris. Cada opción es un <label> con su radio dentro. */
+.ajustes__opciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  width: fit-content;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--fondo);
+}
+
+.ajustes__opcion {
+  /* relative: el radio escondido se coloca dentro de su opción. */
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 9px;
+  color: var(--texto-suave);
+  cursor: pointer;
+}
+
+.ajustes__opcion:hover {
+  color: var(--texto);
+}
+
+/* El círculo del radio no se ve: la opción entera es el botón. Sigue ahí
+   para el teclado (flechas) y el lector de pantalla. */
+.ajustes__opcion input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.ajustes__opcion:has(input:checked) {
+  background: var(--superficie);
+  color: var(--texto);
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.12);
+}
+
+.ajustes__opcion:has(input:focus-visible) {
+  outline: 2px solid var(--verde);
+  outline-offset: 2px;
+}
+
+.ajustes__pista {
+  margin: 10px 0 0;
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+}

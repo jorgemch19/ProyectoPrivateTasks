@@ -13,6 +13,8 @@
 // Fase 10: con #calendario, el calendario del mes o de la semana
 // (componentes/VistaCalendario.tsx), con ‹ Hoy › y Mes | Semana en la
 // cabecera.
+// Fase 12: con #ajustes, los ajustes (componentes/VistaAjustes.tsx). Ahí no
+// hay tareas que buscar, así que la cabecera no tiene buscador.
 import { DndContext, type DragEndEvent } from "@dnd-kit/core";
 import { horizontalListSortingStrategy, SortableContext } from "@dnd-kit/sortable";
 import { useState, type ReactNode } from "react";
@@ -25,6 +27,7 @@ import { Buscador } from "../componentes/Buscador";
 import { Columna } from "../componentes/Columna";
 import { PanelIzquierdo } from "../componentes/PanelIzquierdo";
 import { PrimeraVez } from "../componentes/PrimeraVez";
+import { VistaAjustes } from "../componentes/VistaAjustes";
 import {
   BotonesCalendario,
   CALENDARIO_INICIAL,
@@ -123,7 +126,15 @@ export function PantallaTareas() {
   let acciones: ReactNode = null;
   let contenido: ReactNode;
 
-  if (vista === "calendario") {
+  if (vista === "ajustes") {
+    titulo = t("ajustes.titulo");
+    subtitulo = <p className="cabecera__subtitulo">{t("ajustes.subtitulo")}</p>;
+    contenido = (
+      <main className="vistas">
+        <VistaAjustes />
+      </main>
+    );
+  } else if (vista === "calendario") {
     titulo = <TituloCalendario estado={calendario} />;
     acciones = <BotonesCalendario estado={calendario} onCambiar={setCalendario} />;
     contenido = (
@@ -203,7 +214,7 @@ export function PantallaTareas() {
           </div>
           <div className="cabecera__acciones">
             {acciones}
-            <Buscador texto={texto} onCambiar={buscar} />
+            {vista !== "ajustes" && <Buscador texto={texto} onCambiar={buscar} />}
           </div>
         </header>
 

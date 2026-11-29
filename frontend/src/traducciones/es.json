@@ -10,7 +10,20 @@
     "pantallas": "Pantallas",
     "listas": "Listas",
     "ocultar": "Ocultar «{{nombre}}»",
-    "mostrar": "Mostrar «{{nombre}}»"
+    "mostrar": "Mostrar «{{nombre}}»",
+    "ajustes": "Ajustes"
+  },
+  "ajustes": {
+    "titulo": "Ajustes",
+    "subtitulo": "Se guardan en tu servidor: son los mismos en todos tus dispositivos",
+    "apariencia": "Apariencia",
+    "tema": "Tema",
+    "temas": {
+      "claro": "Claro",
+      "oscuro": "Oscuro",
+      "automatico": "Automático"
+    },
+    "temaPista": "Automático usa el modo claro u oscuro de tu dispositivo y cambia cuando él cambia."
   },
   "cabecera": {
     "paraHoy_zero": "nada para hoy",

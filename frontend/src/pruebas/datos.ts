@@ -1,4 +1,5 @@
 // Datos de ejemplo para las pruebas.
+import type { Ajustes } from "../api/ajustes";
 import type { Lista, ModoOrden } from "../api/listas";
 import type { Tarea } from "../api/tareas";
 
@@ -48,6 +49,22 @@ export function listaDePrueba(
     color: "azul",
     visible: true,
     pendientes: 0,
+    actualizada_en: "2026-11-20T10:00:00Z",
+    ...cambios,
+  };
+}
+
+/**
+ * Los ajustes (fase 12), con los valores por defecto del servidor: tema
+ * automático; idioma y zona ya elegidos, para que la app no intente
+ * guardar los del navegador en cada prueba.
+ *   ajustesDePrueba({ tema: "oscuro" })
+ */
+export function ajustesDePrueba(cambios: Partial<Ajustes> = {}): Ajustes {
+  return {
+    tema: "automatico",
+    idioma: "es",
+    zona_horaria: "Europe/Madrid",
     actualizada_en: "2026-11-20T10:00:00Z",
     ...cambios,
   };

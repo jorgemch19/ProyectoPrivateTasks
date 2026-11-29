@@ -12,4 +12,8 @@ afterEach(() => {
   // La dirección de la página sigue de una prueba a otra (es la misma
   // ventana): se vuelve a la de Tareas, sin "#" (fase 9).
   window.history.replaceState(null, "", "/");
+  // Fase 12: el tema que recuerda el navegador y el que está aplicado
+  // también seguirían de una prueba a otra.
+  window.localStorage.clear();
+  delete document.documentElement.dataset.tema;
 });

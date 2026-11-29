@@ -3,6 +3,8 @@
 // (preparar.ts devuelve fetch a su versión original después de cada prueba.)
 import { vi } from "vitest";
 
+import { ajustesDePrueba } from "./datos";
+
 export function respuestaJson(datos: unknown, estado = 200) {
   return new Response(JSON.stringify(datos), {
     status: estado,
@@ -23,16 +25,23 @@ export function respuestaVacia() {
  * Para que cada prueba no tenga que ocuparse de eso, el backend falso
  * responde que no hay ninguna. Las pruebas de Favoritas, que sí las
  * responden, pasan `{ conVistas: true }`.
+ *
+ * Fase 12: igual con los ajustes, que la app pide al entrar: el backend
+ * falso responde los de por defecto (ajustesDePrueba). Las pruebas de
+ * Ajustes, que los responden ellas, pasan `{ conAjustes: true }`.
  */
 export function backendFalso(
   // `any`: cada prueba sabe qué forma tiene lo que envía.
   responder: (metodo: string, url: string, cuerpo: any) => Response,
-  { conVistas = false } = {},
+  { conVistas = false, conAjustes = false } = {},
 ) {
   const fetchFalso = vi.fn(async (url: string, opciones?: RequestInit) => {
     const metodo = opciones?.method ?? "GET";
     if (!conVistas && metodo === "GET" && url === "/api/tasks/favorites") {
       return respuestaJson([]);
+    }
+    if (!conAjustes && metodo === "GET" && url === "/api/settings") {
+      return respuestaJson(ajustesDePrueba());
     }
     return responder(
       metodo,

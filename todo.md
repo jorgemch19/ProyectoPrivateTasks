@@ -280,7 +280,7 @@ Decisiones: una ventana propia en el centro de la pantalla, con el fondo borroso
 - [x] Las pastillas de fecha y hora la abren; el foco vuelve a la pastilla al cerrarla
 - [x] Fondo borroso en todas las ventanas
 - [x] Pruebas automáticas (frontend: 342 con Vitest, 62 de ellas nuevas)
-- [ ] Probarlo, hacer commit y actualizar el VPS
+- [x] Probarlo, hacer commit y actualizar el VPS
 
 ## Fase 10 — Calendario: mes y semana
 
@@ -312,7 +312,7 @@ Decisiones: las tareas salen de la caché del navegador, sin dirección nueva en
 - [x] ‹ › de semana en semana; al cambiar de modo, la semana del día 1 del mes que ves (o la de hoy) y vuelta a su mes
 - [x] Pruebas automáticas (frontend: 383 con Vitest, 12 de ellas nuevas)
 - [x] Probarlo y hacer commit
-- [ ] Actualizar el VPS (junto con la 9D y el selector de fecha)
+- [x] Actualizar el VPS (junto con la 9D y el selector de fecha)
 
 ## Fase 11 — Calendario: vista de día
 
@@ -323,7 +323,7 @@ Decisiones: la vista de día es un panel a la derecha del calendario, como en el
 - [x] `POST /api/tasks` acepta `fecha` opcional (sin hora; si se envía `hora`, se ignora)
 - [x] Pruebas automáticas (backend: 232 con pytest, 8 de ellas nuevas)
 - [x] Probarlo con peticiones HTTP reales (backend en marcha, sesión temporal, todo borrado al acabar)
-- [ ] Hacer commit
+- [x] Hacer commit
 
 ### 11B — Frontend: abrir un día
 
@@ -338,17 +338,50 @@ Decisiones: la vista de día es un panel a la derecha del calendario, como en el
 - [x] «Nueva tarea para este día»: título, Lista (solo visibles) y Añadir
 - [x] Título vacío no crea nada; error con Reintentar
 - [x] Pruebas automáticas
-- [ ] Probarlo, hacer commit y actualizar el VPS
+- [x] Probarlo, hacer commit y actualizar el VPS
 
 ## Fase 12 — Ajustes
 
-- [ ] Guardar los ajustes en el servidor
-- [ ] Tema claro, oscuro o automático
-- [ ] Idioma español o inglés (traducción al inglés)
-- [ ] Zona horaria
-- [ ] Dispositivos conectados
+Decisiones: «cerrar todas» cierra las demás, menos este dispositivo; al empezar, el idioma y la zona del navegador (en la base de datos empiezan sin elegir); la zona se elige con un desplegable y «Usar la de este dispositivo»; antes de iniciar sesión, el tema y el idioma que recuerda este navegador; Ajustes es una pantalla más (`#ajustes`), y Importar y Exportar llegan en la fase 13.
+
+### 12A — Backend: guardar los ajustes
+
+- [x] Tabla `ajustes` con una sola fila: tema (automático por defecto), idioma y zona (sin elegir) — migración 0008
+- [x] `GET /api/settings` y `PATCH /api/settings`, con sesión
+- [x] Tema, idioma y zona comprobados (422); la zona, con el catálogo de zonas (`zoneinfo` + `tzdata`)
+- [x] Pruebas automáticas (backend: 260 con pytest, 28 de ellas nuevas)
+- [x] Probarlo con peticiones HTTP reales (backend en marcha, sesión temporal, todo como estaba al acabar)
+- [ ] Hacer commit
+
+### 12B — Frontend: pantalla Ajustes y tema
+
+- [x] `#ajustes` y botón Ajustes en el pie del panel; en Ajustes, sin buscador
+- [x] Leer y cambiar los ajustes (optimista, con Reintentar)
+- [x] Tema claro, oscuro o automático (sigue al sistema); colores del tema oscuro, también los de las listas (contraste WCAG comprobado)
+- [x] El tema que recuerda este navegador, para el inicio de sesión y sin destello al abrir
+- [x] Pruebas automáticas (frontend: 421 con Vitest, 23 de ellas nuevas)
+- [ ] Probarlo en el navegador y hacer commit
+
+### 12C — Idioma español o inglés
+
+- [ ] `en.json` con todos los textos; las mismas claves que `es.json`
+- [ ] Elegir el idioma; la primera vez, el del navegador
 - [ ] Pruebas automáticas
-- [ ] Probarlo, hacer commit y actualizar el VPS
+- [ ] Probarlo y hacer commit
+
+### 12D — Zona horaria
+
+- [ ] `zonaHoraria()` lee la de Ajustes; el reloj de la app se entera al cambiarla
+- [ ] Desplegable y «Usar la de este dispositivo»; la primera vez, la del navegador
+- [ ] Pruebas automáticas
+- [ ] Probarlo y hacer commit
+
+### 12E — Dispositivos conectados
+
+- [ ] Backend: ver las sesiones, cerrar una y cerrar las demás
+- [ ] Frontend: lista de dispositivos con nombre legible y último uso; «Este dispositivo»; cerrar una o las demás
+- [ ] Pruebas automáticas
+- [ ] Probarlo (con el móvil o una ventana de incógnito), hacer commit y actualizar el VPS
 
 ## Fase 13 — Importar y exportar
 

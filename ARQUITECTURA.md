@@ -116,6 +116,8 @@ El frontend y el backend se hablan con **peticiones HTTP**. Cada petición es un
 | `POST /api/tasks/{id}/reorder` | Coloca la tarea debajo de otra al arrastrarla (fase 7) |
 | `POST /api/lists/{id}/reorder` | Coloca la columna a la derecha de otra al arrastrarla (fase 7) |
 | `GET /api/tasks/favorites` | Las favoritas de todas las listas, también de las ocultas (fase 9) |
+| `GET /api/settings` | Los ajustes: tema, idioma y zona horaria (fase 12) |
+| `PATCH /api/settings` | Cambia uno o varios ajustes (fase 12) |
 
 (La lista completa se irá definiendo fase a fase. FastAPI genera sola una página de documentación en `/api/docs` donde se pueden probar todas.)
 
@@ -320,6 +322,29 @@ Los 5 segundos del aviso son cosa de la pantalla. El backend no pone límite de 
 - **Título vacío** (o solo espacios): no se envía nada. **Si el servidor falla**, el aviso de siempre con Reintentar.
 - Tras añadirla, el campo se vacía y el cursor vuelve a él (`useRef` + `focus()`), para escribir otra seguida.
 
+### Ajustes (fase 12)
+
+**Dónde se guardan (12A).** En la tabla `ajustes`, que tiene **una sola fila**: la app es de un solo usuario, y así los ajustes son iguales en todos los dispositivos (spec). La fila siempre tiene `id = 1`, y un `CHECK (id = 1)` impide que PostgreSQL guarde otra. La crea la migración 0008; si faltara (las pruebas vacían las tablas antes de cada una), `obtener_ajustes` (`backend/app/servicios/ajustes.py`) la crea con `INSERT … ON CONFLICT DO NOTHING`, que no falla aunque dos peticiones lleguen a la vez.
+
+| Campo | Valores | Al empezar |
+| --- | --- | --- |
+| `tema` | `"claro"`, `"oscuro"`, `"automatico"` | `"automatico"` (spec) |
+| `idioma` | `"es"`, `"en"` | vacío: sin elegir |
+| `zona_horaria` | un nombre del catálogo de zonas horarias (IANA), como `"Europe/Madrid"` | vacía: sin elegir |
+
+- **Vacío = sin elegir** (decisión 33). La primera vez que se abre la app, el frontend guarda el idioma y la zona del navegador. Una vez elegidos, no vuelven a vacío: un `PATCH` con `null` es un **422**.
+- **`GET /api/settings`** y **`PATCH /api/settings`**, sin id en la dirección (como `/api/session`: es "mis ajustes"). Están detrás del portero, como listas y tareas: sin sesión, **401**. El `PATCH` cambia solo lo que se envía, como en las listas.
+- **Comprobaciones (422).** El tema y el idioma son `Literal` en el esquema (`esquemas/ajustes.py`). La zona la comprueba `comprobar_zona` contra `zoneinfo.available_timezones()`, el catálogo de zonas que trae Python. Ese catálogo lo da el sistema o, si no lo tiene, la librería `tzdata`, que está en `requirements.txt` para no depender de la imagen de Docker. Lo usará también la importación desde Google (fase 13), para pasar las fechas de UTC a la zona de Ajustes.
+
+**La pantalla Ajustes (12B).** `#ajustes` en la dirección (`utilidades/navegacion.ts`), con su botón en el pie del panel, encima de «Cerrar sesión». La pinta `PantallaTareas` como las demás vistas (`componentes/VistaAjustes.tsx`), con la cabecera de siempre pero sin buscador: ahí no hay tareas. `api/ajustes.ts` tiene `useAjustes` (lee) y `useCambiarAjustes` (optimista: cambia la caché al momento y, si el servidor falla, vuelve atrás y sale el aviso con Reintentar). Cada opción es un botón de radio dentro de un `<fieldset>`, y se guarda al elegirla.
+
+**El tema (12B)** (`utilidades/tema.ts`):
+
+- **Todo color es una variable.** `estilos.css` define el tema claro en `:root`, y `:root[data-tema="oscuro"]` cambia solo las variables. Para eso, los colores que estaban escritos a mano (el blanco sobre los botones verdes, el aviso de abajo, el fondo de las ventanas…) pasaron a variables nuevas: `--sobre-verde`, `--verde-hover`, `--sobre-error`, `--error-hover`, `--error-fondo`, `--hover-fondo`, `--aviso-*` y `--fondo-modal`. En oscuro, el verde y los colores de las listas son más claros, para leerse sobre el fondo oscuro; por eso el texto de los botones verdes pasa a ser oscuro. Todos los pares de texto y fondo pasan el contraste mínimo de WCAG (4,5:1). `color-scheme: dark` hace que también se oscurezcan las barras de desplazamiento y los desplegables del navegador.
+- **`data-tema` en `<html>` siempre es `"claro"` u `"oscuro"`.** «Automático» se convierte en uno de los dos con `matchMedia("(prefers-color-scheme: dark)")`, y `useTema` escucha el evento `change`: si el sistema cambia, la app también. Así el CSS tiene un solo bloque oscuro, en vez de repetirlo dentro de un `@media`.
+- **Quién lo aplica:** `App.tsx`, con el tema de los ajustes. Antes de iniciar sesión, o mientras llegan, usa el que recuerda este navegador (`localStorage`, clave `private-tasks.tema`, decisión 35); cada vez que se aplica uno, se recuerda.
+- **Sin destello al abrir.** Un pequeño script dentro de `index.html` aplica el tema recordado antes de que cargue la app. Sin él, al abrirla en oscuro se vería un instante en blanco.
+
 ### Sin conexión (fase 14)
 
 - El **service worker** guarda en el móvil los archivos de la app, para que abra aunque no haya red.
@@ -342,15 +367,15 @@ Los 5 segundos del aviso son cosa de la pantalla. El backend no pone límite de 
                                  │ posicion                     │
                                  │ origen_google (al importar)  │
                                  │ actualizada_en, borrada_en   │
- ajustes          sesiones       └──────────────────────────────┘
- ┌──────────────┐ ┌─────────────────────┐  intentos_fallidos
- │ tema         │ │ id                  │  ┌──────────────┐
- │ idioma       │ │ token_hash (huella) │  │ id           │
- │ zona_horaria │ │ dispositivo         │  │ ip           │
- └──────────────┘ │ creada_en           │  │ momento      │
-                  │ ultimo_uso          │  └──────────────┘
-                  │ caduca_en           │
-                  └─────────────────────┘
+ ajustes (1 fila)    sesiones    └──────────────────────────────┘
+ ┌────────────────┐ ┌─────────────────────┐  intentos_fallidos
+ │ id (siempre 1) │ │ id                  │  ┌──────────────┐
+ │ tema           │ │ token_hash (huella) │  │ id           │
+ │ idioma         │ │ dispositivo         │  │ ip           │
+ │ zona_horaria   │ │ creada_en           │  │ momento      │
+ │ actualizada_en │ │ ultimo_uso          │  └──────────────┘
+ └────────────────┘ │ caduca_en           │
+                    └─────────────────────┘
 ```
 
 - **`tarea_padre_id`:** una subtarea apunta a otra fila de la misma tabla `tareas`. Vacío = tarea principal. Solo hay un nivel, y una tarea completada siempre tiene todas sus subtareas completadas. La `posicion` de una subtarea solo se compara con la de sus hermanas. Borrar una tarea borra también sus subtareas.
@@ -477,3 +502,11 @@ Aprobadas el 29 de noviembre de 2026, con el plan de la Fase 11:
 29. **El panel enseña solo las pendientes** (como el calendario), y el buscador también lo filtra.
 30. **Al crear desde un día, solo se eligen listas visibles**: por defecto la primera, y recuerda la última elegida.
 31. **`POST /api/tasks` acepta `fecha`, sin hora**: la tarea nace con su fecha en un solo paso. La hora se pone después, al editarla.
+
+Aprobadas el 29 de noviembre de 2026, con el plan de la Fase 12:
+
+32. **Cerrar «todas» las sesiones = cerrar las demás**, menos la de este dispositivo. Para salir de este ya está «Cerrar sesión».
+33. **Al empezar, el idioma y la zona del navegador.** En la base de datos empiezan vacíos («sin elegir»), y la primera vez que se abre la app el frontend guarda el idioma del navegador (español; si no, inglés) y su zona horaria.
+34. **La zona horaria se elige con un desplegable** con todas las zonas y un botón «Usar la de este dispositivo».
+35. **Antes de iniciar sesión**, como los ajustes necesitan sesión, la pantalla de inicio usa el tema y el idioma que este navegador recuerda de la última vez; si no hay, automático y el idioma del navegador.
+36. **Ajustes es una pantalla más** (`#ajustes`), con su botón en el pie del panel. Importar y Exportar llegan en la fase 13, sin botones que no hacen nada (decisión 12).

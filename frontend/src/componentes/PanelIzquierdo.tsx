@@ -1,10 +1,9 @@
 // Panel izquierdo de la pantalla de Tareas (fase 8), como en el boceto:
 // el nombre de la app, todas las listas (con su icono, su color, su contador
-// y el botón para mostrarla u ocultarla), "Nueva lista" y, abajo, "Cerrar
-// sesión".
+// y el botón para mostrarla u ocultarla), "Nueva lista" y, abajo, "Ajustes"
+// (fase 12) y "Cerrar sesión".
 //
-// Solo tiene lo que ya funciona (decisión de la fase 8): Ajustes llegará en
-// su fase.
+// Solo tiene lo que ya funciona (decisión de la fase 8).
 //
 // Fase 9: arriba, las pantallas: Tareas y Favoritas (con cuántas favoritas
 // pendientes hay). La pantalla elegida se guarda en la dirección
@@ -21,6 +20,7 @@ import {
   ListChecks,
   LogOut,
   Plus,
+  Settings,
   Star,
   type LucideIcon,
 } from "lucide-react";
@@ -94,6 +94,7 @@ export function PanelIzquierdo({ listas, onPantalla }: Props) {
       </nav>
 
       <div className="panel__pie">
+        <BotonAjustes onPulsar={onPantalla} />
         <BotonCerrarSesion />
       </div>
     </aside>
@@ -289,6 +290,30 @@ function NuevaLista() {
         </button>
       </div>
     </form>
+  );
+}
+
+/**
+ * Lleva a Ajustes (fase 12). Como los botones de arriba, en Ajustes va
+ * marcado con aria-current="page".
+ */
+function BotonAjustes({ onPulsar }: { onPulsar?: () => void }) {
+  const { t } = useTranslation();
+  const actual = useVista() === "ajustes";
+
+  return (
+    <button
+      type="button"
+      className="panel__boton-pie"
+      aria-current={actual ? "page" : undefined}
+      onClick={() => {
+        onPulsar?.();
+        irA("ajustes");
+      }}
+    >
+      <Settings size={18} aria-hidden="true" />
+      {t("panel.ajustes")}
+    </button>
   );
 }
 

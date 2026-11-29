@@ -1,0 +1,142 @@
+// Pruebas de la pantalla Ajustes (fase 12): cómo se llega a ella y el tema.
+// Se pinta la app completa (App), porque es App quien aplica el tema.
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it } from "vitest";
+
+import type { Ajustes } from "../api/ajustes";
+import { App } from "../App";
+import { backendFalso, llamadas, respuestaJson } from "../pruebas/backendFalso";
+import { ajustesDePrueba, listaDePrueba } from "../pruebas/datos";
+import { pintarConProveedores } from "../pruebas/pintar";
+import { CLAVE_TEMA } from "../utilidades/tema";
+
+/**
+ * Un backend falso con sesión, una lista y unos ajustes que se pueden
+ * cambiar con PATCH (como el de verdad, solo cambia lo enviado). Con
+ * `fallaCambiar`, el PATCH responde 500.
+ */
+function backendConAjustes(inicial: Partial<Ajustes> = {}, { fallaCambiar = false } = {}) {
+  let ajustes = ajustesDePrueba(inicial);
+  const fetchFalso = backendFalso(
+    (metodo, url, cuerpo) => {
+      if (url === "/api/session") {
+        return respuestaJson({ usuario: "yo" });
+      }
+      if (url === "/api/settings") {
+        if (metodo === "PATCH") {
+          if (fallaCambiar) {
+            return respuestaJson({ detail: "Error" }, 500);
+          }
+          ajustes = { ...ajustes, ...cuerpo };
+        }
+        return respuestaJson(ajustes);
+      }
+      if (url === "/api/lists") {
+        return respuestaJson([listaDePrueba("lista-1", "Trabajo")]);
+      }
+      return respuestaJson([]);
+    },
+    { conAjustes: true },
+  );
+  return fetchFalso;
+}
+
+function irAAjustes() {
+  window.history.replaceState(null, "", "/#ajustes");
+}
+
+const temaAplicado = () => document.documentElement.dataset.tema;
+
+describe("llegar a Ajustes", () => {
+  it("desde el pie del panel, con su dirección y sin buscador", async () => {
+    backendConAjustes();
+    const usuario = userEvent.setup();
+    pintarConProveedores(<App />);
+
+    await usuario.click(await screen.findByRole("button", { name: "Ajustes" }));
+
+    expect(window.location.hash).toBe("#ajustes");
+    expect(screen.getByRole("heading", { level: 1, name: "Ajustes" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Ajustes" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
+  });
+
+  it("al volver a Tareas, el buscador vuelve", async () => {
+    backendConAjustes();
+    irAAjustes();
+    const usuario = userEvent.setup();
+    pintarConProveedores(<App />);
+
+    await usuario.click(await screen.findByRole("button", { name: "Tareas" }));
+
+    expect(await screen.findByRole("searchbox")).toBeInTheDocument();
+  });
+});
+
+describe("tema", () => {
+  it("se ve elegido el tema del servidor, y se aplica", async () => {
+    backendConAjustes({ tema: "oscuro" });
+    irAAjustes();
+    pintarConProveedores(<App />);
+
+    const tema = await screen.findByRole("group", { name: "Tema" });
+    expect(within(tema).getByRole("radio", { name: "Oscuro" })).toBeChecked();
+    expect(within(tema).getByRole("radio", { name: "Claro" })).not.toBeChecked();
+    await waitFor(() => expect(temaAplicado()).toBe("oscuro"));
+  });
+
+  it("al elegir otro, se aplica al momento, se guarda en el servidor y se recuerda", async () => {
+    const fetchFalso = backendConAjustes({ tema: "claro" });
+    irAAjustes();
+    const usuario = userEvent.setup();
+    pintarConProveedores(<App />);
+
+    await usuario.click(await screen.findByRole("radio", { name: "Oscuro" }));
+
+    expect(screen.getByRole("radio", { name: "Oscuro" })).toBeChecked();
+    expect(temaAplicado()).toBe("oscuro");
+    await waitFor(() => expect(llamadas(fetchFalso, "PATCH")).toHaveLength(1));
+    const [url, opciones] = llamadas(fetchFalso, "PATCH")[0];
+    expect(url).toBe("/api/settings");
+    expect(JSON.parse(opciones?.body as string)).toEqual({ tema: "oscuro" });
+    expect(window.localStorage.getItem(CLAVE_TEMA)).toBe("oscuro");
+  });
+
+  it("si el servidor falla, vuelve el de antes y sale el aviso con Reintentar", async () => {
+    const fetchFalso = backendConAjustes({ tema: "claro" }, { fallaCambiar: true });
+    irAAjustes();
+    const usuario = userEvent.setup();
+    pintarConProveedores(<App />);
+
+    await usuario.click(await screen.findByRole("radio", { name: "Oscuro" }));
+
+    // El aviso de error es un "alert": el lector de pantalla lo lee al momento.
+    const aviso = await screen.findByRole("alert");
+    await waitFor(() => expect(screen.getByRole("radio", { name: "Claro" })).toBeChecked());
+    expect(temaAplicado()).toBe("claro");
+
+    // "Reintentar" vuelve a enviar el mismo cambio.
+    await usuario.click(within(aviso).getByRole("button", { name: "Reintentar" }));
+    await waitFor(() => expect(llamadas(fetchFalso, "PATCH")).toHaveLength(2));
+    expect(JSON.parse(llamadas(fetchFalso, "PATCH")[1][1]?.body as string)).toEqual({
+      tema: "oscuro",
+    });
+  });
+
+  it("antes de entrar, el que recuerda este navegador", async () => {
+    window.localStorage.setItem(CLAVE_TEMA, "oscuro");
+    backendFalso((_metodo, url) =>
+      url === "/api/session"
+        ? respuestaJson({ detail: "Sesión no iniciada o caducada" }, 401)
+        : respuestaJson([]),
+    );
+    pintarConProveedores(<App />);
+
+    expect(await screen.findByRole("button", { name: "Entrar" })).toBeInTheDocument();
+    expect(temaAplicado()).toBe("oscuro");
+  });
+});

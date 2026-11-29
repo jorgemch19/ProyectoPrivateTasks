@@ -75,7 +75,9 @@ def motor(alembic_config: Config) -> Iterator[Engine]:
 def sesion(motor: Engine) -> Iterator[Session]:
     """Una sesión con la base de datos de pruebas, ya vacía."""
     with motor.begin() as conexion:
-        conexion.execute(text("TRUNCATE tareas, listas, sesiones, intentos_fallidos"))
+        conexion.execute(
+            text("TRUNCATE tareas, listas, sesiones, intentos_fallidos, ajustes")
+        )
     with Session(motor) as sesion:
         yield sesion
 

@@ -9,7 +9,7 @@ from fastapi.responses import JSONResponse
 from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
 from app.dependencias import requerir_sesion
-from app.rutas import acceso, listas, tareas
+from app.rutas import acceso, ajustes, listas, tareas
 from app.servicios import (
     Conflicto,
     CredencialesIncorrectas,
@@ -31,12 +31,13 @@ app = FastAPI(
 # Es seguro fiarse ("*") porque el backend no está expuesto fuera de Docker.
 app.add_middleware(ProxyHeadersMiddleware, trusted_hosts="*")
 
-# El portero: sin sesión válida, listas y tareas responden 401.
+# El portero: sin sesión válida, listas, tareas y ajustes responden 401.
 solo_con_sesion = [Depends(requerir_sesion)]
 
 app.include_router(acceso.router, prefix="/api")
 app.include_router(listas.router, prefix="/api", dependencies=solo_con_sesion)
 app.include_router(tareas.router, prefix="/api", dependencies=solo_con_sesion)
+app.include_router(ajustes.router, prefix="/api", dependencies=solo_con_sesion)
 
 
 @app.exception_handler(NoEncontrada)
