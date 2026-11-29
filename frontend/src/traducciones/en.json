@@ -1,0 +1,210 @@
+{
+  "app": {
+    "titulo": "Private Tasks",
+    "cargando": "Loading…"
+  },
+  "panel": {
+    "tareas": "Tasks",
+    "calendario": "Calendar",
+    "favoritas": "Starred",
+    "pantallas": "Screens",
+    "listas": "Lists",
+    "ocultar": "Hide “{{nombre}}”",
+    "mostrar": "Show “{{nombre}}”",
+    "ajustes": "Settings"
+  },
+  "ajustes": {
+    "titulo": "Settings",
+    "subtitulo": "Saved on your server: the same on all your devices",
+    "apariencia": "Appearance",
+    "tema": "Theme",
+    "temas": {
+      "claro": "Light",
+      "oscuro": "Dark",
+      "automatico": "Automatic"
+    },
+    "temaPista": "Automatic uses your device’s light or dark mode and changes when it does.",
+    "idioma": "Language",
+    "idiomaPista": "Dates and times also follow the language."
+  },
+  "cabecera": {
+    "paraHoy_zero": "nothing for today",
+    "paraHoy_one": "{{count}} task for today",
+    "paraHoy_other": "{{count}} tasks for today"
+  },
+  "calendario": {
+    "hoy": "Today",
+    "mesAnterior": "Previous month",
+    "mesSiguiente": "Next month",
+    "semanaAnterior": "Previous week",
+    "semanaSiguiente": "Next week",
+    "vista": "Calendar view",
+    "mes": "Month",
+    "semana": "Week",
+    "vencida": "overdue",
+    "mas_one": "{{count}} more task: {{titulos}}",
+    "mas_other": "{{count}} more tasks: {{titulos}}",
+    "tareas_one": "{{count}} task",
+    "tareas_other": "{{count}} tasks",
+    "nada": "Nothing for this day",
+    "cerrarDia": "Close the day",
+    "nuevaTarea": "New task for this day",
+    "escribeTitulo": "Type the title",
+    "lista": "List",
+    "anadir": "Add",
+    "sinListas": "Show a list to create tasks here."
+  },
+  "favoritas": {
+    "subtitulo": "Starred tasks from all your lists",
+    "ninguna": "No starred tasks yet",
+    "ningunaPista": "Star a task and it will show up here."
+  },
+  "busqueda": {
+    "buscar": "Search tasks",
+    "borrar": "Clear search",
+    "ninguna": "No task contains “{{texto}}”",
+    "ningunaPista": "The search looks at titles. Try another word."
+  },
+  "selectorFecha": {
+    "titulo": "Date and time",
+    "cerrar": "Close",
+    "hoy": "Today",
+    "manana": "Tomorrow",
+    "proximaSemana": "Next week",
+    "mesAnterior": "Previous month",
+    "mesSiguiente": "Next month",
+    "hora": "Time",
+    "primeroFecha": "Choose a day first.",
+    "sinHora": "No time",
+    "otraHora": "Other time",
+    "poner": "Set",
+    "horaNoValida": "Type a time like 17:30."
+  },
+  "primeraVez": {
+    "titulo": "Welcome to Private Tasks",
+    "texto": "Organize your tasks in lists: University, Work, Home… Start by creating the first one.",
+    "ejemplo": "For example, University",
+    "crear": "Create list"
+  },
+  "listas": {
+    "nueva": "New list",
+    "nombre": "List name",
+    "crear": "Create",
+    "cancelar": "Cancel",
+    "pendientes_one": "{{count}} to do",
+    "pendientes_other": "{{count}} to do",
+    "opciones": "Options for the list “{{nombre}}”",
+    "renombrar": "Rename",
+    "iconoYColor": "Icon and color",
+    "eliminar": "Delete list",
+    "eliminarTitulo": "Delete “{{nombre}}”?",
+    "eliminarTexto_zero": "The list is empty.",
+    "eliminarTexto_one": "Its only task will also be deleted.",
+    "eliminarTexto_other": "Its {{count}} tasks will also be deleted.",
+    "eliminarTextoSinNumero": "All its tasks will also be deleted.",
+    "eliminarConfirmar": "Delete",
+    "todasOcultas": "All your lists are hidden. Show them with the eye in the left panel."
+  },
+  "selector": {
+    "titulo": "Icon and color of “{{nombre}}”",
+    "color": "Color",
+    "buscar": "Search icons",
+    "iconos": "Icons",
+    "sinResultados": "No icons match “{{texto}}”",
+    "hecho": "Done"
+  },
+  "colores": {
+    "azul": "Blue",
+    "morado": "Purple",
+    "naranja": "Orange",
+    "verde": "Green",
+    "rosa": "Pink",
+    "turquesa": "Teal",
+    "amarillo": "Yellow",
+    "rojo": "Red",
+    "lima": "Lime",
+    "gris": "Gray"
+  },
+  "tareas": {
+    "anadir": "Add a task",
+    "anadirSubtarea": "Add a subtask",
+    "subtareas": "Subtasks",
+    "de": "in: {{titulo}}",
+    "ninguna": "No tasks",
+    "ningunaPista": "Write the first one in “Add a task”.",
+    "todoHecho": "All done!",
+    "marcarHecha": "Mark “{{titulo}}” as done",
+    "marcarPendiente": "Mark “{{titulo}}” as not done",
+    "eliminar": "Delete",
+    "opciones": "More options for “{{titulo}}”",
+    "moverA": "Move to",
+    "abrir": "Open “{{titulo}}”",
+    "abrirEnLista": "Open “{{titulo}}”, in the list “{{lista}}”",
+    "favorita": "Star “{{titulo}}”",
+    "titulo": "Title",
+    "descripcion": "Description",
+    "descripcionPista": "Add a description",
+    "plegar": "Collapse",
+    "guardando": "Saving…",
+    "guardado": "Changes saved",
+    "completadas": "Completed ({{n}})",
+    "fecha": "Date",
+    "hora": "Time",
+    "anadirFecha": "Add date",
+    "anadirHora": "Add time",
+    "quitarFecha": "Remove date"
+  },
+  "orden": {
+    "menu": "Sort the tasks of “{{nombre}}”",
+    "miOrden": "My order",
+    "fecha": "Date",
+    "manual": "Manual order",
+    "porFecha": "By date"
+  },
+  "arrastre": {
+    "asa": "Move “{{nombre}}”",
+    "asaLista": "Move the list “{{nombre}}”",
+    "rol": "reorderable item",
+    "instrucciones": "To move this item, press space or Enter. Move it with the arrow keys and press space or Enter again to drop it. Escape cancels.",
+    "cogido": "You picked up “{{nombre}}”.",
+    "sobre": "“{{nombre}}” is over “{{otro}}”.",
+    "fuera": "“{{nombre}}” is not over any place.",
+    "soltado": "You dropped “{{nombre}}” in the place of “{{otro}}”.",
+    "soltadoFuera": "You dropped “{{nombre}}”. It did not move.",
+    "cancelado": "Cancelled. “{{nombre}}” goes back to its place."
+  },
+  "fechas": {
+    "hoy": "Today",
+    "manana": "Tomorrow",
+    "haceUnDia": "A day ago",
+    "haceDias": "{{n}} days ago",
+    "conHora": "{{dia}}, {{hora}}"
+  },
+  "sesion": {
+    "subtitulo": "Sign in to see your tasks",
+    "usuario": "Username",
+    "contrasena": "Password",
+    "entrar": "Sign in",
+    "entrando": "Signing in…",
+    "cerrar": "Sign out",
+    "incorrectos": "Wrong username or password",
+    "demasiadosIntentos": "Too many attempts. Try again in a minute",
+    "caducada": "Your session has expired. Sign in again to continue where you were.",
+    "errorConexion": "Could not connect to the server. Please try again."
+  },
+  "avisos": {
+    "completada": "Task completed",
+    "eliminada": "Task deleted",
+    "movida": "Task moved to “{{lista}}”",
+    "listaEliminada": "List “{{nombre}}” deleted",
+    "deshacer": "Undo",
+    "noDeshecha": "Could not undo: it has changed since then",
+    "ordenManual": "Changed to manual order"
+  },
+  "errores": {
+    "guardar": "Could not save the change",
+    "cargar": "Could not load the data",
+    "reintentar": "Retry",
+    "cerrar": "Close notice"
+  }
+}

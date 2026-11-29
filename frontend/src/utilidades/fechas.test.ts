@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 
 import { tareaDePrueba } from "../pruebas/datos";
+import i18n from "../traducciones/i18n";
 import {
   contarParaHoy,
   diasEntre,
@@ -63,6 +64,23 @@ describe("textoFecha", () => {
   it("de un año a otro, mañana sigue siendo Mañana", () => {
     expect(textoFecha("2027-01-01", null, "2026-12-31")).toBe("Mañana");
   });
+
+  // Fase 12: en inglés, los textos salen de en.json y los nombres de días
+  // y meses, de Intl. La hora, como se escribe en inglés (con AM y PM).
+  it.each([
+    ["2026-11-22", null, "Today"],
+    ["2026-11-22", "18:00:00", "Today, 6:00 PM"],
+    ["2026-11-23", "09:30:00", "Tomorrow, 9:30 AM"],
+    ["2026-11-27", null, "Friday"],
+    ["2026-12-14", null, "Mon, Dec 14"],
+    ["2027-01-04", null, "Mon, Jan 4, 2027"],
+    ["2026-11-21", null, "A day ago"],
+    ["2026-11-19", null, "3 days ago"],
+  ])("en inglés: %s %s → %s", async (fecha, hora, esperado) => {
+    await i18n.changeLanguage("en");
+
+    expect(textoFecha(fecha, hora, HOY)).toBe(esperado);
+  });
 });
 
 describe("estaVencida", () => {
@@ -117,6 +135,12 @@ describe("textoHoy (la cabecera de la pantalla)", () => {
     ["2027-01-01", "Viernes, 1 de enero"],
   ])("%s → %s", (hoy, texto) => {
     expect(textoHoy(hoy)).toBe(texto);
+  });
+
+  it("en inglés", async () => {
+    await i18n.changeLanguage("en");
+
+    expect(textoHoy("2026-10-30")).toBe("Friday, October 30");
   });
 });
 

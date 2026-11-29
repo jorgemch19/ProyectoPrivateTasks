@@ -5,16 +5,18 @@
 // al instante y, si el servidor falla, vuelve a como estaba y sale el aviso
 // con "Reintentar".
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef } from "react";
 
 import { useAvisos } from "../componentes/Aviso";
+import { idiomaRecordado, type Idioma } from "../utilidades/idioma";
 import { claveAjustes } from "./claves";
 import { peticion } from "./cliente";
+
+export type { Idioma };
 
 export const TEMAS = ["claro", "oscuro", "automatico"] as const;
 /** "automatico" = el del sistema (claro u oscuro), y cambia si cambia el sistema. */
 export type Tema = (typeof TEMAS)[number];
-
-export type Idioma = "es" | "en";
 
 export type Ajustes = {
   tema: Tema;
@@ -64,4 +66,45 @@ export function useCambiarAjustes() {
     onSettled: () => clienteQuery.invalidateQueries({ queryKey: claveAjustes }),
   });
   return mutacion;
+}
+
+/**
+ * Lo que falta por elegir, con lo de este navegador (decisión 33): si el
+ * idioma está sin elegir, el que se está usando. Vacío si no falta nada.
+ */
+export function ajustesQueFaltan(ajustes: Ajustes): CambiosAjustes {
+  const cambios: CambiosAjustes = {};
+  if (ajustes.idioma === null) {
+    cambios.idioma = idiomaRecordado();
+  }
+  return cambios;
+}
+
+/**
+ * La primera vez (idioma sin elegir), guarda en Ajustes el de este
+ * navegador. Así, desde ese momento, todos los dispositivos usan el mismo.
+ *
+ * Una sola vez por cada vez que se abre la app (useRef recuerda que ya se
+ * ha enviado, también con el doble efecto de StrictMode). Si falla, no
+ * molesta con un aviso: la app sigue con el del navegador, y lo volverá a
+ * intentar la próxima vez que se abra.
+ */
+export function useCompletarAjustes(ajustes: Ajustes | undefined) {
+  const clienteQuery = useQueryClient();
+  const enviado = useRef(false);
+  const { mutate } = useMutation({
+    mutationFn: (cambios: CambiosAjustes) => peticion<Ajustes>("PATCH", "/settings", cambios),
+    onSuccess: (nuevos) => clienteQuery.setQueryData(claveAjustes, nuevos),
+  });
+
+  useEffect(() => {
+    if (!ajustes || enviado.current) {
+      return;
+    }
+    const cambios = ajustesQueFaltan(ajustes);
+    if (Object.keys(cambios).length > 0) {
+      enviado.current = true;
+      mutate(cambios);
+    }
+  }, [ajustes, mutate]);
 }

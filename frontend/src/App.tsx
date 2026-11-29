@@ -7,12 +7,13 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { useAjustes } from "./api/ajustes";
+import { useAjustes, useCompletarAjustes } from "./api/ajustes";
 import { alCaducarSesion } from "./api/cliente";
 import { olvidarSesion, useSesion } from "./api/sesion";
 import { ProveedorAvisos } from "./componentes/Aviso";
 import { PantallaInicioSesion } from "./pantallas/PantallaInicioSesion";
 import { PantallaTareas } from "./pantallas/PantallaTareas";
+import { idiomaRecordado, useIdioma } from "./utilidades/idioma";
 import { temaRecordado, useTema } from "./utilidades/tema";
 
 export function App() {
@@ -21,10 +22,13 @@ export function App() {
   const sesion = useSesion();
   const [caducada, setCaducada] = useState(false);
 
-  // Fase 12: el tema de Ajustes. Los ajustes necesitan sesión: antes de
-  // entrar (o mientras llegan), el que recuerda este navegador.
+  // Fase 12: el tema y el idioma de Ajustes. Los ajustes necesitan sesión:
+  // antes de entrar (o mientras llegan, o si aún no hay idioma elegido), los
+  // que recuerda este navegador. La primera vez, se guardan en Ajustes.
   const ajustes = useAjustes(Boolean(sesion.data));
   useTema(ajustes.data?.tema ?? temaRecordado());
+  useIdioma(ajustes.data?.idioma ?? idiomaRecordado());
+  useCompletarAjustes(ajustes.data);
 
   // Si cualquier petición recibe un 401, la sesión ha caducado:
   // volvemos al inicio de sesión con su mensaje.

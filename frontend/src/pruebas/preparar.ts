@@ -3,7 +3,16 @@ import "@testing-library/jest-dom/vitest"; // añade comprobaciones como toBeChe
 import { cleanup } from "@testing-library/react";
 import { afterEach, vi } from "vitest";
 
-import "../traducciones/i18n";
+import i18n from "../traducciones/i18n";
+
+// Fase 12: el navegador de las pruebas (jsdom) dice que prefiere inglés.
+// Las pruebas están escritas en español, así que se le hace preferir el
+// español. Las de inglés lo eligen ellas.
+Object.defineProperty(window.navigator, "languages", {
+  value: ["es-ES", "es"],
+  configurable: true,
+});
+void i18n.changeLanguage("es");
 
 afterEach(() => {
   cleanup(); // quita de la pantalla lo que pintó la prueba anterior
@@ -16,4 +25,7 @@ afterEach(() => {
   // también seguirían de una prueba a otra.
   window.localStorage.clear();
   delete document.documentElement.dataset.tema;
+  // Y el idioma: si una prueba ha pasado a inglés, la siguiente empieza en español.
+  void i18n.changeLanguage("es");
+  document.documentElement.lang = "es";
 });

@@ -140,3 +140,68 @@ describe("tema", () => {
     expect(temaAplicado()).toBe("oscuro");
   });
 });
+
+describe("idioma", () => {
+  it("se ve elegido el del servidor, y la app está en ese idioma", async () => {
+    backendConAjustes({ idioma: "en" });
+    irAAjustes();
+    pintarConProveedores(<App />);
+
+    const idioma = await screen.findByRole("group", { name: "Language" });
+    expect(within(idioma).getByRole("radio", { name: "English" })).toBeChecked();
+    expect(screen.getByRole("heading", { level: 1, name: "Settings" })).toBeInTheDocument();
+    expect(document.documentElement.lang).toBe("en");
+  });
+
+  it("al elegir otro, los textos cambian al momento y se guarda en el servidor", async () => {
+    const fetchFalso = backendConAjustes({ idioma: "es" });
+    irAAjustes();
+    const usuario = userEvent.setup();
+    pintarConProveedores(<App />);
+
+    await usuario.click(await screen.findByRole("radio", { name: "English" }));
+
+    expect(screen.getByRole("heading", { level: 1, name: "Settings" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Tasks" })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "English" })).toBeChecked();
+    await waitFor(() => expect(llamadas(fetchFalso, "PATCH")).toHaveLength(1));
+    expect(JSON.parse(llamadas(fetchFalso, "PATCH")[0][1]?.body as string)).toEqual({
+      idioma: "en",
+    });
+
+    // Y de vuelta, con el nombre en su idioma: "Español", también en inglés.
+    await usuario.click(screen.getByRole("radio", { name: "Español" }));
+    expect(screen.getByRole("heading", { level: 1, name: "Ajustes" })).toBeInTheDocument();
+  });
+
+  it("la primera vez (sin elegir), guarda en el servidor el de este navegador", async () => {
+    const fetchFalso = backendConAjustes({ idioma: null });
+    pintarConProveedores(<App />);
+
+    await waitFor(() => expect(llamadas(fetchFalso, "PATCH")).toHaveLength(1));
+    const [url, opciones] = llamadas(fetchFalso, "PATCH")[0];
+    expect(url).toBe("/api/settings");
+    // El navegador de las pruebas prefiere español (pruebas/preparar.ts).
+    expect(JSON.parse(opciones?.body as string)).toEqual({ idioma: "es" });
+  });
+
+  it("si ya está elegido, no se envía nada", async () => {
+    const fetchFalso = backendConAjustes({ idioma: "en" });
+    pintarConProveedores(<App />);
+
+    expect(await screen.findByRole("button", { name: "Settings" })).toBeInTheDocument();
+    expect(llamadas(fetchFalso, "PATCH")).toHaveLength(0);
+  });
+
+  it("antes de entrar, el que recuerda este navegador", async () => {
+    window.localStorage.setItem("private-tasks.idioma", "en");
+    backendFalso((_metodo, url) =>
+      url === "/api/session"
+        ? respuestaJson({ detail: "Sesión no iniciada o caducada" }, 401)
+        : respuestaJson([]),
+    );
+    pintarConProveedores(<App />);
+
+    expect(await screen.findByRole("button", { name: "Sign in" })).toBeInTheDocument();
+  });
+});

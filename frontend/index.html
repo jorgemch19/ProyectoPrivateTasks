@@ -16,8 +16,14 @@
           tema = matchMedia("(prefers-color-scheme: dark)").matches ? "oscuro" : "claro";
         }
         document.documentElement.dataset.tema = tema;
+        // Lo mismo con el idioma (src/utilidades/idioma.ts): <html lang>.
+        var idioma = localStorage.getItem("private-tasks.idioma");
+        if (idioma !== "es" && idioma !== "en") {
+          idioma = /^es\b/i.test(navigator.language) ? "es" : "en";
+        }
+        document.documentElement.lang = idioma;
       } catch (error) {
-        // Sin localStorage o sin matchMedia: tema claro.
+        // Sin localStorage o sin matchMedia: tema claro y lang="es".
       }
     </script>
   </head>

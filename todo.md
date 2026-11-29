@@ -364,10 +364,11 @@ Decisiones: «cerrar todas» cierra las demás, menos este dispositivo; al empez
 
 ### 12C — Idioma español o inglés
 
-- [ ] `en.json` con todos los textos; las mismas claves que `es.json`
-- [ ] Elegir el idioma; la primera vez, el del navegador
-- [ ] Pruebas automáticas
-- [ ] Probarlo y hacer commit
+- [x] `en.json` con todos los textos; las mismas claves y huecos que `es.json` (una prueba lo vigila)
+- [x] Elegir el idioma; la primera vez, el del navegador (se guarda en Ajustes); antes de entrar, el que recuerda este navegador
+- [x] Fechas y horas en el idioma elegido; `<html lang>`
+- [x] Pruebas automáticas (frontend: 451 con Vitest, 30 de ellas nuevas)
+- [ ] Probarlo en el navegador y hacer commit
 
 ### 12D — Zona horaria
 

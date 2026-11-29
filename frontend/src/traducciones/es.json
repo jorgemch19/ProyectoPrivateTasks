@@ -23,7 +23,9 @@
       "oscuro": "Oscuro",
       "automatico": "Automático"
     },
-    "temaPista": "Automático usa el modo claro u oscuro de tu dispositivo y cambia cuando él cambia."
+    "temaPista": "Automático usa el modo claro u oscuro de tu dispositivo y cambia cuando él cambia.",
+    "idioma": "Idioma",
+    "idiomaPista": "Las fechas y las horas también siguen el idioma."
   },
   "cabecera": {
     "paraHoy_zero": "nada para hoy",

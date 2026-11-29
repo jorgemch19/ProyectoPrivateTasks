@@ -345,6 +345,16 @@ Los 5 segundos del aviso son cosa de la pantalla. El backend no pone límite de 
 - **Quién lo aplica:** `App.tsx`, con el tema de los ajustes. Antes de iniciar sesión, o mientras llegan, usa el que recuerda este navegador (`localStorage`, clave `private-tasks.tema`, decisión 35); cada vez que se aplica uno, se recuerda.
 - **Sin destello al abrir.** Un pequeño script dentro de `index.html` aplica el tema recordado antes de que cargue la app. Sin él, al abrirla en oscuro se vería un instante en blanco.
 
+**El idioma (12C)** (`utilidades/idioma.ts`, `traducciones/en.json`):
+
+- **Dos archivos de textos con las mismas claves.** `traducciones.test.ts` comprueba que `en.json` tiene exactamente las claves de `es.json`, ninguna vacía y con los mismos huecos (`{{nombre}}`). Si falta una, la prueba falla; y si se escapara, i18next enseñaría la de español (`fallbackLng`).
+- **Qué idioma se usa**, igual que el tema: el de Ajustes; si no hay sesión o aún no se ha elegido, el que recuerda este navegador (`private-tasks.idioma`); si no hay, el del navegador (`idiomaDelNavegador`: el primero de `navigator.languages` que sea español o inglés, de cualquier país; si ninguno, inglés). `i18n.ts` empieza con ese, y `useIdioma` (en `App.tsx`) cambia al de Ajustes con `i18n.changeLanguage` y pone `<html lang>`.
+- **La primera vez** (idioma vacío en el servidor), `useCompletarAjustes` (`api/ajustes.ts`) guarda el que se está usando (decisión 33). Lo intenta una vez cada vez que se abre la app y, si falla, no saca aviso: lo volverá a intentar la próxima vez. En la 12D hará lo mismo con la zona horaria.
+- **Todo cambia sin recargar.** Los componentes que usan `useTranslation` se vuelven a pintar al cambiar de idioma, y las fechas y horas también, porque `Intl` recibe `i18n.language` («Friday», «Mon, Dec 14», «6:00 PM»).
+- **Los nombres de los idiomas no se traducen**: «Español» y «English», cada uno con su `lang`, para que quien no entiende el otro idioma encuentre el suyo.
+- **En las pruebas**, el navegador de mentira prefiere inglés; `pruebas/preparar.ts` le hace preferir español (como están escritas las pruebas) y vuelve a español después de cada prueba.
+- **Lo que sigue en español:** las palabras con las que se buscan los iconos (`utilidades/iconos.ts`). En inglés se encuentran por su nombre de Lucide, que ya es inglés.
+
 ### Sin conexión (fase 14)
 
 - El **service worker** guarda en el móvil los archivos de la app, para que abra aunque no haya red.
