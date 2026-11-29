@@ -82,7 +82,7 @@ Solo Caddy está expuesto a internet (puertos 80 y 443); en EasyPanel, delante d
 | **dnd-kit** | Arrastrar y soltar tareas y columnas (fase 7), con ratón, dedo y teclado. Se usa la versión estable (`@dnd-kit/core` 6 y `@dnd-kit/sortable`); la nueva, `@dnd-kit/react`, todavía no ha llegado a la 1.0. |
 | **Lucide** (`lucide-react` 1.72) | Colección grande de iconos libres (fase 8). La app usa una selección de 229 para las listas, con palabras de búsqueda en español (`utilidades/iconos.ts`), y algunos más para los botones (ojo, más, cerrar sesión). Como cada icono se importa por su nombre, en la app solo entran los que se usan. |
 | **Intl** (viene con el navegador) | Calcular y mostrar fechas: "Hoy", "Mañana", "Hace 3 días", con la zona horaria de Ajustes. Sustituye a date-fns, que se había previsto: no hace falta instalar nada y ya sabe inglés (ver apartado 8). |
-| **Fontsource** | La letra de la app servida desde mi propio servidor, en vez de cargarla de Google Fonts. Así el navegador no avisa a Google cada vez que abro la app. |
+| **Fontsource** (`@fontsource-variable/google-sans-flex` 5.3.2) | La letra de la app, Google Sans Flex (licencia libre OFL), servida desde mi propio servidor, en vez de cargarla de Google Fonts. Así el navegador no avisa a Google cada vez que abro la app. Va dividida por alfabetos: el navegador solo descarga la parte latina (unos 50 KB). |
 | **vite-plugin-pwa** | Convierte la web en instalable y crea el *service worker* que la hace funcionar sin conexión (fase 14). |
 | **Vitest + Playwright** | Pruebas del frontend: Vitest para piezas sueltas y Playwright para los recorridos completos en un navegador real (fase 15). |
 
@@ -241,6 +241,15 @@ Los 5 segundos del aviso son cosa de la pantalla. El backend no pone límite de 
 - **El selector** (`componentes/SelectorIconoColor.tsx`) se abre desde el menú ⋮ de la lista ("Icono y color"). Guarda cada elección al momento y se queda abierto hasta "Hecho". Es modal como `Confirmacion`; la rejilla de iconos es una sola parada del tabulador, y dentro se va con las flechas.
 - **Arrastrar columnas con listas ocultas:** se arrastra entre las visibles, pero el cambio optimista coloca la lista entre **todas** con `colocarDespues` (`utilidades/reordenar.ts`), igual que `recolocar` en el backend. Así las ocultas no se desordenan en el panel.
 - **Claves de la caché** en su propio archivo (`api/claves.ts`): `tareas.ts` necesita ahora la de las listas, y `listas.ts` ya usaba la de las tareas. Así no se importan el uno al otro.
+
+**Diseño final (8C):**
+
+- **Primera vez:** sin ninguna lista, `PantallaTareas` muestra `PrimeraVez` (ilustración, bienvenida y un campo para crear la primera lista ahí mismo). El botón de importar desde Google llegará con la fase 13.
+- **Estados vacíos:** una columna sin tareas y una columna con todas hechas («¡Todo hecho!») tienen su ilustración. Las ilustraciones (`componentes/Ilustraciones.tsx`) son SVG propios; cada forma lleva una clase y `estilos.css` le da el color con las variables de siempre, así que cambiarán solas con el tema oscuro.
+- **Cabecera:** «Viernes, 30 de octubre · 2 tareas para hoy». Cuenta las tareas pendientes con fecha de hoy (también subtareas) de las listas visibles. `useQueries` pide las tareas de todas las columnas con las mismas claves que ellas (`consultaTareas` en `api/tareas.ts`), así que comparte la caché y no hace peticiones de más.
+- **Animación al completar** (`FilaTarea`): al marcar una tarea, la casilla se llena de verde con un pequeño "pop" y la fila se desvanece durante 350 ms (`DURACION_COMPLETAR`, la misma cifra que `--duracion-completar` en CSS). Solo **después** se envía el cambio y la tarea pasa a Completadas: si se enviara antes, la fila se iría al instante a una sección plegada y la animación no se vería. Un segundo clic durante la animación la cancela sin enviar nada. Con el ajuste del sistema "reducir movimiento" (`prefiereMenosMovimiento`, en `utilidades/movimiento.ts`), se completa al momento.
+- **Subtareas de una favorita:** se pintan también en amarillo con la clase `tarea--padre-favorita`, distinta de `tarea--favorita`, porque no son favoritas (no cambia ningún dato). `Columna` mira en sus tareas si la tarea padre es favorita y se lo pasa a `FilaTarea` (`padreFavorita`). Si la subtarea está vencida, el rojo gana: en `estilos.css` la regla de vencida va después.
+- **Iconos de Lucide** también en la estrella (rellena si es favorita), los menús ⋮ y ⇅, la fecha (calendario) y la flecha de Completadas. La casilla de hecha sigue siendo un `<input type="checkbox">`, pintado redondo con CSS (`appearance: none`).
 
 ### Sin conexión (fase 14)
 

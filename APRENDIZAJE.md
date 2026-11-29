@@ -525,3 +525,35 @@ Lo que voy aprendiendo en cada fase, explicado con palabras sencillas.
 - **Un backend falso que calcula como el de verdad.** Una prueba falló porque el backend falso devolvía siempre el mismo contador, y el de verdad lo calcula con las tareas. Se arregló el backend falso, no la app: una prueba vale lo que vale su imitación del servidor.
 - **Buscar por la cabecera de la columna.** Con el panel, el nombre de cada lista sale dos veces. `findByText("Trabajo")` encontraba dos y fallaba. Ahora las pruebas buscan `findByRole("heading", { name: "Trabajo" })`, la cabecera de la columna: lo que se comprueba es lo mismo.
 - **`within`.** `within(panel)` busca solo dentro del panel. Sirve para pulsar el ojo de "Casa" del panel y no otro botón con un nombre parecido.
+
+## Fase 8C — Primera vez y diseño final
+
+### Ilustraciones
+
+- **SVG escrito a mano.** Un SVG es un dibujo hecho de formas (`circle`, `rect`, `path`) con coordenadas dentro de un `viewBox`. Como es código, va dentro de la app, pesa muy poco y se ve nítido a cualquier tamaño.
+- **Colores por clase, no en el dibujo.** Cada forma lleva una clase (`ilustracion__fondo`, `ilustracion__principal`…) y `estilos.css` le da `fill: var(--verde)`. Cuando llegue el tema oscuro, los dibujos cambiarán de color sin tocarlos.
+- **`path` y su `d`.** `M` mueve el lápiz a un punto, `L` traza una línea hasta otro, `C` una curva, `Z` cierra la forma. Las minúsculas (`l`) miden desde el punto anterior. Así está hecha la marca ✓: `M59 52 l8 8 l15 -16`.
+- **Decorativo = `aria-hidden`.** Al lado de cada dibujo hay un texto que dice lo mismo, así que el lector de pantalla se lo salta.
+
+### Animación
+
+- **`@keyframes`.** Describe los pasos de una animación (`0%`, `50%`, `100%`), y `animation: nombre 350ms` la aplica. El "pop" de la casilla es `scale(0.8)` → `scale(1.25)` → `scale(1)`.
+- **Esperar a que termine para cambiar los datos.** Si la tarea se completara al momento, se iría a Completadas (plegada) y la animación no se vería. Por eso `FilaTarea` primero se anima (`completando`) y, con `setTimeout`, 350 ms después, avisa del cambio. El temporizador se cancela si la fila desaparece antes (la función que devuelve `useEffect` se ejecuta al desmontar).
+- **Una misma cifra en dos sitios.** `DURACION_COMPLETAR` (en el código) y `--duracion-completar` (en el CSS) tienen que ser iguales. Cada una avisa con un comentario de dónde está la otra.
+- **"Reducir movimiento".** Los sistemas tienen un ajuste de accesibilidad para quitar animaciones (a algunas personas les marean). El navegador lo cuenta con `matchMedia("(prefers-reduced-motion: reduce)")`. Si está activado, no hay espera ni animación; y en CSS, `@media (prefers-reduced-motion: reduce)` apaga cualquier otra.
+- **Una prueba que encontró un fallo de verdad.** Durante la animación, la casilla ya sale marcada; un segundo clic la desmarcaba y enviaba "pendiente" y, después, "completada". Ahora ese segundo clic cancela la animación sin enviar nada.
+
+### Diseño
+
+- **Una casilla con otro aspecto, sin dejar de ser casilla.** `appearance: none` quita el dibujo del navegador; con `border-radius: 50%` es un círculo, y `:checked` la pinta verde con una marca blanca (un SVG pequeño en `background-image`). Sigue siendo un `<input type="checkbox">`: el teclado (espacio) y el lector de pantalla ("casilla, marcada") funcionan igual.
+- **Un icono relleno o hueco.** La estrella de Lucide es un contorno; `fill="currentColor"` la rellena del color del texto. Así una sola pieza sirve para favorita y no favorita.
+- **Girar en vez de cambiar de icono.** La flecha de Completadas es siempre la misma (›); abierta, `transform: rotate(90deg)` la pone mirando hacia abajo, con una pequeña transición.
+- **Letra propia con Fontsource.** `import "@fontsource-variable/google-sans-flex"` mete los archivos de la letra en la app. Es una letra *variable*: un solo archivo tiene todos los grosores. Y va partida por alfabetos (`unicode-range`): el navegador solo descarga la parte que necesita, la latina.
+
+### Datos
+
+- **`useQueries`.** Como `useQuery`, pero para una lista de consultas que cambia (una por columna visible). Con las mismas claves que las columnas, comparte su caché: la cabecera cuenta las tareas de hoy sin pedir nada más.
+- **Una consulta reutilizable.** `consultaTareas(id)` devuelve la clave y cómo pedir las tareas. La usan `useTareas` y `useQueries`, sin repetir la dirección de la API.
+- **`_zero` en las traducciones.** `paraHoy_zero` ("nada para hoy"), `paraHoy_one` y `paraHoy_other`: i18next elige según `count`.
+- **Una clase para el aspecto, otra para el dato.** Las subtareas de una favorita se pintan en amarillo con `tarea--padre-favorita`, y no con `tarea--favorita`. Así cada clase dice una cosa cierta: "esta tarea es favorita" o "su tarea padre lo es". Las dos comparten la misma regla CSS (dos selectores separados por coma).
+- **El orden en CSS decide los empates.** Una subtarea vencida de una favorita tiene dos fondos posibles. Las dos reglas pesan lo mismo, así que gana la que va después en el archivo: la de vencida, el rojo.

@@ -1,21 +1,27 @@
 // Pantalla principal: el panel izquierdo (fase 8) y, a su derecha, las listas
 // VISIBLES como columnas, una al lado de otra. Si no caben, se desplazan en
 // horizontal (spec, apartado 3). Las ocultas solo están en el panel.
+// Arriba, como en el boceto: "Tareas" y "Viernes, 30 de octubre · 2 tareas
+// para hoy". Sin ninguna lista, el mensaje de primera vez (PrimeraVez).
 // Las columnas se reordenan arrastrándolas a izquierda y derecha (fase 7C).
 import { DndContext, type DragEndEvent } from "@dnd-kit/core";
 import { horizontalListSortingStrategy, SortableContext } from "@dnd-kit/sortable";
+import { useQueries } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 
-import { useBorrarLista, useListas } from "../api/listas";
+import { useBorrarLista, useListas, type Lista } from "../api/listas";
 import { useReordenarLista } from "../api/orden";
+import { consultaTareas } from "../api/tareas";
 import { Columna } from "../componentes/Columna";
 import { PanelIzquierdo } from "../componentes/PanelIzquierdo";
+import { PrimeraVez } from "../componentes/PrimeraVez";
 import {
   masCercana,
   soloHorizontal,
   useAccesibilidadArrastre,
   useSensoresArrastre,
 } from "../utilidades/arrastre";
+import { contarParaHoy, hoyEn, textoHoy, zonaHoraria } from "../utilidades/fechas";
 import { colocarDespues, reordenar } from "../utilidades/reordenar";
 
 export function PantallaTareas() {
@@ -59,7 +65,10 @@ export function PantallaTareas() {
 
       <div className="pantalla">
         <header className="cabecera">
-          <h1 className="cabecera__titulo">{t("panel.tareas")}</h1>
+          <div>
+            <h1 className="cabecera__titulo">{t("panel.tareas")}</h1>
+            <Subtitulo visibles={visibles} />
+          </div>
         </header>
 
         <main className="columnas">
@@ -74,7 +83,7 @@ export function PantallaTareas() {
             </p>
           )}
 
-          {listas.data?.length === 0 && <p className="mensaje">{t("listas.ninguna")}</p>}
+          {listas.data?.length === 0 && <PrimeraVez />}
 
           {todas.length > 0 && visibles.length === 0 && (
             <p className="mensaje">{t("listas.todasOcultas")}</p>
@@ -103,5 +112,30 @@ export function PantallaTareas() {
         </main>
       </div>
     </div>
+  );
+}
+
+/**
+ * "Viernes, 30 de octubre · 2 tareas para hoy". Cuenta las tareas de las
+ * listas visibles, las mismas que se ven en las columnas: useQueries pide
+ * las de todas a la vez, con las mismas claves que cada columna, así que
+ * comparten la caché y no hay más peticiones.
+ */
+function Subtitulo({ visibles }: { visibles: Lista[] }) {
+  const { t } = useTranslation();
+  const hoy = hoyEn(zonaHoraria());
+  const consultas = useQueries({
+    queries: visibles.map((lista) => consultaTareas(lista.id)),
+  });
+  const paraHoy = consultas.reduce(
+    (suma, consulta) => suma + contarParaHoy(consulta.data ?? [], hoy),
+    0,
+  );
+
+  return (
+    <p className="cabecera__subtitulo">
+      {textoHoy(hoy)}
+      {visibles.length > 0 && <> · {t("cabecera.paraHoy", { count: paraHoy })}</>}
+    </p>
   );
 }

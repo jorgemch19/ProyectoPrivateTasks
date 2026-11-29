@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 
 import { tareaDePrueba } from "../pruebas/datos";
-import { diasEntre, estaVencida, hoyEn, textoFecha } from "./fechas";
+import { contarParaHoy, diasEntre, estaVencida, hoyEn, textoFecha, textoHoy } from "./fechas";
 
 const HOY = "2026-11-22"; // domingo
 
@@ -74,5 +74,29 @@ describe("estaVencida", () => {
 
   it("sin fecha no está vencida", () => {
     expect(estaVencida(tareaDePrueba("Algún día"), HOY)).toBe(false);
+  });
+});
+
+describe("textoHoy (la cabecera de la pantalla)", () => {
+  it.each([
+    ["2026-10-30", "Viernes, 30 de octubre"],
+    ["2026-11-02", "Lunes, 2 de noviembre"],
+    ["2027-01-01", "Viernes, 1 de enero"],
+  ])("%s → %s", (hoy, texto) => {
+    expect(textoHoy(hoy)).toBe(texto);
+  });
+});
+
+describe("contarParaHoy", () => {
+  it("cuenta las pendientes de hoy, también las subtareas", () => {
+    const tareas = [
+      tareaDePrueba("Hoy", { fecha: "2026-10-30" }),
+      tareaDePrueba("Hoy con hora", { fecha: "2026-10-30", hora: "18:00:00" }),
+      tareaDePrueba("Subtarea de hoy", { fecha: "2026-10-30", tarea_padre_id: "Hoy" }),
+      tareaDePrueba("Hecha hoy", { fecha: "2026-10-30", completada: true }),
+      tareaDePrueba("Ayer", { fecha: "2026-10-29" }),
+      tareaDePrueba("Sin fecha"),
+    ];
+    expect(contarParaHoy(tareas, "2026-10-30")).toBe(3);
   });
 });

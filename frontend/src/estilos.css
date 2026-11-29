@@ -44,9 +44,13 @@
   --ancho-columna: 320px;
   --ancho-panel: 248px;
 
+  /* La letra de la app (fase 8), con Fontsource (ver main.tsx). Las demás,
+     por si aún no ha cargado. */
   font-family:
-    system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial,
-    sans-serif;
+    "Google Sans Flex Variable", system-ui, -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  /* Lo que dura la animación al completar: DURACION_COMPLETAR en FilaTarea. */
+  --duracion-completar: 350ms;
   color: var(--texto);
   background: var(--fondo);
 }
@@ -103,6 +107,12 @@ input {
 .cabecera__titulo {
   margin: 0;
   font-size: 1.6rem;
+}
+
+/* "Viernes, 30 de octubre · 2 tareas para hoy" */
+.cabecera__subtitulo {
+  margin: 4px 0 0;
+  color: var(--texto-suave);
 }
 
 /* Columnas de ancho fijo, una al lado de otra, con scroll horizontal. */
@@ -433,7 +443,9 @@ input {
   flex-direction: column;
   background: var(--superficie);
   border: 1px solid var(--borde);
-  border-radius: 12px;
+  /* Tarjetas redondeadas y con una sombra muy suave, como en el boceto. */
+  border-radius: 16px;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.06);
   overflow: hidden;
 }
 
@@ -503,26 +515,30 @@ input {
   padding-bottom: 8px;
 }
 
+/* "Añadir tarea": una franja verde clara fija arriba, como en el boceto. */
 .columna__nueva {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 0 8px 8px;
-  padding: 4px 8px;
-  border-radius: 8px;
-}
-
-.columna__nueva:focus-within {
+  margin: 4px 12px 8px;
+  padding: 4px 12px;
+  border: 1px solid transparent;
+  border-radius: 10px;
   background: var(--verde-claro);
 }
 
+.columna__nueva:focus-within {
+  border-color: var(--verde);
+}
+
 .columna__mas {
-  color: var(--verde);
-  font-size: 1.25rem;
+  flex: none;
+  color: var(--verde-oscuro);
 }
 
 .columna__nueva input {
   flex: 1;
+  min-width: 0;
   padding: 6px 0;
   border: none;
   background: transparent;
@@ -530,7 +546,9 @@ input {
 }
 
 .columna__nueva input::placeholder {
-  color: var(--verde);
+  color: var(--verde-oscuro);
+  font-weight: 600;
+  opacity: 1;
 }
 
 .columna__mensaje {
@@ -610,7 +628,10 @@ input {
 
 /* Spec: favorita → fondo amarillo semitransparente y estrella. */
 .tarea--favorita,
-.tarea--favorita:hover {
+.tarea--favorita:hover,
+/* Las subtareas de una favorita, también en amarillo (sin ser favoritas). */
+.tarea--padre-favorita,
+.tarea--padre-favorita:hover {
   background: var(--favorita-fondo);
 }
 
@@ -626,13 +647,85 @@ input {
   border-color: var(--verde);
 }
 
+/* La casilla, redonda como en el boceto. Sigue siendo un <input
+   type="checkbox"> (el teclado y el lector de pantalla la entienden igual):
+   `appearance: none` quita el dibujo del navegador y aquí se pinta otro.
+   Marcada: círculo verde con una marca blanca (un pequeño SVG). */
 .tarea__casilla {
   flex: none;
-  width: 18px;
-  height: 18px;
-  margin: 2px 0 0;
-  accent-color: var(--verde);
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  margin: 1px 0 0;
+  border: 2px solid var(--texto-suave);
+  border-radius: 50%;
+  background: var(--superficie) center / 14px no-repeat;
   cursor: pointer;
+}
+
+.tarea__casilla:hover {
+  border-color: var(--verde);
+}
+
+.tarea__casilla:checked {
+  border-color: var(--verde);
+  background-color: var(--verde);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");
+}
+
+.tarea__casilla:focus-visible {
+  outline: 2px solid var(--verde);
+  outline-offset: 2px;
+}
+
+/* --- Animación al completar (fase 8) ---
+   Dura --duracion-completar (350 ms). La casilla se llena de verde con un
+   pequeño "pop", el título se tacha y la fila se desvanece un poco; después
+   FilaTarea la manda a Completadas. */
+@keyframes casilla-pop {
+  0% {
+    transform: scale(0.8);
+  }
+  50% {
+    transform: scale(1.25);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes fila-se-va {
+  0%,
+  40% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.3;
+  }
+}
+
+.tarea--completando {
+  animation: fila-se-va var(--duracion-completar) ease-in forwards;
+}
+
+.tarea--completando .tarea__casilla {
+  animation: casilla-pop var(--duracion-completar) ease-out;
+}
+
+.tarea--completando .tarea__titulo {
+  color: var(--texto-suave);
+  text-decoration: line-through;
+}
+
+/* Con "reducir movimiento" en el sistema, nada se anima. FilaTarea ya
+   completa al momento; esto es por si algo más se moviera. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }
 
 .tarea__contenido {
@@ -666,7 +759,11 @@ input {
   text-overflow: ellipsis;
 }
 
+/* La fecha, con el icono del calendario delante. */
 .tarea__fecha {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   font-size: 0.8rem;
   color: var(--texto-suave);
 }
@@ -696,30 +793,35 @@ input {
 
 .tarea__estrella {
   flex: none;
-  padding: 0;
+  display: grid;
+  place-items: center;
+  padding: 2px;
   border: none;
+  border-radius: 6px;
   background: none;
   color: var(--texto-suave);
-  font-size: 1.1rem;
-  line-height: 1.2;
   cursor: pointer;
+}
+
+.tarea__estrella:hover {
+  color: var(--favorita);
 }
 
 .tarea__estrella[aria-pressed="true"] {
   color: var(--favorita);
 }
 
-/* Botón ⋮ (de tareas y listas). Siempre a la vista: en el móvil no hay
-   "pasar el ratón por encima". */
+/* Botones ⋮ y ⇅ (de tareas y listas). Siempre a la vista: en el móvil no
+   hay "pasar el ratón por encima". */
 .menu__boton {
   flex: none;
-  padding: 0 4px;
+  display: grid;
+  place-items: center;
+  padding: 3px;
   border: none;
-  border-radius: 4px;
+  border-radius: 6px;
   background: none;
   color: var(--texto-suave);
-  font-size: 1.1rem;
-  line-height: 1.2;
   cursor: pointer;
 }
 
@@ -954,6 +1056,16 @@ input {
   background: var(--fondo);
 }
 
+/* La flecha apunta a la derecha; con la sección abierta, hacia abajo. */
+.completadas__flecha {
+  flex: none;
+  transition: transform 0.15s;
+}
+
+.completadas__boton[aria-expanded="true"] .completadas__flecha {
+  transform: rotate(90deg);
+}
+
 .completadas .columna__tareas .tarea {
   margin-inline: 0;
 }
@@ -1165,4 +1277,127 @@ input {
 .selector__pie {
   display: flex;
   justify-content: flex-end;
+}
+
+/* --- Ilustraciones (fase 8) ---
+   Los colores de los dibujos de Ilustraciones.tsx: cada forma lleva una
+   clase, y aquí se pinta con las variables de siempre. */
+.ilustracion {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.ilustracion__fondo {
+  fill: var(--verde-claro);
+}
+
+.ilustracion__papel {
+  fill: var(--superficie);
+  stroke: var(--borde);
+  stroke-width: 2;
+}
+
+.ilustracion__principal {
+  fill: var(--verde);
+}
+
+.ilustracion__linea {
+  fill: var(--borde);
+}
+
+.ilustracion__casilla {
+  fill: var(--superficie);
+  stroke: var(--texto-suave);
+  stroke-width: 2;
+}
+
+.ilustracion__marca {
+  fill: none;
+  stroke: var(--superficie);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ilustracion__marca--gruesa {
+  stroke-width: 5;
+}
+
+.ilustracion__tallo {
+  fill: none;
+  stroke: var(--verde-oscuro);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.ilustracion__maceta {
+  fill: var(--lista-naranja);
+}
+
+.ilustracion__destello {
+  fill: var(--favorita);
+}
+
+/* --- Estados vacíos de una columna --- */
+
+.vacio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 12px 16px 16px;
+  text-align: center;
+}
+
+.vacio__texto {
+  margin: 4px 0 0;
+  font-weight: 600;
+}
+
+.vacio__pista {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--texto-suave);
+}
+
+/* --- Primera vez, sin listas --- */
+
+.primera-vez {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  max-width: 440px;
+  margin: 8vh auto 0;
+  text-align: center;
+}
+
+.primera-vez__titulo {
+  margin: 8px 0 0;
+  font-size: 1.4rem;
+}
+
+.primera-vez__texto {
+  margin: 0 0 8px;
+  color: var(--texto-suave);
+}
+
+.primera-vez__formulario {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+}
+
+.primera-vez__formulario input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+}
+
+.primera-vez__formulario input:focus {
+  outline: 2px solid var(--verde);
+  outline-offset: -1px;
 }

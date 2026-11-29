@@ -9,6 +9,7 @@
 //   Así no lo recorta la columna, que corta todo lo que se sale de ella
 //   (overflow). Por eso se cierra al desplazar: se quedaría flotando
 //   lejos de su botón.
+import { EllipsisVertical } from "lucide-react";
 import {
   useEffect,
   useRef,
@@ -25,13 +26,17 @@ const OPCIONES = '[role="menuitem"], [role="menuitemradio"]';
 type Props = {
   /** Nombre del botón y del menú para el lector de pantalla. */
   etiqueta: string;
-  /** Lo que se ve en el botón. Por defecto, ⋮. */
-  icono?: string;
+  /** Lo que se ve en el botón. Por defecto, ⋮ (un icono de Lucide). */
+  icono?: ReactNode;
   /** Las opciones: <OpcionMenu>, separadores y grupos. */
   children: ReactNode;
 };
 
-export function Menu({ etiqueta, icono = "⋮", children }: Props) {
+export function Menu({
+  etiqueta,
+  icono = <EllipsisVertical size={18} aria-hidden="true" />,
+  children,
+}: Props) {
   // Dónde se pinta el menú, o null si está cerrado.
   const [posicion, setPosicion] = useState<CSSProperties | null>(null);
   const abierto = posicion !== null;

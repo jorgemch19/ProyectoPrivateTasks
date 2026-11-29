@@ -17,6 +17,7 @@
 import { DndContext, type DragEndEvent, type UniqueIdentifier } from "@dnd-kit/core";
 import { SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
+import { Plus } from "lucide-react";
 import { useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -43,6 +44,7 @@ import { Completadas } from "./Completadas";
 import { Confirmacion } from "./Confirmacion";
 import { FilaTarea } from "./FilaTarea";
 import { GrupoTareas, type OpcionesFila } from "./GrupoTareas";
+import { IlustracionListaVacia, IlustracionTodoHecho } from "./Ilustraciones";
 import { IconoLista } from "./IconoLista";
 import { MenuLista } from "./MenuLista";
 import { MenuOrden } from "./MenuOrden";
@@ -150,6 +152,14 @@ export function Columna({ lista, listas, onEliminar }: Props) {
     setTexto("");
   }
 
+  /**
+   * ¿Es favorita esta tarea padre? Las subtareas de una favorita se pintan
+   * también en amarillo. Una tarea principal (sin tarea padre): no.
+   */
+  function esFavorita(tareaPadreId: string | null) {
+    return todas.some((otra) => otra.id === tareaPadreId && otra.favorita);
+  }
+
   /** Una tarea y, dentro, sus subtareas con sangría. */
   function pintarGrupo(grupo: Grupo, arrastrable: boolean) {
     return (
@@ -172,6 +182,7 @@ export function Columna({ lista, listas, onEliminar }: Props) {
         tarea={tarea}
         esSubtarea={esSubtarea}
         padreTitulo={padreTitulo}
+        padreFavorita={esFavorita(tarea.tarea_padre_id)}
         arrastre={arrastre}
         abierta={abierta === tarea.id}
         onAbrir={() => setAbierta(tarea.id)}
@@ -254,9 +265,7 @@ export function Columna({ lista, listas, onEliminar }: Props) {
       )}
 
       <form className="columna__nueva" onSubmit={anadirTarea}>
-        <span className="columna__mas" aria-hidden="true">
-          +
-        </span>
+        <Plus className="columna__mas" size={18} aria-hidden="true" />
         <input
           value={texto}
           onChange={(evento) => setTexto(evento.target.value)}
@@ -278,8 +287,21 @@ export function Columna({ lista, listas, onEliminar }: Props) {
           </p>
         )}
 
+        {/* Estados vacíos, con su ilustración (fase 8): una lista sin
+            tareas, y una lista con todas sus tareas hechas. */}
         {tareas.data?.length === 0 && (
-          <p className="columna__mensaje">{t("tareas.ninguna")}</p>
+          <div className="vacio">
+            <IlustracionListaVacia />
+            <p className="vacio__texto">{t("tareas.ninguna")}</p>
+            <p className="vacio__pista">{t("tareas.ningunaPista")}</p>
+          </div>
+        )}
+
+        {tareas.data && tareas.data.length > 0 && pendientes.length === 0 && (
+          <div className="vacio">
+            <IlustracionTodoHecho />
+            <p className="vacio__texto">{t("tareas.todoHecho")}</p>
+          </div>
         )}
 
         {/* La zona de arrastre, solo en vertical. Cada tarea solo se puede

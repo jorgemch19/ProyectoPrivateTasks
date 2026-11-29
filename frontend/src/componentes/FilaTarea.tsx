@@ -3,17 +3,27 @@
 // No habla con el backend: avisa a su columna con onCambiar, onEliminar y
 // onMover. (La tarea desplegada sí guarda sola: ver DetalleTarea.)
 //
+// Fase 8: al completar, una animación breve (el círculo se llena de verde y
+// la fila se desvanece) y DESPUÉS la tarea pasa a Completadas. Si el sistema
+// pide menos movimiento, se completa al momento, sin animación.
+//
 // Fase 7: si se puede arrastrar, lleva el asa ⠿ y los "escuchadores" de
 // arrastre (ver GrupoTareas y utilidades/arrastre.tsx). El <li> lo pone el
 // grupo, que es lo que se mueve: la tarea junto con sus subtareas.
+import { CalendarDays, Star } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { Lista } from "../api/listas";
 import type { CambiosTarea, Tarea } from "../api/tareas";
 import type { ControlesArrastre } from "../utilidades/arrastre";
 import { estaVencida, hoyEn, textoFecha, zonaHoraria } from "../utilidades/fechas";
+import { prefiereMenosMovimiento } from "../utilidades/movimiento";
 import { DetalleTarea } from "./DetalleTarea";
 import { MenuTarea } from "./MenuTarea";
+
+/** Lo que dura la animación al completar, en milisegundos (ver estilos.css). */
+export const DURACION_COMPLETAR = 350;
 
 type Props = {
   tarea: Tarea;
@@ -21,6 +31,11 @@ type Props = {
   esSubtarea?: boolean;
   /** Subtarea completada sola: se muestra "de: <título de la tarea padre>". */
   padreTitulo?: string;
+  /**
+   * Subtarea cuya tarea padre es favorita: lleva también el fondo amarillo,
+   * aunque ella no sea favorita (su estrella sigue como esté).
+   */
+  padreFavorita?: boolean;
   abierta: boolean;
   onAbrir: () => void;
   onPlegar: () => void;
@@ -37,6 +52,7 @@ export function FilaTarea({
   tarea,
   esSubtarea = false,
   padreTitulo,
+  padreFavorita = false,
   abierta,
   onAbrir,
   onPlegar,
@@ -51,14 +67,47 @@ export function FilaTarea({
   const hoy = hoyEn(zonaHoraria());
   const vencida = estaVencida(tarea, hoy);
 
+  // Mientras dura la animación de completar: la casilla ya sale marcada,
+  // pero la tarea todavía no ha pasado a Completadas.
+  const [completando, setCompletando] = useState(false);
+  const temporizador = useRef<number | undefined>(undefined);
+  // Si la fila desaparece antes de tiempo (por ejemplo, la borran desde
+  // otro sitio), se cancela el temporizador.
+  useEffect(() => () => window.clearTimeout(temporizador.current), []);
+
+  function alMarcar(marcada: boolean) {
+    // Un segundo clic durante la animación (la casilla ya sale marcada, así
+    // que ese clic la desmarca): te has arrepentido. Se cancela y no se
+    // envía nada; la tarea sigue pendiente.
+    if (completando) {
+      window.clearTimeout(temporizador.current);
+      setCompletando(false);
+      return;
+    }
+    // Desmarcar no se anima, y con "menos movimiento" tampoco completar.
+    if (!marcada || prefiereMenosMovimiento()) {
+      onCambiar({ completada: marcada });
+      return;
+    }
+    setCompletando(true);
+    temporizador.current = window.setTimeout(() => {
+      setCompletando(false);
+      onCambiar({ completada: true });
+    }, DURACION_COMPLETAR);
+  }
+
   // Las clases deciden los colores en estilos.css. Vencida y favorita a la
   // vez: manda el rojo, y la estrella sigue a la vista (spec, Diseño).
   const clases = ["tarea"];
   if (completada) clases.push("tarea--hecha");
   if (favorita) clases.push("tarea--favorita");
+  // Una clase aparte, y no "tarea--favorita": la subtarea no ES favorita
+  // (no saldrá en la vista Favoritas), solo se pinta como su tarea padre.
+  if (padreFavorita && !favorita) clases.push("tarea--padre-favorita");
   if (vencida) clases.push("tarea--vencida");
   if (abierta) clases.push("tarea--abierta");
   if (esSubtarea) clases.push("tarea--subtarea");
+  if (completando) clases.push("tarea--completando");
 
   return (
     <div className={clases.join(" ")} {...arrastre?.propsFila}>
@@ -66,8 +115,8 @@ export function FilaTarea({
       <input
         type="checkbox"
         className="tarea__casilla"
-        checked={completada}
-        onChange={(evento) => onCambiar({ completada: evento.target.checked })}
+        checked={completada || completando}
+        onChange={(evento) => alMarcar(evento.target.checked)}
         aria-label={
           completada
             ? t("tareas.marcarPendiente", { titulo })
@@ -95,7 +144,10 @@ export function FilaTarea({
               <span className="tarea__descripcion">{descripcion.split("\n")[0]}</span>
             )}
             {fecha && (
-              <span className="tarea__fecha">{textoFecha(fecha, hora, hoy)}</span>
+              <span className="tarea__fecha">
+                <CalendarDays size={13} aria-hidden="true" />
+                {textoFecha(fecha, hora, hoy)}
+              </span>
             )}
           </button>
         )}
@@ -108,7 +160,8 @@ export function FilaTarea({
         aria-pressed={favorita}
         aria-label={t("tareas.favorita", { titulo })}
       >
-        {favorita ? "★" : "☆"}
+        {/* Rellena si es favorita; solo el contorno si no. */}
+        <Star size={18} fill={favorita ? "currentColor" : "none"} aria-hidden="true" />
       </button>
 
       <MenuTarea

@@ -1,5 +1,6 @@
 // Sección "Completadas (n)" al final de cada columna.
 // Spec: plegable y cerrada por defecto. Si no hay completadas, no se muestra.
+import { ChevronRight } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -25,9 +26,8 @@ export function Completadas({ cantidad, children }: Props) {
         onClick={() => setAbierta(!abierta)}
         aria-expanded={abierta}
       >
-        <span className="completadas__flecha" aria-hidden="true">
-          {abierta ? "▾" : "▸"}
-        </span>
+        {/* Apunta a la derecha; abierta, gira hacia abajo (estilos.css). */}
+        <ChevronRight className="completadas__flecha" size={16} aria-hidden="true" />
         {t("tareas.completadas", { n: cantidad })}
       </button>
       {abierta && <ul className="columna__tareas">{children}</ul>}

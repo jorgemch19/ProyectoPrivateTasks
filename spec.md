@@ -141,6 +141,7 @@ Private Tasks es un gestor de tareas y calendario para sustituir a Google Tasks 
 
 - Limpio y profesional como Google Tasks, pero con personalidad: verde como color principal, letra normal, iconos y colores por lista, una animación breve al completar e ilustraciones en los estados vacíos.
 - Tarea vencida: fondo rojo semitransparente. Favorita: fondo amarillo semitransparente y estrella. Vencida y favorita: fondo rojo con la estrella visible.
+- Las subtareas de una tarea favorita también llevan el fondo amarillo, sean favoritas o no (solo cambia el color: no pasan a ser favoritas). Si una de ellas está vencida, manda el rojo.
 - Sin atajos de teclado.
 
 ## 4. Datos que se guardan

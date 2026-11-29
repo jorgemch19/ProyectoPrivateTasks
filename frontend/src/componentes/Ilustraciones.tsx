@@ -1,0 +1,98 @@
+// Ilustraciones de los estados vacíos (fase 8; spec: "ilustraciones en los
+// estados vacíos"). Son dibujos SVG hechos para la app, sin archivos de fuera.
+//
+// Los colores no están escritos en el dibujo: cada forma lleva una clase
+// (ilustracion__fondo, ilustracion__papel...) y estilos.css le da el color
+// con las variables de siempre (--verde, --borde...). Así, en el tema oscuro
+// (fase 12), los dibujos cambian de color solos.
+//
+// Son decorativos (aria-hidden): al lado siempre hay un texto que dice lo mismo.
+import type { ReactNode } from "react";
+
+type PropsDibujo = { ancho: number; alto: number; children: ReactNode };
+
+function Dibujo({ ancho, alto, children }: PropsDibujo) {
+  return (
+    <svg
+      className="ilustracion"
+      viewBox={`0 0 ${ancho} ${alto}`}
+      width={ancho}
+      height={alto}
+      aria-hidden="true"
+      focusable="false"
+    >
+      {children}
+    </svg>
+  );
+}
+
+/** Una estrellita de cuatro puntas, centrada en (x, y). */
+function Destello({ x, y, tamano = 6 }: { x: number; y: number; tamano?: number }) {
+  const t = tamano;
+  const p = t / 4;
+  return (
+    <path
+      className="ilustracion__destello"
+      d={`M${x} ${y - t} L${x + p} ${y - p} L${x + t} ${y} L${x + p} ${y + p} L${x} ${y + t} L${x - p} ${y + p} L${x - t} ${y} L${x - p} ${y - p} Z`}
+    />
+  );
+}
+
+/**
+ * Primera vez, sin listas: un portapapeles con una lista de tareas (la
+ * primera, hecha) y una planta que empieza a crecer.
+ */
+export function IlustracionPrimeraVez() {
+  return (
+    <Dibujo ancho={200} alto={150}>
+      <circle className="ilustracion__fondo" cx="100" cy="80" r="64" />
+      {/* El portapapeles y su pinza. */}
+      <rect className="ilustracion__papel" x="58" y="32" width="84" height="98" rx="10" />
+      <rect className="ilustracion__principal" x="84" y="24" width="32" height="14" rx="5" />
+      {/* Tres tareas: la primera, hecha. */}
+      <circle className="ilustracion__principal" cx="75" cy="60" r="7" />
+      <path className="ilustracion__marca" d="M71.5 60 l2.5 2.5 l5 -5" />
+      <rect className="ilustracion__linea" x="88" y="57" width="40" height="6" rx="3" />
+      <circle className="ilustracion__casilla" cx="75" cy="84" r="6" />
+      <rect className="ilustracion__linea" x="88" y="81" width="34" height="6" rx="3" />
+      <circle className="ilustracion__casilla" cx="75" cy="108" r="6" />
+      <rect className="ilustracion__linea" x="88" y="105" width="26" height="6" rx="3" />
+      {/* Una planta que brota, abajo a la derecha. */}
+      <path className="ilustracion__tallo" d="M160 132 C160 120 158 112 160 102" />
+      <path className="ilustracion__principal" d="M160 112 C150 112 144 104 144 96 C154 96 160 102 160 112 Z" />
+      <path className="ilustracion__principal" d="M160 106 C168 106 176 98 176 88 C166 88 160 96 160 106 Z" />
+      <rect className="ilustracion__maceta" x="148" y="128" width="24" height="14" rx="3" />
+      <Destello x={40} y={40} tamano={8} />
+      <Destello x={166} y={46} tamano={5} />
+    </Dibujo>
+  );
+}
+
+/** Una lista sin tareas: una hoja en blanco y un botón de "más". */
+export function IlustracionListaVacia() {
+  return (
+    <Dibujo ancho={140} alto={100}>
+      <circle className="ilustracion__fondo" cx="70" cy="52" r="42" />
+      <rect className="ilustracion__papel" x="44" y="22" width="52" height="60" rx="8" />
+      <rect className="ilustracion__linea" x="54" y="36" width="32" height="5" rx="2.5" />
+      <rect className="ilustracion__linea" x="54" y="48" width="24" height="5" rx="2.5" />
+      <rect className="ilustracion__linea" x="54" y="60" width="28" height="5" rx="2.5" />
+      <circle className="ilustracion__principal" cx="96" cy="78" r="13" />
+      <path className="ilustracion__marca" d="M96 72 v12 M90 78 h12" />
+    </Dibujo>
+  );
+}
+
+/** Todas las tareas de la lista hechas: una marca grande y unos destellos. */
+export function IlustracionTodoHecho() {
+  return (
+    <Dibujo ancho={140} alto={100}>
+      <circle className="ilustracion__fondo" cx="70" cy="52" r="42" />
+      <circle className="ilustracion__principal" cx="70" cy="52" r="24" />
+      <path className="ilustracion__marca ilustracion__marca--gruesa" d="M59 52 l8 8 l15 -16" />
+      <Destello x={32} y={26} tamano={7} />
+      <Destello x={110} y={24} tamano={5} />
+      <Destello x={112} y={82} tamano={6} />
+    </Dibujo>
+  );
+}

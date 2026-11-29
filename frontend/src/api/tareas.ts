@@ -114,16 +114,24 @@ export function quitarConSubtareas(tareas: readonly Tarea[], id: string): Tarea[
 }
 
 /**
+ * La consulta de las tareas de una lista: su clave en la caché y cómo se
+ * piden. La usan useTareas y la cabecera de la pantalla (que pide las de
+ * todas las columnas a la vez con useQueries).
+ */
+export function consultaTareas(listaId: string) {
+  return {
+    queryKey: claveTareas(listaId),
+    queryFn: () => peticion<Tarea[]>("GET", `/lists/${listaId}/tasks`),
+  };
+}
+
+/**
  * Las tareas de una lista. Con `activa: false` no se piden al servidor
  * (el panel izquierdo no las pide para las listas ocultas), pero si ya
  * estaban en la caché, se devuelven.
  */
 export function useTareas(listaId: string, activa = true) {
-  return useQuery({
-    queryKey: claveTareas(listaId),
-    queryFn: () => peticion<Tarea[]>("GET", `/lists/${listaId}/tasks`),
-    enabled: activa,
-  });
+  return useQuery({ ...consultaTareas(listaId), enabled: activa });
 }
 
 /** Lo que hace falta para crear una tarea, o una subtarea si lleva tareaPadreId. */

@@ -4,6 +4,9 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
 import "./traducciones/i18n";
+// La letra de la app (fase 8), con Fontsource: los archivos de la letra van
+// dentro de la app y los sirve nuestro servidor, no Google Fonts.
+import "@fontsource-variable/google-sans-flex";
 import "./estilos.css";
 import { App } from "./App";
 

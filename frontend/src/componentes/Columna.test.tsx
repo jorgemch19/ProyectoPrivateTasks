@@ -301,6 +301,48 @@ describe("Columna", () => {
     expect(screen.getByText("Examen").closest(".tarea")).not.toHaveClass("tarea--subtarea");
   });
 
+  it("las subtareas de una favorita también salen en amarillo, sin ser favoritas", async () => {
+    backendConTareas(examenConTemas());
+    pintarColumna();
+    const fila = (titulo: string) => screen.getByText(titulo).closest(".tarea");
+    await screen.findByText("Examen");
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Marcar «Examen» como favorita" }),
+    );
+
+    // Al instante, sus dos subtareas en amarillo; la otra tarea, no.
+    expect(fila("Tema 1")).toHaveClass("tarea--padre-favorita");
+    expect(fila("Tema 2")).toHaveClass("tarea--padre-favorita");
+    expect(fila("Llamar al banco")).not.toHaveClass("tarea--padre-favorita");
+    // Pero no son favoritas: su estrella sigue sin marcar.
+    expect(fila("Tema 1")).not.toHaveClass("tarea--favorita");
+    expect(
+      screen.getByRole("button", { name: "Marcar «Tema 1» como favorita" }),
+    ).toHaveAttribute("aria-pressed", "false");
+
+    // Al quitar la estrella de la tarea padre, dejan de estar en amarillo.
+    await userEvent.click(
+      screen.getByRole("button", { name: "Marcar «Examen» como favorita" }),
+    );
+    expect(fila("Tema 1")).not.toHaveClass("tarea--padre-favorita");
+  });
+
+  it("una subtarea vencida de una favorita sigue en rojo", async () => {
+    backendConTareas(
+      examenConTemas({ Examen: { favorita: true }, "Tema 1": { fecha: "2020-01-01" } }),
+    );
+    pintarColumna();
+    await screen.findByText("Tema 1");
+
+    // Lleva las dos clases, pero en estilos.css la de vencida va después y
+    // gana: el fondo es rojo, como el de una favorita vencida.
+    expect(screen.getByText("Tema 1").closest(".tarea")).toHaveClass(
+      "tarea--vencida",
+      "tarea--padre-favorita",
+    );
+  });
+
   it("el contador de la cabecera no cuenta las subtareas", async () => {
     backendConTareas(examenConTemas());
     pintarColumna();
@@ -737,7 +779,8 @@ describe("Columna", () => {
         name: "Marcar «Pagar el alquiler» como favorita",
       });
       expect(estrella).toHaveAttribute("aria-pressed", "true");
-      expect(estrella).toHaveTextContent("★");
+      // La estrella se ve rellena (el icono, con relleno del color de la estrella).
+      expect(estrella.querySelector("svg")).toHaveAttribute("fill", "currentColor");
       expect(estrella.closest(".tarea")).toHaveClass("tarea--vencida", "tarea--favorita");
       expect(screen.getByText("Hace 3 días")).toBeInTheDocument();
     });

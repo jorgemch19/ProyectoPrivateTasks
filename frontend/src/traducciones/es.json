@@ -9,12 +9,22 @@
     "ocultar": "Ocultar «{{nombre}}»",
     "mostrar": "Mostrar «{{nombre}}»"
   },
+  "cabecera": {
+    "paraHoy_zero": "nada para hoy",
+    "paraHoy_one": "{{count}} tarea para hoy",
+    "paraHoy_other": "{{count}} tareas para hoy"
+  },
+  "primeraVez": {
+    "titulo": "Te damos la bienvenida a Private Tasks",
+    "texto": "Organiza tus tareas en listas: Universidad, Trabajo, Casa… Empieza creando la primera.",
+    "ejemplo": "Por ejemplo, Universidad",
+    "crear": "Crear lista"
+  },
   "listas": {
     "nueva": "Nueva lista",
     "nombre": "Nombre de la lista",
     "crear": "Crear",
     "cancelar": "Cancelar",
-    "ninguna": "Todavía no tienes listas. Crea la primera con «Nueva lista», en el panel izquierdo.",
     "pendientes_one": "{{count}} pendiente",
     "pendientes_other": "{{count}} pendientes",
     "opciones": "Opciones de la lista «{{nombre}}»",
@@ -54,6 +64,8 @@
     "anadirSubtarea": "Añadir subtarea",
     "de": "de: {{titulo}}",
     "ninguna": "No hay tareas",
+    "ningunaPista": "Escribe la primera en «Añadir tarea».",
+    "todoHecho": "¡Todo hecho!",
     "marcarHecha": "Marcar «{{titulo}}» como hecha",
     "marcarPendiente": "Marcar «{{titulo}}» como pendiente",
     "eliminar": "Eliminar",

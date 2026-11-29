@@ -176,7 +176,9 @@ describe("Panel izquierdo", () => {
     // Completo una: ya son 1, aunque al cargar las listas el servidor dijo 2.
     // (Que no se vea el 2 ni un momento lo prueba listaConCambios, en
     // api/listas.test.ts.)
-    await userEvent.click(screen.getByRole("checkbox", { name: "Marcar «Artículo» como hecha" }));
+    await userEvent.click(
+      await screen.findByRole("checkbox", { name: "Marcar «Artículo» como hecha" }),
+    );
 
     await userEvent.click(panel().getByRole("button", { name: "Ocultar «Universidad»" }));
 

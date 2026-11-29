@@ -123,3 +123,20 @@ export function estaVencida(tarea: Tarea, hoy: string): boolean {
   // Los días "AAAA-MM-DD" se pueden comparar como texto: el orden es el mismo.
   return !tarea.completada && tarea.fecha !== null && tarea.fecha < hoy;
 }
+
+/**
+ * El día de hoy para la cabecera de la pantalla, como en el boceto:
+ * "Viernes, 30 de octubre" (sin año).
+ */
+export function textoHoy(hoy: string): string {
+  return conMayuscula(formatearDia(hoy, { weekday: "long", day: "numeric", month: "long" }));
+}
+
+/**
+ * Cuántas tareas pendientes son para hoy (cabecera de la pantalla). Cuenta
+ * también las subtareas: una subtarea con fecha de hoy también es algo que
+ * hacer hoy. Las vencidas no cuentan: son de otros días.
+ */
+export function contarParaHoy(tareas: readonly Tarea[], hoy: string): number {
+  return tareas.filter((tarea) => !tarea.completada && tarea.fecha === hoy).length;
+}

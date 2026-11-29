@@ -208,15 +208,17 @@ Decisiones: una selección de unos 200 iconos de Lucide con palabras de búsqued
 - [x] Mostrar y ocultar listas: las ocultas no son columna, pero siguen en el panel
 - [x] Arrastrar columnas sin desordenar las listas ocultas
 - [x] Pruebas automáticas (frontend: 192 con Vitest, 48 de ellas nuevas)
-- [ ] Probarlo y hacer commit
+- [x] Probarlo y hacer commit
 
 ### 8C — Primera vez y diseño final
 
-- [ ] Mensaje de primera vez, sin listas
-- [ ] Ilustraciones en los estados vacíos
-- [ ] Animación al completar
-- [ ] Diseño final: verde, cabecera con la fecha de hoy, letra propia
-- [ ] Pruebas automáticas
+- [x] Mensaje de primera vez, sin listas, que crea la primera lista ahí mismo
+- [x] Ilustraciones SVG propias: primera vez, lista sin tareas y «¡Todo hecho!»
+- [x] Animación al completar (350 ms); un segundo clic la cancela; sin animación con «reducir movimiento»
+- [x] Cabecera «Viernes, 30 de octubre · 2 tareas para hoy»
+- [x] Diseño final: letra Google Sans Flex con Fontsource, casilla redonda, iconos de Lucide (estrella, ⋮, ⇅, fecha, Completadas), «Añadir tarea» en verde, columnas como tarjetas
+- [x] Las subtareas de una favorita, también en amarillo (sin ser favoritas)
+- [x] Pruebas automáticas (frontend: 210 con Vitest, 18 de ellas nuevas)
 - [ ] Probarlo, hacer commit y actualizar el VPS
 
 ## Fase 9 — Favoritas y búsqueda
