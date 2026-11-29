@@ -2097,3 +2097,40 @@ input {
   color: var(--texto-suave);
   font-weight: 600;
 }
+
+/* --- Vista de semana (10C) --- */
+
+/* Mes | Semana: como el selector Tareas | Calendario del panel, el elegido
+   en blanco sobre un fondo gris. */
+.calendario-modo {
+  display: flex;
+  gap: 4px;
+  margin-left: 8px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--borde);
+}
+
+.calendario-botones .calendario-modo button {
+  height: 32px;
+  border: none;
+  border-radius: 9px;
+  background: none;
+  color: var(--texto-suave);
+}
+
+.calendario-botones .calendario-modo button:hover {
+  color: var(--texto);
+}
+
+.calendario-botones .calendario-modo button[aria-pressed="true"] {
+  background: var(--superficie);
+  color: var(--texto);
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.12);
+}
+
+/* Una sola fila de casillas altas: caben hasta 10 etiquetas. */
+.mes--semana .dia {
+  height: 380px;
+}

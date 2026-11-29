@@ -21,6 +21,11 @@
     "hoy": "Hoy",
     "mesAnterior": "Mes anterior",
     "mesSiguiente": "Mes siguiente",
+    "semanaAnterior": "Semana anterior",
+    "semanaSiguiente": "Semana siguiente",
+    "vista": "Vista del calendario",
+    "mes": "Mes",
+    "semana": "Semana",
     "vencida": "vencida",
     "mas_one": "{{count}} tarea más: {{titulos}}",
     "mas_other": "{{count}} tareas más: {{titulos}}"

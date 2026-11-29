@@ -341,3 +341,94 @@ describe("Calendario: días llenos", () => {
     expect(mas).toHaveAttribute("title", ["Tres", "Cuatro", "Cinco"].join("\n"));
   });
 });
+
+describe("Calendario: vista de semana (10C)", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-13T12:00:00Z"));
+  });
+
+  /** Pulsa Mes o Semana en la cabecera. */
+  async function elegir(modo: "Mes" | "Semana") {
+    await userEvent.click(screen.getByRole("button", { name: modo }));
+  }
+
+  it("Semana enseña la semana de hoy, de lunes a domingo, con sus tareas", async () => {
+    backendConTareas();
+    await abrirConTareas();
+    expect(screen.getByRole("button", { name: "Mes" })).toHaveAttribute("aria-pressed", "true");
+
+    await elegir("Semana");
+
+    expect(screen.getByRole("button", { name: "Semana" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(titulo()).toBe("9–15 nov 2026");
+    const semana = screen.getByRole("table", { name: "9–15 de noviembre de 2026" });
+    expect(within(semana).getAllByRole("cell")).toHaveLength(7);
+    expect(casilla("viernes, 13 de noviembre")).toHaveAttribute("aria-current", "date");
+    expect(etiquetas("viernes, 13 de noviembre")).toEqual([
+      "9:00 Examen parcial de Redes",
+      "12:00 Presentación al cliente",
+      "Enviar la factura",
+    ]);
+    expect(etiquetas("martes, 10 de noviembre")).toEqual(["Entregar la práctica"]);
+    // La del 23 es de otra semana.
+    expect(screen.queryByText("Cierre del trimestre")).not.toBeInTheDocument();
+  });
+
+  it("‹ y › van de semana en semana, y Hoy vuelve a la de hoy", async () => {
+    backendConTareas();
+    await abrirConTareas();
+    await elegir("Semana");
+
+    await userEvent.click(screen.getByRole("button", { name: "Semana siguiente" }));
+    expect(titulo()).toBe("16–22 nov 2026");
+    await userEvent.click(screen.getByRole("button", { name: "Semana siguiente" }));
+    expect(titulo()).toBe("23–29 nov 2026");
+    expect(etiquetas("lunes, 23 de noviembre")).toEqual(["Cierre del trimestre"]);
+
+    await userEvent.click(screen.getByRole("button", { name: "Hoy" }));
+    expect(titulo()).toBe("9–15 nov 2026");
+
+    await userEvent.click(screen.getByRole("button", { name: "Semana anterior" }));
+    expect(titulo()).toBe("2–8 nov 2026");
+  });
+
+  it("desde otro mes, Semana enseña la semana del día 1, y Mes vuelve a ese mes", async () => {
+    backendConTareas();
+    await abrirConTareas();
+    await userEvent.click(screen.getByRole("button", { name: "Mes siguiente" }));
+    await userEvent.click(screen.getByRole("button", { name: "Mes siguiente" }));
+    expect(titulo()).toBe("Enero de 2027");
+
+    await elegir("Semana");
+    // Con "espacios finos" ( ) a los lados del guion, como los pone Intl.
+    expect(titulo()).toBe("28 dic 2026 – 3 ene 2027");
+
+    await elegir("Mes");
+    expect(titulo()).toBe("Enero de 2027");
+  });
+
+  it("en la semana caben hasta 10 etiquetas; con más, el mismo «+N»", async () => {
+    const tareas = Array.from({ length: 11 }, (_, posicion) =>
+      tareaDePrueba(`Tarea ${posicion + 1}`, { lista_id: "casa", fecha: "2026-11-13", posicion }),
+    );
+    backendFalso((_metodo, url) =>
+      url === "/api/lists"
+        ? respuestaJson([listaDePrueba("casa", "Casa")])
+        : respuestaJson(tareas),
+    );
+    await abrirConTareas();
+    // En el mes: 2 etiquetas y «+9».
+    expect(etiquetas("viernes, 13 de noviembre")).toHaveLength(2);
+
+    await elegir("Semana");
+
+    expect(etiquetas("viernes, 13 de noviembre")).toHaveLength(9);
+    expect(casilla("viernes, 13 de noviembre").querySelector(".dia__contador")).toHaveTextContent(
+      "+2",
+    );
+  });
+});

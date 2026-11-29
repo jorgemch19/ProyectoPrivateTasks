@@ -7,17 +7,21 @@ import {
   diaDeLaSemana,
   diasDeLaSemana,
   leerHora,
+  lunesDe,
   nombreDia,
   nombreMes,
+  nombreSemana,
   primeroDelMes,
   proximoLunes,
   rejillaDelMes,
   repartirDia,
+  semanaDe,
   semanasDelMes,
   sumarDias,
   sumarMeses,
   tareasPorDia,
   tituloMes,
+  tituloSemana,
 } from "./calendario";
 
 describe("sumarDias", () => {
@@ -269,5 +273,45 @@ describe("repartirDia (fase 10)", () => {
     expect([...reparto.etiquetas, ...reparto.resto]).toEqual(
       Array.from({ length: cuantas }, (_, n) => n),
     );
+  });
+});
+
+describe("la semana (fase 10C)", () => {
+  it.each([
+    ["2026-11-13", "2026-11-09"], // viernes → su lunes
+    ["2026-11-09", "2026-11-09"], // un lunes es su propio lunes
+    ["2026-11-15", "2026-11-09"], // el domingo es el último día de la semana
+    ["2027-01-01", "2026-12-28"], // el lunes puede ser del año anterior
+  ])("el lunes de la semana del %s es el %s", (dia, lunes) => {
+    expect(lunesDe(dia)).toBe(lunes);
+  });
+
+  it("semanaDe da los siete días, de lunes a domingo", () => {
+    expect(semanaDe("2026-11-13")).toEqual([
+      "2026-11-09",
+      "2026-11-10",
+      "2026-11-11",
+      "2026-11-12",
+      "2026-11-13",
+      "2026-11-14",
+      "2026-11-15",
+    ]);
+  });
+
+  // Intl pone a cada lado del guion un "espacio fino" ( ), más
+  // estrecho que uno normal, y no un espacio de los de siempre.
+  const guion = " – ";
+
+  it.each([
+    ["2026-11-13", "9–15 nov 2026", "9–15 de noviembre de 2026"],
+    ["2026-12-01", `30 nov${guion}6 dic 2026`, `30 de noviembre${guion}6 de diciembre de 2026`],
+    [
+      "2027-01-01",
+      `28 dic 2026${guion}3 ene 2027`,
+      `28 de diciembre de 2026${guion}3 de enero de 2027`,
+    ],
+  ])("la semana del %s se llama «%s»", (dia, corto, largo) => {
+    expect(tituloSemana(dia)).toBe(corto);
+    expect(nombreSemana(dia)).toBe(largo);
   });
 });

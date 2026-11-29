@@ -10,8 +10,9 @@
 // 9D: con algo escrito en el buscador (arriba a la derecha), en la misma
 // pantalla solo se ven las tareas que lo contienen: en Tareas, las columnas;
 // en Favoritas, las favoritas. Con la X o Escape se ven todas otra vez.
-// Fase 10: con #calendario, el calendario del mes (componentes/
-// VistaCalendario.tsx), con ‹ Hoy › en la cabecera.
+// Fase 10: con #calendario, el calendario del mes o de la semana
+// (componentes/VistaCalendario.tsx), con ‹ Hoy › y Mes | Semana en la
+// cabecera.
 import { DndContext, type DragEndEvent } from "@dnd-kit/core";
 import { horizontalListSortingStrategy, SortableContext } from "@dnd-kit/sortable";
 import { useState, type ReactNode } from "react";
@@ -26,6 +27,7 @@ import { PanelIzquierdo } from "../componentes/PanelIzquierdo";
 import { PrimeraVez } from "../componentes/PrimeraVez";
 import {
   BotonesCalendario,
+  CALENDARIO_INICIAL,
   TituloCalendario,
   VistaCalendario,
 } from "../componentes/VistaCalendario";
@@ -63,11 +65,11 @@ export function PantallaTareas() {
     setBusqueda({ vista, texto: nuevo });
   }
 
-  // Fase 10: el mes que se ve en el calendario ("2026-11-01"), o null para
-  // el mes de hoy. Va aquí porque lo usan la cabecera y la rejilla (ver
-  // componentes/VistaCalendario.tsx). Si sales del calendario y vuelves,
-  // sigue en el mismo mes; al recargar, vuelve al de hoy.
-  const [mesVisto, setMesVisto] = useState<string | null>(null);
+  // Fase 10: qué se ve en el calendario (Mes o Semana, y cuál). Va aquí
+  // porque lo usan la cabecera y la rejilla (ver componentes/
+  // VistaCalendario.tsx). Si sales del calendario y vuelves, sigue igual;
+  // al recargar, vuelve al mes de hoy.
+  const [calendario, setCalendario] = useState(CALENDARIO_INICIAL);
 
   const todas = listas.data ?? [];
   const visibles = todas.filter((lista) => lista.visible);
@@ -122,13 +124,13 @@ export function PantallaTareas() {
   let contenido: ReactNode;
 
   if (vista === "calendario") {
-    titulo = <TituloCalendario mesVisto={mesVisto} />;
-    acciones = <BotonesCalendario mesVisto={mesVisto} onCambiar={setMesVisto} />;
+    titulo = <TituloCalendario estado={calendario} />;
+    acciones = <BotonesCalendario estado={calendario} onCambiar={setCalendario} />;
     contenido = (
       <main className="calendario">
         {estadoListas}
         {listas.data && (
-          <VistaCalendario mesVisto={mesVisto} listas={todas} buscado={buscado} />
+          <VistaCalendario estado={calendario} listas={todas} buscado={buscado} />
         )}
       </main>
     );

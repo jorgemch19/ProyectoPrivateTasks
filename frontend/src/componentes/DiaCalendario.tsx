@@ -13,7 +13,7 @@ import { useTranslation } from "react-i18next";
 
 import type { Lista } from "../api/listas";
 import type { Tarea } from "../api/tareas";
-import { ETIQUETAS_MES, nombreDia, repartirDia } from "../utilidades/calendario";
+import { nombreDia, repartirDia } from "../utilidades/calendario";
 import { estaVencida } from "../utilidades/fechas";
 import { iconoDe } from "../utilidades/iconos";
 import { estiloColor } from "../utilidades/paleta";
@@ -37,16 +37,18 @@ type Props = {
   tareas: Tarea[];
   /** Las listas por su id, para el icono y el color de cada tarea. */
   listas: Map<string, Lista>;
+  /** Cuántas etiquetas caben (más en la vista de semana, 10C). */
+  caben: number;
 };
 
-export function DiaCalendario({ dia, hoy, hora, delMes, tareas, listas }: Props) {
+export function DiaCalendario({ dia, hoy, hora, delMes, tareas, listas, caben }: Props) {
   const { t } = useTranslation();
   const esHoy = dia === hoy;
   let clases = "dia";
   if (!delMes) clases += " dia--otro-mes";
   if (esHoy) clases += " dia--hoy";
 
-  const { etiquetas, resto } = repartirDia(tareas, ETIQUETAS_MES);
+  const { etiquetas, resto } = repartirDia(tareas, caben);
 
   return (
     <td className={clases} aria-current={esHoy ? "date" : undefined}>

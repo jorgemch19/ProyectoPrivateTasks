@@ -759,3 +759,20 @@ Lo que voy aprendiendo en cada fase, explicado con palabras sencillas.
 
 - **`toHaveStyle` y las variables CSS.** jsdom, el navegador de mentira de las pruebas, no sabe comparar colores escritos con `var(--lista-morado-fondo)`, y `toHaveStyle` fallaba aunque el color estaba bien. La prueba mira directamente el atributo `style`.
 - **Un backend de mentira que cambia.** El de estas pruebas guarda lo que le envías (completar una tarea, ocultar una lista) y lo devuelve en la siguiente petición, como el de verdad. Así se prueba el recorrido entero: completar en Tareas y ver que ya no está en el calendario.
+
+## Fase 10C — Vista de semana
+
+### Estado
+
+- **Guardar lo mínimo.** El calendario no guarda «el mes» y «la semana» por separado: guarda el modo y **un día**. El mes y la semana se calculan a partir de ese día. Así, al pasar de Mes a Semana y volver, no hay que sincronizar dos cosas: simplemente se mira el mismo día de otra forma.
+- **Ampliar un estado sin romper lo de antes.** `mesVisto` (un texto) pasó a ser `{ modo, dia }` (un objeto). Las pruebas de la 10A no cambiaron, porque prueban lo que se ve (títulos, botones), no cómo está guardado por dentro.
+
+### Textos
+
+- **Rangos de fechas con Intl (`formatRange`).** Escribir «9–15 nov 2026» a mano obligaría a decidir cuándo repetir el mes o el año («30 nov – 6 dic 2026», «28 dic 2026 – 3 ene 2027»). `formatRange` ya lo sabe hacer, y en cualquier idioma.
+- **Espacios que no lo parecen.** Alrededor del guion, Intl pone un *espacio fino* (U+2009), más estrecho que el normal. En pantalla no se distingue, pero una prueba que compara con un espacio normal falla. En las pruebas se escribe ` `.
+- **`aria-pressed`.** Marca un botón como «pulsado» (Mes o Semana). Es como `aria-current` del panel, pero para botones que eligen una opción en vez de llevar a otra pantalla.
+
+### Herramientas
+
+- **Git Bash cambia las rutas.** Al escribir `/tmp/algo` en Git Bash, lo convierte en una ruta de Windows (`C:/Users/.../Temp/algo`) antes de pasarla a un programa. Si ese programa es `docker compose exec`, la ruta llega al contenedor, que es Linux, y allí es una carpeta relativa: acabó creando una carpeta `C:` dentro de `frontend/`. Se evita con `MSYS_NO_PATHCONV=1` delante del comando.

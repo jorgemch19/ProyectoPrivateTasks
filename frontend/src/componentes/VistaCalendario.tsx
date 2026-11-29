@@ -1,15 +1,21 @@
-// La pantalla Calendario (fase 10), como en el boceto: el título del mes
-// ("Noviembre de 2026"), los botones ‹ Hoy › y la rejilla del mes, de lunes
-// a domingo, con las tareas de cada día (10B). En la 10C, la vista de semana.
+// La pantalla Calendario (fase 10), como en el boceto: el título ("Noviembre
+// de 2026" o, en la vista de semana, "9–15 nov 2026"), los botones ‹ Hoy ›,
+// el selector Mes | Semana y la rejilla, de lunes a domingo, con las tareas
+// de cada día (10B). La vista de semana llega en la 10C.
 //
-// Qué mes se ve lo guarda PantallaTareas (`mesVisto`), porque lo necesitan
-// dos partes de la pantalla: la cabecera (el título y los botones) y la
-// rejilla de debajo. Es "subir el estado": se guarda en el componente que
-// contiene a las dos, y él se lo pasa a cada una.
+// Qué se ve lo guarda PantallaTareas (`EstadoCalendario`), porque lo
+// necesitan dos partes de la pantalla: la cabecera (el título y los botones)
+// y la rejilla de debajo. Es "subir el estado": se guarda en el componente
+// que contiene a las dos, y él se lo pasa a cada una.
 //
-// `mesVisto` es null hasta que pulsas ‹ o ›: entonces se ve el mes de hoy.
-// Así, si la app está abierta a medianoche del último día del mes, pasa
-// sola al mes siguiente. "Hoy" vuelve a null.
+// El estado es el modo (mes o semana) y un día de referencia: se ve el mes
+// o la semana en la que está ese día. El día es null hasta que pulsas ‹ o ›:
+// entonces es hoy. Así, si la app está abierta a medianoche, el calendario
+// pasa solo al mes (o a la semana) siguiente. "Hoy" vuelve a null.
+//
+// Al cambiar de Mes a Semana, el día de referencia no cambia: se ve la
+// semana de hoy (si estabas en el mes de hoy) o la que contiene el día 1 del
+// mes que veías. Y al volver a Mes, el mes de esa semana.
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
@@ -17,67 +23,107 @@ import type { Lista } from "../api/listas";
 import { useTareasDeListas } from "../api/tareas";
 import {
   diasDeLaSemana,
+  ETIQUETAS_MES,
+  ETIQUETAS_SEMANA,
   nombreMes,
+  nombreSemana,
   primeroDelMes,
   rejillaDelMes,
+  semanaDe,
+  sumarDias,
   sumarMeses,
   tareasPorDia,
   tituloMes,
+  tituloSemana,
 } from "../utilidades/calendario";
 import { useAhora } from "../utilidades/reloj";
 import { DiaCalendario } from "./DiaCalendario";
 
-/** El mes que se ve, como su día 1 ("2026-11-01"). */
-function useMes(mesVisto: string | null): string {
+export type ModoCalendario = "mes" | "semana";
+
+/** Lo que se ve en el calendario: el modo y el día de referencia (null = hoy). */
+export type EstadoCalendario = { modo: ModoCalendario; dia: string | null };
+
+/** Cómo empieza el calendario: el mes de hoy. */
+export const CALENDARIO_INICIAL: EstadoCalendario = { modo: "mes", dia: null };
+
+/** El día de referencia: el elegido o, si no hay ninguno, hoy. */
+function useDia(estado: EstadoCalendario): string {
   const { hoy } = useAhora();
-  return mesVisto ?? primeroDelMes(hoy);
+  return estado.dia ?? hoy;
 }
 
-/** El título de la cabecera: "Noviembre de 2026". */
-export function TituloCalendario({ mesVisto }: { mesVisto: string | null }) {
-  return <>{tituloMes(useMes(mesVisto))}</>;
+/** El título de la cabecera: "Noviembre de 2026" o "9–15 nov 2026". */
+export function TituloCalendario({ estado }: { estado: EstadoCalendario }) {
+  const dia = useDia(estado);
+  return <>{estado.modo === "mes" ? tituloMes(dia) : tituloSemana(dia)}</>;
 }
 
 type PropsBotones = {
-  mesVisto: string | null;
-  /** Se llama con el mes que hay que ver, o null para volver al de hoy. */
-  onCambiar: (mes: string | null) => void;
+  estado: EstadoCalendario;
+  onCambiar: (estado: EstadoCalendario) => void;
 };
 
-/** ‹ Hoy ›: mes anterior, el mes de hoy y mes siguiente. */
-export function BotonesCalendario({ mesVisto, onCambiar }: PropsBotones) {
+/** ‹ Hoy › y el selector Mes | Semana. */
+export function BotonesCalendario({ estado, onCambiar }: PropsBotones) {
   const { t } = useTranslation();
-  const mes = useMes(mesVisto);
+  const dia = useDia(estado);
+  const { modo } = estado;
+
+  /** El día de referencia del mes o la semana anterior (-1) o siguiente (1). */
+  function mover(n: number) {
+    // En el mes, el día 1 del mes de al lado; en la semana, 7 días más allá.
+    const nuevo = modo === "mes" ? sumarMeses(primeroDelMes(dia), n) : sumarDias(dia, 7 * n);
+    onCambiar({ modo, dia: nuevo });
+  }
+
+  const anterior = t(modo === "mes" ? "calendario.mesAnterior" : "calendario.semanaAnterior");
+  const siguiente = t(modo === "mes" ? "calendario.mesSiguiente" : "calendario.semanaSiguiente");
 
   return (
     <div className="calendario-botones">
       <button
         type="button"
         className="calendario-botones__flecha"
-        aria-label={t("calendario.mesAnterior")}
-        title={t("calendario.mesAnterior")}
-        onClick={() => onCambiar(sumarMeses(mes, -1))}
+        aria-label={anterior}
+        title={anterior}
+        onClick={() => mover(-1)}
       >
         <ChevronLeft size={18} aria-hidden="true" />
       </button>
-      <button type="button" onClick={() => onCambiar(null)}>
+      <button type="button" onClick={() => onCambiar({ modo, dia: null })}>
         {t("calendario.hoy")}
       </button>
       <button
         type="button"
         className="calendario-botones__flecha"
-        aria-label={t("calendario.mesSiguiente")}
-        title={t("calendario.mesSiguiente")}
-        onClick={() => onCambiar(sumarMeses(mes, 1))}
+        aria-label={siguiente}
+        title={siguiente}
+        onClick={() => mover(1)}
       >
         <ChevronRight size={18} aria-hidden="true" />
       </button>
+
+      {/* Mes | Semana: dos botones juntos, como el selector del panel. El
+          elegido lleva aria-pressed="true" ("pulsado"). */}
+      <div className="calendario-modo" role="group" aria-label={t("calendario.vista")}>
+        {(["mes", "semana"] as const).map((otro) => (
+          <button
+            key={otro}
+            type="button"
+            aria-pressed={modo === otro}
+            onClick={() => onCambiar({ modo: otro, dia: estado.dia })}
+          >
+            {t(otro === "mes" ? "calendario.mes" : "calendario.semana")}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
 
 type PropsVista = {
-  mesVisto: string | null;
+  estado: EstadoCalendario;
   /** Todas las listas, visibles y ocultas, de izquierda a derecha. */
   listas: Lista[];
   /** Lo escrito en el buscador: solo salen las tareas que lo contienen. */
@@ -85,7 +131,8 @@ type PropsVista = {
 };
 
 /**
- * La rejilla del mes: una tabla, con los días de la semana como columnas.
+ * La rejilla: una tabla, con los días de la semana como columnas. En el mes,
+ * de 4 a 6 filas; en la semana, una sola fila de casillas altas.
  * Una tabla de verdad (<table>) y no un montón de <div>: el lector de
  * pantalla sabe así que cada casilla es "lunes", "martes"…
  *
@@ -94,27 +141,31 @@ type PropsVista = {
  * al ocultar una lista sus tareas desaparecen al momento, y al completar una
  * tarea en cualquier pantalla, también.
  */
-export function VistaCalendario({ mesVisto, listas, buscado }: PropsVista) {
+export function VistaCalendario({ estado, listas, buscado }: PropsVista) {
   const { hoy, hora } = useAhora();
-  const mes = mesVisto ?? primeroDelMes(hoy);
-  const semanas = rejillaDelMes(mes);
+  const dia = estado.dia ?? hoy;
+  const esMes = estado.modo === "mes";
+  const semanas = esMes ? rejillaDelMes(dia) : [semanaDe(dia)];
 
   const visibles = listas.filter((lista) => lista.visible);
   const tareas = useTareasDeListas(visibles);
-  // Del primer lunes al último domingo de la rejilla: también salen las
-  // tareas de los días de los meses de al lado, como en el boceto.
+  // Del primer lunes al último domingo de la rejilla: en el mes, también
+  // salen las tareas de los días de los meses de al lado, como en el boceto.
   const porDia = tareasPorDia(tareas, visibles, semanas[0][0], semanas.at(-1)![6], buscado);
   const porId = new Map(visibles.map((lista) => [lista.id, lista]));
 
   return (
-    <table className="mes" aria-label={nombreMes(mes)}>
+    <table
+      className={esMes ? "mes" : "mes mes--semana"}
+      aria-label={esMes ? nombreMes(dia) : nombreSemana(dia)}
+    >
       <thead>
         <tr>
-          {diasDeLaSemana().map((dia) => (
-            <th key={dia.nombre} scope="col">
+          {diasDeLaSemana().map((nombre) => (
+            <th key={nombre.nombre} scope="col">
               {/* Se ve "LUN" (en mayúsculas por CSS); se oye "lunes". */}
-              <span aria-hidden="true">{dia.corto}</span>
-              <span className="solo-lector">{dia.nombre}</span>
+              <span aria-hidden="true">{nombre.corto}</span>
+              <span className="solo-lector">{nombre.nombre}</span>
             </th>
           ))}
         </tr>
@@ -122,16 +173,19 @@ export function VistaCalendario({ mesVisto, listas, buscado }: PropsVista) {
       <tbody>
         {semanas.map((semana) => (
           <tr key={semana[0]}>
-            {semana.map((dia) => (
+            {semana.map((otro) => (
               <DiaCalendario
-                key={dia}
-                dia={dia}
+                key={otro}
+                dia={otro}
                 hoy={hoy}
                 hora={hora}
-                // Los días se comparan como texto: "2026-11" es el mes.
-                delMes={dia.slice(0, 7) === mes.slice(0, 7)}
-                tareas={porDia.get(dia) ?? []}
+                // En el mes, los días del mes de al lado van en gris. Los
+                // días se comparan como texto: "2026-11" es el mes. En la
+                // semana, todos los días cuentan igual.
+                delMes={!esMes || otro.slice(0, 7) === dia.slice(0, 7)}
+                tareas={porDia.get(otro) ?? []}
                 listas={porId}
+                caben={esMes ? ETIQUETAS_MES : ETIQUETAS_SEMANA}
               />
             ))}
           </tr>

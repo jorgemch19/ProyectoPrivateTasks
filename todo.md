@@ -303,13 +303,16 @@ Decisiones: las tareas salen de la caché del navegador, sin dirección nueva en
 - [x] Días llenos (más de 3): 2 etiquetas, iconos de colores y «+N» (`repartirDia`)
 - [x] El buscador filtra las etiquetas
 - [x] Pruebas automáticas (frontend: 371 con Vitest, 16 de ellas nuevas)
-- [ ] Probarlo y hacer commit
+- [x] Probarlo y hacer commit
 
 ### 10C — Vista de semana
 
-- [ ] Selector Mes | Semana y vista de semana
-- [ ] Pruebas automáticas
-- [ ] Probarlo, hacer commit y actualizar el VPS (junto con la 9D y el selector de fecha)
+- [x] Selector Mes | Semana en la cabecera
+- [x] Vista de semana: una fila de casillas altas, título «9–15 nov 2026», hasta 10 etiquetas por día
+- [x] ‹ › de semana en semana; al cambiar de modo, la semana del día 1 del mes que ves (o la de hoy) y vuelta a su mes
+- [x] Pruebas automáticas (frontend: 383 con Vitest, 12 de ellas nuevas)
+- [ ] Probarlo y hacer commit
+- [ ] Actualizar el VPS (junto con la 9D y el selector de fecha)
 
 ## Fase 11 — Calendario: vista de día
 

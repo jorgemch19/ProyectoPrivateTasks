@@ -95,13 +95,50 @@ export function primeroDelMes(dia: string): string {
  */
 export function rejillaDelMes(dia: string): string[][] {
   const primero = primeroDelMes(dia);
-  // El lunes de la semana del día 1 (si el día 1 es lunes, él mismo).
-  const inicio = sumarDias(primero, -diaDeLaSemana(primero));
+  const inicio = lunesDe(primero);
   // Cuántas semanas hacen falta (de 4 a 6): las mismas que semanasDelMes.
   const cuantas = semanasDelMes(primero).length;
   return Array.from({ length: cuantas }, (_, semana) =>
     Array.from({ length: 7 }, (_, diaSemana) => sumarDias(inicio, semana * 7 + diaSemana)),
   );
+}
+
+/** El lunes de la semana en la que está `dia` (si es lunes, él mismo). */
+export function lunesDe(dia: string): string {
+  return sumarDias(dia, -diaDeLaSemana(dia));
+}
+
+/** Los siete días de la semana en la que está `dia`, de lunes a domingo. */
+export function semanaDe(dia: string): string[] {
+  const lunes = lunesDe(dia);
+  return Array.from({ length: 7 }, (_, n) => sumarDias(lunes, n));
+}
+
+/**
+ * Las fechas de la semana de `dia`, de lunes a domingo, con
+ * Intl.DateTimeFormat.formatRange, que ya sabe juntar lo que se repite:
+ *
+ *   corto:  "9–15 nov 2026", "30 nov – 6 dic 2026", "28 dic 2026 – 3 ene 2027"
+ *   largo:  "9–15 de noviembre de 2026" (lo que oye el lector de pantalla)
+ */
+function rangoSemana(dia: string, mes: "short" | "long"): string {
+  const semana = semanaDe(dia);
+  return new Intl.DateTimeFormat(i18n.language, {
+    day: "numeric",
+    month: mes,
+    year: "numeric",
+    timeZone: "UTC",
+  }).formatRange(comoFechaUtc(semana[0]), comoFechaUtc(semana[6]));
+}
+
+/** "9–15 nov 2026": el título de la vista de semana. */
+export function tituloSemana(dia: string): string {
+  return rangoSemana(dia, "short");
+}
+
+/** "9–15 de noviembre de 2026": el nombre de la semana, para el lector de pantalla. */
+export function nombreSemana(dia: string): string {
+  return rangoSemana(dia, "long");
 }
 
 /**
@@ -163,6 +200,9 @@ export function tareasPorDia(
  * (spec): así la casilla nunca crece.
  */
 export const ETIQUETAS_MES = 3;
+
+/** Lo mismo en la vista de semana (10C), donde las casillas son altas. */
+export const ETIQUETAS_SEMANA = 10;
 
 /**
  * Reparte las tareas de un día entre etiquetas y "el resto" (spec: "si en

@@ -286,7 +286,7 @@ Los 5 segundos del aviso son cosa de la pantalla. El backend no pone límite de 
 **En el frontend (10A):**
 
 - **La pantalla, en la dirección:** `#calendario` (`utilidades/navegacion.ts`). El panel tiene arriba el selector **Tareas | Calendario** (`BotonSelector`) y, debajo, Favoritas.
-- **El mes que se ve** lo guarda `PantallaTareas` (`mesVisto`), porque lo usan la cabecera (`TituloCalendario`, `BotonesCalendario`) y la rejilla (`VistaCalendario`), las tres en `componentes/VistaCalendario.tsx`. Es `null` hasta que pulsas ‹ o ›: entonces se ve el mes de hoy (del reloj de la app, `useAhora`), y a medianoche del último día pasa solo al siguiente. **Hoy** vuelve a `null`. No se guarda en la dirección: al recargar, vuelves al mes de hoy.
+- **Lo que se ve** lo guarda `PantallaTareas` (`EstadoCalendario`: el modo, `"mes"` o `"semana"`, y un día de referencia), porque lo usan la cabecera (`TituloCalendario`, `BotonesCalendario`) y la rejilla (`VistaCalendario`), las tres en `componentes/VistaCalendario.tsx`. Se ve el mes o la semana de ese día. El día es `null` hasta que pulsas ‹ o ›: entonces es hoy (del reloj de la app, `useAhora`), y a medianoche el calendario pasa solo al día siguiente. **Hoy** vuelve a `null`. No se guarda en la dirección: al recargar, vuelves al mes de hoy.
 - **La rejilla** es una `<table>`: `rejillaDelMes` (`utilidades/calendario.ts`) da las semanas de lunes a domingo, rellenas con los días de los meses de al lado (noviembre de 2026: del 26 de octubre al 6 de diciembre). Cada casilla (`componentes/DiaCalendario.tsx`) enseña el número y lleva escondido el día entero para el lector de pantalla. Hoy, con el número en un círculo verde y `aria-current="date"`.
 - **La cabecera** es la de siempre: en el calendario, los botones ‹ Hoy › van a la izquierda del buscador (`cabecera__acciones`).
 
@@ -296,6 +296,14 @@ Los 5 segundos del aviso son cosa de la pantalla. El backend no pone límite de 
 - **`tareasPorDia`** (`utilidades/calendario.ts`) se queda con las pendientes con fecha (también subtareas) de los días de la rejilla, también los de los meses de al lado, y de las que contienen lo buscado (`coincide`, de `utilidades/filtro.ts`). Las agrupa por día y, en cada día, las ordena como la vista de día del spec: por hora y las de todo el día al final; si empatan, por el orden de las listas y su posición.
 - **Cada tarea es una etiqueta** (`componentes/EtiquetaCalendario.tsx`): fondo del color de su lista (`estiloColor`), su icono, la hora y el título cortado con «…». El título entero, al pasar el ratón. Vencida (`estaVencida`), con el texto en rojo.
 - **Días llenos** (`repartirDia`): caben 3 etiquetas (`ETIQUETAS_MES`). Con más, se ven 2, y el resto como iconos de colores (como mucho 4) y «+N», que cuenta todas las que no se ven. El lector de pantalla oye «3 tareas más: …» con sus títulos.
+
+**La vista de semana (10C):**
+
+- **Mes | Semana** en la cabecera, a la derecha de ‹ Hoy ›. El elegido lleva `aria-pressed="true"`.
+- **Cambiar de modo no cambia el día de referencia.** Desde el mes de hoy, Semana enseña la semana de hoy; desde otro mes (‹ › ponen el día 1), la semana que contiene su día 1. Al volver a Mes, se ve el mes de ese día.
+- **‹ ›** suman o restan un mes (`sumarMeses`, al día 1) o 7 días (`sumarDias`).
+- **La rejilla** es la misma tabla con una sola fila: `semanaDe(dia)` da sus siete días y `lunesDe(dia)` su lunes. Las casillas son altas y caben 10 etiquetas (`ETIQUETAS_SEMANA`); con más, el mismo «+N». En la semana no hay días «de otro mes» en gris.
+- **El título** («9–15 nov 2026», «30 nov – 6 dic 2026») sale de `Intl.DateTimeFormat.formatRange`, que junta solo el mes y el año cuando se repiten (`tituloSemana`); el lector de pantalla oye el largo, «9–15 de noviembre de 2026» (`nombreSemana`).
 
 ### Sin conexión (fase 14)
 
