@@ -1,5 +1,5 @@
-// Lo común de arrastrar con dnd-kit (fase 7): las tareas en su columna ahora,
-// y las columnas en la 7C.
+// Lo común de arrastrar con dnd-kit (fase 7): las tareas dentro de su columna
+// y las columnas en la pantalla.
 //
 // dnd-kit funciona con piezas:
 // - <DndContext>: la "zona" donde se arrastra. Escucha al ratón, al dedo y al
@@ -64,6 +64,9 @@ export const masCercana: CollisionDetection = (argumentos) => {
 /** Un "modificador" cambia el movimiento: este solo deja moverse en vertical. */
 export const soloVertical: Modifier = ({ transform }) => ({ ...transform, x: 0 });
 
+/** Y este, solo en horizontal (las columnas). */
+export const soloHorizontal: Modifier = ({ transform }) => ({ ...transform, y: 0 });
+
 /**
  * Lo que dice el lector de pantalla mientras se arrastra, en nuestro idioma.
  * dnd-kit solo da los ids: `nombreDe` los convierte en títulos.
@@ -99,13 +102,16 @@ export type ControlesArrastre = {
 /**
  * Reparte lo que devuelve useSortable entre la fila y el asa ⠿.
  *
- * Con el ratón o el dedo se arrastra desde cualquier parte de la fila. Con
- * el teclado, solo desde el asa: si fuera la fila entera, pulsar Intro en el
- * título empezaría a arrastrar en vez de abrir la tarea.
+ * Con el ratón o el dedo se arrastra desde cualquier parte de la fila (o de
+ * la cabecera, en una columna). Con el teclado, solo desde el asa: si fuera
+ * la fila entera, pulsar Intro en el título empezaría a arrastrar en vez de
+ * abrir la tarea.
+ *
+ * `etiqueta`: lo que dice el lector de pantalla del asa, como "Mover «Pan»".
  */
 export function useControlesArrastre(
   sortable: ReturnType<typeof useSortable>,
-  nombre: string,
+  etiqueta: string,
 ): ControlesArrastre {
   const { t } = useTranslation();
   // El teclado (onKeyDown) va al asa; el resto (ratón y dedo), a la fila.
@@ -121,7 +127,7 @@ export function useControlesArrastre(
         className="asa"
         {...sortable.attributes}
         aria-roledescription={t("arrastre.rol")}
-        aria-label={t("arrastre.asa", { nombre })}
+        aria-label={etiqueta}
         onKeyDown={alTeclear}
       >
         ⠿

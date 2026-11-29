@@ -207,3 +207,122 @@ describe("Orden de una lista", () => {
     expect(titulosVisibles()).toEqual(POR_FECHA);
   });
 });
+
+// --- Fase 7C: arrastrar columnas ---
+
+/**
+ * Un backend falso con tres listas vacías: Trabajo, Casa y Universidad, de
+ * izquierda a derecha. Reordena las listas como el de verdad.
+ */
+function backendConTresListas({ reordenarResponde = 200 } = {}) {
+  let listas = [
+    listaDePrueba("trabajo", "Trabajo", 0),
+    listaDePrueba("casa", "Casa", 1),
+    listaDePrueba("universidad", "Universidad", 2),
+  ];
+  return backendFalso((metodo, url, cuerpo) => {
+    if (url === "/api/lists") {
+      return respuestaJson(listas);
+    }
+    if (url.endsWith("/tasks")) {
+      return respuestaJson([]);
+    }
+    if (url.endsWith("/reorder")) {
+      if (reordenarResponde !== 200) {
+        return respuestaJson({ detail: "error" }, reordenarResponde);
+      }
+      const id = url.split("/")[3];
+      const orden = listas.map((lista) => lista.id).filter((otra) => otra !== id);
+      orden.splice(cuerpo.despues_de === null ? 0 : orden.indexOf(cuerpo.despues_de) + 1, 0, id);
+      listas = aplicarOrden(listas, orden).sort((a, b) => a.posicion - b.posicion);
+      return respuestaJson(listas.find((lista) => lista.id === id));
+    }
+    return respuestaJson({ detail: `No esperado: ${metodo} ${url}` }, 500);
+  });
+}
+
+/** Los nombres de las columnas, de izquierda a derecha. */
+function columnas() {
+  return screen.getAllByRole("heading", { level: 2 }).map((titulo) => titulo.textContent);
+}
+
+/** Arrastra una columna con el teclado, desde el asa ⠿ de su cabecera. */
+function arrastrarColumna(nombre: string, teclas: string) {
+  return arrastrarConTeclado(nombre, teclas, `Mover la lista «${nombre}»`);
+}
+
+describe("Arrastrar columnas", () => {
+  beforeEach(simularTamanos);
+  afterEach(() => vi.restoreAllMocks());
+
+  it("una columna cambia de sitio al instante y se guarda", async () => {
+    const fetchFalso = backendConTresListas();
+    pintarConProveedores(<PantallaTareas />);
+    await screen.findByText("Universidad");
+
+    await arrastrarColumna("Trabajo", "{ArrowRight}");
+
+    expect(columnas()).toEqual(["Casa", "Trabajo", "Universidad"]);
+    // "Ponla a la derecha de Casa".
+    await waitFor(() => expect(llamadas(fetchFalso, "POST")).toHaveLength(1));
+    const [url, opciones] = llamadas(fetchFalso, "POST")[0];
+    expect(url).toBe("/api/lists/trabajo/reorder");
+    expect(JSON.parse(opciones?.body as string)).toEqual({ despues_de: "casa" });
+    // Al volver a pedir las listas (como al recargar), el orden se mantiene.
+    await waitFor(() =>
+      expect(llamadas(fetchFalso, "GET").filter(([u]) => u === "/api/lists")).toHaveLength(2),
+    );
+    expect(columnas()).toEqual(["Casa", "Trabajo", "Universidad"]);
+  });
+
+  it("a la izquierda del todo se envía «despues_de: null»", async () => {
+    const fetchFalso = backendConTresListas();
+    pintarConProveedores(<PantallaTareas />);
+    await screen.findByText("Universidad");
+
+    await arrastrarColumna("Universidad", "{ArrowLeft}{ArrowLeft}");
+
+    expect(columnas()).toEqual(["Universidad", "Trabajo", "Casa"]);
+    await waitFor(() => expect(llamadas(fetchFalso, "POST")).toHaveLength(1));
+    expect(JSON.parse(llamadas(fetchFalso, "POST")[0][1]?.body as string)).toEqual({
+      despues_de: null,
+    });
+  });
+
+  it("Escape cancela: la columna se queda donde estaba", async () => {
+    const fetchFalso = backendConTresListas();
+    pintarConProveedores(<PantallaTareas />);
+    await screen.findByText("Universidad");
+
+    screen.getByRole("button", { name: "Mover la lista «Trabajo»" }).focus();
+    await userEvent.keyboard("[Space]{ArrowRight}{Escape}");
+
+    expect(columnas()).toEqual(["Trabajo", "Casa", "Universidad"]);
+    expect(llamadas(fetchFalso, "POST")).toHaveLength(0);
+  });
+
+  it("si no se puede guardar, la columna vuelve a su sitio y avisa con Reintentar", async () => {
+    backendConTresListas({ reordenarResponde: 500 });
+    pintarConProveedores(<PantallaTareas />);
+    await screen.findByText("Universidad");
+
+    await arrastrarColumna("Trabajo", "{ArrowRight}");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "No se ha podido guardar el cambio",
+    );
+    expect(columnas()).toEqual(["Trabajo", "Casa", "Universidad"]);
+  });
+
+  it("mientras se cambia el nombre, la columna no se arrastra", async () => {
+    backendConTresListas();
+    pintarConProveedores(<PantallaTareas />);
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Opciones de la lista «Casa»" }),
+    );
+    await userEvent.click(screen.getByRole("menuitem", { name: "Cambiar nombre" }));
+
+    expect(screen.queryByRole("button", { name: "Mover la lista «Casa»" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Mover la lista «Trabajo»" })).toBeInTheDocument();
+  });
+});

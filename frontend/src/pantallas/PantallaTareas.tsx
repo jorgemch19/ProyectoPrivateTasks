@@ -1,11 +1,22 @@
 // Pantalla principal: las listas como columnas, una al lado de otra.
 // Si no caben, se desplazan en horizontal (spec, apartado 3).
+// Las columnas se reordenan arrastrándolas a izquierda y derecha (fase 7C).
+import { DndContext, type DragEndEvent } from "@dnd-kit/core";
+import { horizontalListSortingStrategy, SortableContext } from "@dnd-kit/sortable";
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useBorrarLista, useCrearLista, useListas } from "../api/listas";
+import { useReordenarLista } from "../api/orden";
 import { useCerrarSesion } from "../api/sesion";
 import { Columna } from "../componentes/Columna";
+import {
+  masCercana,
+  soloHorizontal,
+  useAccesibilidadArrastre,
+  useSensoresArrastre,
+} from "../utilidades/arrastre";
+import { reordenar } from "../utilidades/reordenar";
 
 export function PantallaTareas() {
   const { t } = useTranslation();
@@ -13,6 +24,22 @@ export function PantallaTareas() {
   // Borrar una lista se hace aquí y no en su columna: la columna desaparece,
   // y lo que hace falta para deshacerlo tiene que seguir en pantalla.
   const borrar = useBorrarLista();
+  const reordenarLista = useReordenarLista();
+
+  const ids = listas.data?.map((lista) => lista.id) ?? [];
+  const sensores = useSensoresArrastre();
+  const accesibilidad = useAccesibilidadArrastre(
+    (id) => listas.data?.find((lista) => lista.id === id)?.nombre ?? "",
+  );
+
+  /** Al soltar una columna: si ha cambiado de sitio, se guarda (optimista). */
+  function alSoltar({ active, over }: DragEndEvent) {
+    const lista = listas.data?.find((otra) => otra.id === active.id);
+    const resultado = over && reordenar(ids, String(active.id), String(over.id));
+    if (lista && resultado) {
+      reordenarLista.mutate({ lista, ...resultado });
+    }
+  }
 
   return (
     <div className="pantalla">
@@ -40,14 +67,26 @@ export function PantallaTareas() {
           <p className="mensaje">{t("listas.ninguna")}</p>
         )}
 
-        {listas.data?.map((lista) => (
-          <Columna
-            key={lista.id}
-            lista={lista}
-            listas={listas.data}
-            onEliminar={() => borrar.mutate(lista)}
-          />
-        ))}
+        {/* La zona de arrastre de las columnas, solo en horizontal. Si
+            llevas una al borde, la fila de columnas se desplaza sola. */}
+        <DndContext
+          sensors={sensores}
+          collisionDetection={masCercana}
+          modifiers={[soloHorizontal]}
+          onDragEnd={alSoltar}
+          accessibility={accesibilidad}
+        >
+          <SortableContext items={ids} strategy={horizontalListSortingStrategy}>
+            {listas.data?.map((lista) => (
+              <Columna
+                key={lista.id}
+                lista={lista}
+                listas={listas.data}
+                onEliminar={() => borrar.mutate(lista)}
+              />
+            ))}
+          </SortableContext>
+        </DndContext>
       </main>
     </div>
   );

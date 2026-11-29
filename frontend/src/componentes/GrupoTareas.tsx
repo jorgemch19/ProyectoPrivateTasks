@@ -10,6 +10,7 @@ import { useDndContext } from "@dnd-kit/core";
 import { SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import type { ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 
 import type { Tarea } from "../api/tareas";
 import { useControlesArrastre, type ControlesArrastre } from "../utilidades/arrastre";
@@ -71,6 +72,7 @@ function Subtarea({ tarea, arrastrable, abierta, pintarFila }: PropsSubtarea) {
  * fila (`arrastre`, o nada si ahora no se puede arrastrar).
  */
 function useArrastrable(tarea: Tarea, arrastrable: boolean, abierta: string | null) {
+  const { t } = useTranslation();
   const desplegada = abierta === tarea.id;
   // Lo que se está arrastrando ahora en la columna (o null).
   const { active } = useDndContext();
@@ -88,7 +90,10 @@ function useArrastrable(tarea: Tarea, arrastrable: boolean, abierta: string | nu
       droppable: !arrastrable || ajena,
     },
   });
-  const controles = useControlesArrastre(sortable, tarea.titulo);
+  const controles = useControlesArrastre(
+    sortable,
+    t("arrastre.asa", { nombre: tarea.titulo }),
+  );
 
   const clases = ["grupo"];
   if (sortable.isDragging) clases.push("grupo--arrastrando");

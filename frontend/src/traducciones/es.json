@@ -53,6 +53,7 @@
   },
   "arrastre": {
     "asa": "Mover «{{nombre}}»",
+    "asaLista": "Mover la lista «{{nombre}}»",
     "rol": "elemento que se puede reordenar",
     "instrucciones": "Para mover este elemento, pulsa espacio o Intro. Muévelo con las flechas y vuelve a pulsar espacio o Intro para soltarlo. Escape cancela.",
     "cogido": "Has cogido «{{nombre}}».",

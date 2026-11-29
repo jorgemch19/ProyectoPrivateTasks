@@ -1,4 +1,5 @@
-// Arrastrar para ordenar (fase 7): llamadas al backend y hooks.
+// Arrastrar para ordenar (fase 7): llamadas al backend y hooks, para las
+// tareas (useReordenarTarea) y para las columnas (useReordenarLista).
 //
 // Va en su propio archivo porque toca las dos cachés, la de las tareas y la de
 // las listas: si estuviera en tareas.ts o en listas.ts, esos dos archivos se
@@ -95,6 +96,42 @@ export function useReordenarTarea() {
         clienteQuery.invalidateQueries({ queryKey: claveTareas(lista.id) }),
         clienteQuery.invalidateQueries({ queryKey: claveListas }),
       ]),
+  });
+  return mutacion;
+}
+
+/**
+ * Coloca una lista (una columna) en otro sitio.
+ * Uso: reordenar.mutate({ lista, orden, despuesDe })
+ *
+ * - `orden`: los ids de todas las listas en el nuevo orden, como quedan en
+ *   pantalla. Sirve para el cambio optimista.
+ * - `despuesDe`: la lista que queda justo a su izquierda (null = la primera).
+ *
+ * Es un CAMBIO OPTIMISTA, sin Deshacer (el spec no lo pide para reordenar):
+ * si el servidor falla, la columna vuelve a su sitio y sale Reintentar.
+ */
+export function useReordenarLista() {
+  const clienteQuery = useQueryClient();
+  const { avisarError } = useAvisos();
+  type Variables = { lista: Lista; orden: string[]; despuesDe: string | null };
+
+  const mutacion = useMutation({
+    mutationFn: ({ lista, despuesDe }: Variables) =>
+      peticion<Lista>("POST", `/lists/${lista.id}/reorder`, { despues_de: despuesDe }),
+    // Nuevas posiciones y, como en la caché van de izquierda a derecha,
+    // se colocan en ese orden.
+    onMutate: ({ orden }: Variables) =>
+      cambiarListasEnPantalla(clienteQuery, (listas) =>
+        aplicarOrden(listas, orden).sort((a, b) => a.posicion - b.posicion),
+      ),
+    onError: (_error, variables, contexto) => {
+      if (contexto?.antes) {
+        clienteQuery.setQueryData(claveListas, contexto.antes);
+      }
+      avisarError(() => mutacion.mutate(variables));
+    },
+    onSettled: () => clienteQuery.invalidateQueries({ queryKey: claveListas }),
   });
   return mutacion;
 }

@@ -178,12 +178,13 @@ Decisiones: deshacer «Cambiado a orden manual» recupera también el orden manu
 - [x] Botón ⇅: «Mi orden» o «Fecha», y subtítulo con el modo
 - [x] Aviso «Cambiado a orden manual» con Deshacer
 - [x] Pruebas automáticas (frontend: 139 con Vitest, 31 de ellas nuevas)
-- [ ] Probarlo y hacer commit
+- [x] Probarlo y hacer commit
 
 ### 7C — Frontend: arrastrar columnas
 
-- [ ] Arrastrar las columnas de las listas (cambio optimista)
-- [ ] Pruebas automáticas
+- [x] Arrastrar las columnas desde su cabecera (cambio optimista), con ratón, dedo o teclado (asa ⠿)
+- [x] Mientras se cambia el nombre de una lista, su columna no se arrastra
+- [x] Pruebas automáticas (frontend: 144 con Vitest, 5 de ellas nuevas)
 - [ ] Probarlo, hacer commit y actualizar el VPS
 
 ## Fase 8 — Iconos, colores y panel izquierdo

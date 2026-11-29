@@ -232,7 +232,26 @@ input {
 }
 
 .columna__cabecera {
+  /* relative: el asa ⠿ de la columna se coloca respecto a la cabecera. */
+  position: relative;
   padding: 16px 16px 8px;
+}
+
+/* La columna que se arrastra, por encima de las demás y "flotando". */
+.columna--arrastrando {
+  position: relative;
+  z-index: 2;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+}
+
+/* El asa de la columna, a la izquierda del nombre, dentro del margen. */
+.columna__cabecera > .asa {
+  top: 19px;
+  left: 3px;
+}
+
+.columna__cabecera:hover > .asa {
+  opacity: 1;
 }
 
 /* Nombre de la lista y su botón ⋮, en la misma línea. */

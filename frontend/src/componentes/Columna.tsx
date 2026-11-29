@@ -8,8 +8,12 @@
 // Fase 7: el botón ⇅ elige el orden (Mi orden o Fecha), y las tareas
 // pendientes se ordenan arrastrándolas. Cada tarea solo se mueve entre sus
 // "hermanas": las tareas, entre las tareas; las subtareas, dentro de su tarea.
+// La columna entera también se arrastra, desde su cabecera (7C): la zona de
+// arrastre de las columnas está en PantallaTareas, y la de sus tareas, aquí
+// dentro (dnd-kit permite una zona dentro de otra).
 import { DndContext, type DragEndEvent, type UniqueIdentifier } from "@dnd-kit/core";
-import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import { SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 import { useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -27,6 +31,7 @@ import {
   masCercana,
   soloVertical,
   useAccesibilidadArrastre,
+  useControlesArrastre,
   useSensoresArrastre,
 } from "../utilidades/arrastre";
 import { reordenar } from "../utilidades/reordenar";
@@ -79,6 +84,16 @@ export function Columna({ lista, listas, onEliminar }: Props) {
     const ids = grupo.subtareas.map((subtarea) => subtarea.id);
     ids.forEach((id) => hermanas.set(id, ids));
   }
+
+  // La columna se arrastra entre las demás columnas (7C). Este useSortable
+  // pertenece a la zona de PantallaTareas, no a la de aquí dentro: la de aquí
+  // dentro (el <DndContext> de abajo) todavía no existe en este punto.
+  // Mientras se cambia el nombre, no se arrastra.
+  const columna = useSortable({ id: lista.id, disabled: renombrando });
+  const controlesColumna = useControlesArrastre(
+    columna,
+    t("arrastre.asaLista", { nombre: lista.nombre }),
+  );
 
   const sensores = useSensoresArrastre();
   const accesibilidad = useAccesibilidadArrastre(
@@ -164,8 +179,22 @@ export function Columna({ lista, listas, onEliminar }: Props) {
   }
 
   return (
-    <section className="columna" aria-label={lista.nombre}>
-      <header className="columna__cabecera">
+    <section
+      ref={columna.setNodeRef}
+      className={columna.isDragging ? "columna columna--arrastrando" : "columna"}
+      style={{
+        transform: CSS.Translate.toString(columna.transform),
+        transition: columna.transition,
+      }}
+      aria-label={lista.nombre}
+    >
+      {/* La cabecera es lo que se agarra (con el ratón o el dedo); el asa ⠿,
+          para el teclado. */}
+      <header
+        className="columna__cabecera"
+        {...(renombrando ? {} : controlesColumna.propsFila)}
+      >
+        {!renombrando && controlesColumna.asa}
         <div className="columna__titular">
           {renombrando ? (
             <CampoNombre nombre={lista.nombre} onTerminar={terminarRenombrar} />
