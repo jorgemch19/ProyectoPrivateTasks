@@ -2,6 +2,7 @@
 import type { Ajustes } from "../api/ajustes";
 import type { Lista, ModoOrden } from "../api/listas";
 import type { Tarea } from "../api/tareas";
+import { zonaDelNavegador } from "../utilidades/zona";
 
 /**
  * Una tarea completa con valores por defecto: pendiente, sin descripción,
@@ -57,14 +58,16 @@ export function listaDePrueba(
 /**
  * Los ajustes (fase 12), con los valores por defecto del servidor: tema
  * automático; idioma y zona ya elegidos, para que la app no intente
- * guardar los del navegador en cada prueba.
+ * guardar los del navegador en cada prueba. La zona es la de este
+ * dispositivo: así las pruebas de antes de la 12D siguen calculando "hoy"
+ * igual que entonces.
  *   ajustesDePrueba({ tema: "oscuro" })
  */
 export function ajustesDePrueba(cambios: Partial<Ajustes> = {}): Ajustes {
   return {
     tema: "automatico",
     idioma: "es",
-    zona_horaria: "Europe/Madrid",
+    zona_horaria: zonaDelNavegador(),
     actualizada_en: "2026-11-20T10:00:00Z",
     ...cambios,
   };

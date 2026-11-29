@@ -12,15 +12,12 @@ import type { Tarea } from "../api/tareas";
 import i18n from "../traducciones/i18n";
 import { conMayuscula } from "./texto";
 
-const MILISEGUNDOS_DIA = 24 * 60 * 60 * 1000;
+// La zona horaria con la que se decide qué día es hoy. Desde la fase 12D es
+// la de Ajustes, y vive en utilidades/zona.ts; aquí se sigue ofreciendo
+// para quien ya la importaba desde fechas.ts.
+export { zonaHoraria } from "./zona";
 
-/**
- * La zona horaria con la que se decide qué día es hoy.
- * PROVISIONAL: la del navegador. En la fase 12 será la de Ajustes.
- */
-export function zonaHoraria(): string {
-  return Intl.DateTimeFormat().resolvedOptions().timeZone;
-}
+const MILISEGUNDOS_DIA = 24 * 60 * 60 * 1000;
 
 /**
  * Qué día es hoy en una zona horaria, como "2026-11-22".

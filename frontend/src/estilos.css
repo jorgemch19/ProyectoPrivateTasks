@@ -2464,3 +2464,28 @@ input {
   color: var(--texto-suave);
   font-size: 0.9rem;
 }
+
+/* Zona horaria (12D): el desplegable y, a su lado, «Usar la de este
+   dispositivo». Si no caben, el botón pasa debajo. */
+.ajustes__fila {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ajustes__desplegable {
+  flex: 1 1 280px;
+  max-width: 420px;
+  height: 40px;
+  padding: 0 10px;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  background: var(--superficie);
+  color: var(--texto);
+  font: inherit;
+}
+
+.ajustes__desplegable:focus {
+  outline: 2px solid var(--verde);
+  outline-offset: -1px;
+}

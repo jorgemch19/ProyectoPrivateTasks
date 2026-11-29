@@ -4,6 +4,7 @@ import { cleanup } from "@testing-library/react";
 import { afterEach, vi } from "vitest";
 
 import i18n from "../traducciones/i18n";
+import { ponerZonaHoraria } from "../utilidades/zona";
 
 // Fase 12: el navegador de las pruebas (jsdom) dice que prefiere inglés.
 // Las pruebas están escritas en español, así que se le hace preferir el
@@ -28,4 +29,6 @@ afterEach(() => {
   // Y el idioma: si una prueba ha pasado a inglés, la siguiente empieza en español.
   void i18n.changeLanguage("es");
   document.documentElement.lang = "es";
+  // Y la zona horaria (12D): vuelve a la de este dispositivo.
+  ponerZonaHoraria(null);
 });

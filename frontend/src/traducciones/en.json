@@ -25,7 +25,12 @@
     },
     "temaPista": "Automatic uses your device’s light or dark mode and changes when it does.",
     "idioma": "Language",
-    "idiomaPista": "Dates and times also follow the language."
+    "idiomaPista": "Dates and times also follow the language.",
+    "zona": "Time zone",
+    "usarDispositivo": "Use this device’s time zone ({{zona}})",
+    "esDelDispositivo": "It is this device’s time zone.",
+    "zonaAhora": "Time there now: {{dia}}, {{hora}}.",
+    "zonaPista": "It tells the app which day is today and which tasks are overdue. The dates of your tasks do not change."
   },
   "cabecera": {
     "paraHoy_zero": "nothing for today",

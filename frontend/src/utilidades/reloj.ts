@@ -10,7 +10,8 @@
 // forma que tiene React de "suscribirse" a algo de fuera de React.
 import { useSyncExternalStore } from "react";
 
-import { horaEn, hoyEn, zonaHoraria } from "./fechas";
+import { horaEn, hoyEn } from "./fechas";
+import { alCambiarZona, zonaHoraria } from "./zona";
 
 /** Cada cuánto se mira el reloj. Menos de un minuto: el cambio se nota a tiempo. */
 const CADA = 15_000;
@@ -18,15 +19,23 @@ const CADA = 15_000;
 const oyentes = new Set<() => void>();
 let temporizador: ReturnType<typeof setInterval> | undefined;
 
-/** Un componente empieza a escuchar; con el primero, arranca el reloj. */
+/**
+ * Un componente empieza a escuchar; con el primero, arranca el reloj.
+ *
+ * Fase 12D: también escucha los cambios de zona horaria. Al cambiarla en
+ * Ajustes, el día y la hora de "ahora" cambian al momento, sin esperar a
+ * la siguiente vuelta del temporizador.
+ */
 function suscribir(avisar: () => void) {
   oyentes.add(avisar);
+  const dejarDeEscucharZona = alCambiarZona(avisar);
   if (oyentes.size === 1) {
     temporizador = setInterval(() => oyentes.forEach((oyente) => oyente()), CADA);
   }
   // Lo que React llama cuando el componente deja de escuchar.
   return () => {
     oyentes.delete(avisar);
+    dejarDeEscucharZona();
     if (oyentes.size === 0) {
       clearInterval(temporizador);
     }

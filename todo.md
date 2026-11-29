@@ -372,10 +372,12 @@ Decisiones: «cerrar todas» cierra las demás, menos este dispositivo; al empez
 
 ### 12D — Zona horaria
 
-- [ ] `zonaHoraria()` lee la de Ajustes; el reloj de la app se entera al cambiarla
-- [ ] Desplegable y «Usar la de este dispositivo»; la primera vez, la del navegador
-- [ ] Pruebas automáticas
-- [ ] Probarlo y hacer commit
+- [x] `zonaHoraria()` lee la de Ajustes; el reloj de la app se entera al cambiarla
+- [x] Desplegable (con su desfase, «GMT+01:00») y «Usar la de este dispositivo»; «Ahora allí: …»
+- [x] La primera vez, la del navegador (en un `PATCH` aparte del idioma)
+- [x] El servidor acepta todas las zonas del desplegable (comprobado: 419)
+- [x] Pruebas automáticas (frontend: 463 con Vitest, 12 de ellas nuevas)
+- [ ] Probarlo en el navegador y hacer commit
 
 ### 12E — Dispositivos conectados
 

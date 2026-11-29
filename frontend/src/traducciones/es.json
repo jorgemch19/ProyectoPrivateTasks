@@ -25,7 +25,12 @@
     },
     "temaPista": "Automático usa el modo claro u oscuro de tu dispositivo y cambia cuando él cambia.",
     "idioma": "Idioma",
-    "idiomaPista": "Las fechas y las horas también siguen el idioma."
+    "idiomaPista": "Las fechas y las horas también siguen el idioma.",
+    "zona": "Zona horaria",
+    "usarDispositivo": "Usar la de este dispositivo ({{zona}})",
+    "esDelDispositivo": "Es la de este dispositivo.",
+    "zonaAhora": "Ahora allí: {{dia}}, {{hora}}.",
+    "zonaPista": "Con ella se sabe qué día es hoy y qué tareas están vencidas. Las fechas de tus tareas no cambian."
   },
   "cabecera": {
     "paraHoy_zero": "nada para hoy",

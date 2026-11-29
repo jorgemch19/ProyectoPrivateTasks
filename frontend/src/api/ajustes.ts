@@ -9,6 +9,7 @@ import { useEffect, useRef } from "react";
 
 import { useAvisos } from "../componentes/Aviso";
 import { idiomaRecordado, type Idioma } from "../utilidades/idioma";
+import { zonaDelNavegador } from "../utilidades/zona";
 import { claveAjustes } from "./claves";
 import { peticion } from "./cliente";
 
@@ -69,32 +70,38 @@ export function useCambiarAjustes() {
 }
 
 /**
- * Lo que falta por elegir, con lo de este navegador (decisión 33): si el
- * idioma está sin elegir, el que se está usando. Vacío si no falta nada.
+ * Lo que falta por elegir, con lo de este navegador (decisión 33): el
+ * idioma que se está usando y la zona de este dispositivo. Cada uno es un
+ * cambio aparte: si el servidor rechazara uno (por ejemplo, una zona que su
+ * catálogo no conoce), el otro se guarda igual. Vacío si no falta nada.
  */
-export function ajustesQueFaltan(ajustes: Ajustes): CambiosAjustes {
-  const cambios: CambiosAjustes = {};
+export function ajustesQueFaltan(ajustes: Ajustes): CambiosAjustes[] {
+  const cambios: CambiosAjustes[] = [];
   if (ajustes.idioma === null) {
-    cambios.idioma = idiomaRecordado();
+    cambios.push({ idioma: idiomaRecordado() });
+  }
+  if (ajustes.zona_horaria === null) {
+    cambios.push({ zona_horaria: zonaDelNavegador() });
   }
   return cambios;
 }
 
 /**
- * La primera vez (idioma sin elegir), guarda en Ajustes el de este
- * navegador. Así, desde ese momento, todos los dispositivos usan el mismo.
+ * La primera vez (idioma o zona sin elegir), guarda en Ajustes los de este
+ * navegador. Así, desde ese momento, todos los dispositivos usan los mismos.
  *
  * Una sola vez por cada vez que se abre la app (useRef recuerda que ya se
  * ha enviado, también con el doble efecto de StrictMode). Si falla, no
- * molesta con un aviso: la app sigue con el del navegador, y lo volverá a
- * intentar la próxima vez que se abra.
+ * molesta con un aviso: la app sigue con los del navegador, y lo volverá a
+ * intentar la próxima vez que se abra. Al terminar, vuelve a pedir los
+ * ajustes, para tener los que de verdad ha guardado el servidor.
  */
 export function useCompletarAjustes(ajustes: Ajustes | undefined) {
   const clienteQuery = useQueryClient();
   const enviado = useRef(false);
   const { mutate } = useMutation({
     mutationFn: (cambios: CambiosAjustes) => peticion<Ajustes>("PATCH", "/settings", cambios),
-    onSuccess: (nuevos) => clienteQuery.setQueryData(claveAjustes, nuevos),
+    onSettled: () => clienteQuery.invalidateQueries({ queryKey: claveAjustes }),
   });
 
   useEffect(() => {
@@ -102,9 +109,9 @@ export function useCompletarAjustes(ajustes: Ajustes | undefined) {
       return;
     }
     const cambios = ajustesQueFaltan(ajustes);
-    if (Object.keys(cambios).length > 0) {
+    if (cambios.length > 0) {
       enviado.current = true;
-      mutate(cambios);
+      cambios.forEach((cambio) => mutate(cambio));
     }
   }, [ajustes, mutate]);
 }

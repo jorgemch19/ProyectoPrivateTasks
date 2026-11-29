@@ -2,7 +2,7 @@
 // Se pinta la app completa (App), porque es App quien aplica el tema.
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import type { Ajustes } from "../api/ajustes";
 import { App } from "../App";
@@ -10,6 +10,7 @@ import { backendFalso, llamadas, respuestaJson } from "../pruebas/backendFalso";
 import { ajustesDePrueba, listaDePrueba } from "../pruebas/datos";
 import { pintarConProveedores } from "../pruebas/pintar";
 import { CLAVE_TEMA } from "../utilidades/tema";
+import { zonaDelNavegador } from "../utilidades/zona";
 
 /**
  * Un backend falso con sesión, una lista y unos ajustes que se pueden
@@ -203,5 +204,73 @@ describe("idioma", () => {
     pintarConProveedores(<App />);
 
     expect(await screen.findByRole("button", { name: "Sign in" })).toBeInTheDocument();
+  });
+});
+
+describe("zona horaria", () => {
+  /** El desplegable de la zona (su etiqueta solo la oye el lector de pantalla). */
+  const desplegable = () => screen.findByRole("combobox", { name: "Zona horaria" });
+
+  it("se ve elegida la del servidor, con su desfase", async () => {
+    backendConAjustes({ zona_horaria: "Europe/Madrid" });
+    irAAjustes();
+    pintarConProveedores(<App />);
+
+    const zona = await desplegable();
+    expect(zona).toHaveValue("Europe/Madrid");
+    expect(within(zona).getByRole("option", { selected: true })).toHaveTextContent(
+      /^Europe\/Madrid \(GMT\+0[12]:00\)$/,
+    );
+  });
+
+  it("al elegir otra, «hoy» cambia al momento y se guarda en el servidor", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-22T23:30:00Z"));
+    const fetchFalso = backendConAjustes({ zona_horaria: "UTC" });
+    irAAjustes();
+    const usuario = userEvent.setup();
+    pintarConProveedores(<App />);
+    expect(await screen.findByText(/Ahora allí: Domingo, 22 de noviembre, 23:30/)).toBeInTheDocument();
+
+    await usuario.selectOptions(await desplegable(), "Pacific/Auckland");
+
+    // En Auckland ya es el lunes 23 a las 12:30.
+    expect(await screen.findByText(/Ahora allí: Lunes, 23 de noviembre, 12:30/)).toBeInTheDocument();
+    await waitFor(() => expect(llamadas(fetchFalso, "PATCH")).toHaveLength(1));
+    expect(JSON.parse(llamadas(fetchFalso, "PATCH")[0][1]?.body as string)).toEqual({
+      zona_horaria: "Pacific/Auckland",
+    });
+  });
+
+  it("«Usar la de este dispositivo» pone la del dispositivo, y entonces desaparece", async () => {
+    const dispositivo = zonaDelNavegador();
+    const otra = dispositivo === "Pacific/Auckland" ? "Europe/Madrid" : "Pacific/Auckland";
+    const fetchFalso = backendConAjustes({ zona_horaria: otra });
+    irAAjustes();
+    const usuario = userEvent.setup();
+    pintarConProveedores(<App />);
+
+    await usuario.click(
+      await screen.findByRole("button", { name: `Usar la de este dispositivo (${dispositivo})` }),
+    );
+
+    expect(await desplegable()).toHaveValue(dispositivo);
+    expect(screen.getByText(/Es la de este dispositivo/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Usar la de este dispositivo/ })).not.toBeInTheDocument();
+    await waitFor(() => expect(llamadas(fetchFalso, "PATCH")).toHaveLength(1));
+    expect(JSON.parse(llamadas(fetchFalso, "PATCH")[0][1]?.body as string)).toEqual({
+      zona_horaria: dispositivo,
+    });
+  });
+
+  it("la primera vez (sin elegir), guarda la de este dispositivo, aparte del idioma", async () => {
+    const fetchFalso = backendConAjustes({ idioma: null, zona_horaria: null });
+    pintarConProveedores(<App />);
+
+    await waitFor(() => expect(llamadas(fetchFalso, "PATCH")).toHaveLength(2));
+    const enviados = llamadas(fetchFalso, "PATCH").map(([, opciones]) =>
+      JSON.parse(opciones?.body as string),
+    );
+    expect(enviados).toEqual([{ idioma: "es" }, { zona_horaria: zonaDelNavegador() }]);
   });
 });

@@ -355,6 +355,14 @@ Los 5 segundos del aviso son cosa de la pantalla. El backend no pone límite de 
 - **En las pruebas**, el navegador de mentira prefiere inglés; `pruebas/preparar.ts` le hace preferir español (como están escritas las pruebas) y vuelve a español después de cada prueba.
 - **Lo que sigue en español:** las palabras con las que se buscan los iconos (`utilidades/iconos.ts`). En inglés se encuentran por su nombre de Lucide, que ya es inglés.
 
+**La zona horaria (12D)** (`utilidades/zona.ts`):
+
+- **Para qué sirve:** solo para saber qué día y qué hora es *ahora* (y con eso, «Hoy», «Mañana» y qué está vencido). Las fechas de las tareas son «de reloj» y no cambian al cambiar la zona. En la fase 13 servirá también para pasar a esta zona las horas en UTC de Google.
+- **Dónde vive:** fuera de React, en `zona.ts`, porque la lee el reloj de la app (`utilidades/reloj.ts`), que también está fuera. `zonaHoraria()` da la de Ajustes o, si no hay (sin sesión, mientras llegan, sin elegir), la de este dispositivo. `useZonaHoraria` (en `App.tsx`) la pone con `ponerZonaHoraria`, que avisa a quien escucha (`alCambiarZona`). El reloj escucha, y así **«hoy», las vencidas, la cabecera y el calendario cambian al momento**, sin esperar a la siguiente vuelta del temporizador. `fechas.ts` sigue ofreciendo `zonaHoraria` para quien ya la importaba de ahí.
+- **La primera vez** (zona vacía en el servidor), `useCompletarAjustes` guarda la de este dispositivo, en un `PATCH` aparte del idioma: si el servidor rechazara la zona, el idioma se guarda igual.
+- **El desplegable** (`SelectorZona`, en `VistaAjustes.tsx`) tiene todas las zonas de `Intl.supportedValuesOf("timeZone")`, más «UTC», que Intl no trae, y la elegida y la del dispositivo si faltaran (`listaDeZonas`). Cada una se lee como «America/New York (GMT-05:00)» (`nombreDeZona`); el desfase de ahora, que cambia con el horario de verano, sale de `Intl` con `timeZoneName: "longOffset"`. Al lado, «Usar la de este dispositivo (…)», solo si no es ya esa (decisión 34). Debajo, «Ahora allí: …», del reloj de la app, para comprobar que la zona es la buena.
+- **El servidor conoce todas las del navegador:** las 419 de `Intl` (con «UTC») están en el catálogo de `zoneinfo` del backend, comprobado al construir la 12D.
+
 ### Sin conexión (fase 14)
 
 - El **service worker** guarda en el móvil los archivos de la app, para que abra aunque no haya red.
@@ -391,7 +399,7 @@ Los 5 segundos del aviso son cosa de la pantalla. El backend no pone límite de 
 - **`tarea_padre_id`:** una subtarea apunta a otra fila de la misma tabla `tareas`. Vacío = tarea principal. Solo hay un nivel, y una tarea completada siempre tiene todas sus subtareas completadas. La `posicion` de una subtarea solo se compara con la de sus hermanas. Borrar una tarea borra también sus subtareas.
 - **`borrada_en`:** borrar no elimina la fila, solo la marca. Esto permite **Deshacer** y la futura sincronización con Android.
 - **Fecha y hora "de reloj":** se guardan tal cual las escribes (`2026-11-27` y `18:00`), sin convertir a UTC, para que una tarea del viernes nunca aparezca el jueves. La zona horaria de Ajustes se usa para saber qué día es "hoy" (y con eso, qué está vencido y qué es "Mañana") y para convertir las fechas al importar desde Google.
-- **Dónde se calcula "hoy":** las fechas relativas y el color de vencida se calculan en el frontend (`frontend/src/utilidades/fechas.ts`), porque son cosas de *cómo se ve*. Hasta la fase 12, la zona horaria es la del navegador: sale de una sola función, `zonaHoraria()`, que en la fase 12 leerá la de Ajustes.
+- **Dónde se calcula "hoy":** las fechas relativas y el color de vencida se calculan en el frontend (`frontend/src/utilidades/fechas.ts`), porque son cosas de *cómo se ve*. La zona horaria sale de una sola función, `zonaHoraria()` (`utilidades/zona.ts`): desde la fase 12D, la de Ajustes (hasta entonces, la del navegador).
 - **El reloj de la app** (`utilidades/reloj.ts`, fase 8D): `useAhora()` da el día y la hora de ahora ("2026-11-22", "09:05") y redibuja a quien lo usa cuando cambian. Un único temporizador para toda la app mira la hora cada 15 segundos (con `useSyncExternalStore`). Así, una tarea de hoy se pone en rojo en cuanto pasa su hora, y a medianoche "Mañana" pasa a ser "Hoy", sin recargar.
 - **Vencida** (`estaVencida`): pendiente y con fecha anterior a hoy, o de hoy con una hora que ya ha pasado.
 - **Solo hay hora si hay fecha:** el backend rechaza una hora sin fecha (422) y, al quitar la fecha, quita también la hora.

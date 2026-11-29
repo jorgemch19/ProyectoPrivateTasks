@@ -15,6 +15,7 @@ import { PantallaInicioSesion } from "./pantallas/PantallaInicioSesion";
 import { PantallaTareas } from "./pantallas/PantallaTareas";
 import { idiomaRecordado, useIdioma } from "./utilidades/idioma";
 import { temaRecordado, useTema } from "./utilidades/tema";
+import { useZonaHoraria } from "./utilidades/zona";
 
 export function App() {
   const { t } = useTranslation();
@@ -22,12 +23,13 @@ export function App() {
   const sesion = useSesion();
   const [caducada, setCaducada] = useState(false);
 
-  // Fase 12: el tema y el idioma de Ajustes. Los ajustes necesitan sesión:
-  // antes de entrar (o mientras llegan, o si aún no hay idioma elegido), los
-  // que recuerda este navegador. La primera vez, se guardan en Ajustes.
+  // Fase 12: el tema, el idioma y la zona horaria de Ajustes. Los ajustes
+  // necesitan sesión: antes de entrar (o mientras llegan, o si aún no se han
+  // elegido), los de este navegador. La primera vez, se guardan en Ajustes.
   const ajustes = useAjustes(Boolean(sesion.data));
   useTema(ajustes.data?.tema ?? temaRecordado());
   useIdioma(ajustes.data?.idioma ?? idiomaRecordado());
+  useZonaHoraria(ajustes.data?.zona_horaria ?? null);
   useCompletarAjustes(ajustes.data);
 
   // Si cualquier petición recibe un 401, la sesión ha caducado:
