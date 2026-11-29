@@ -11,9 +11,16 @@ import { useTranslation } from "react-i18next";
 
 import { useAvisos } from "../componentes/Aviso";
 import { ordenarTareas } from "../utilidades/ordenarTareas";
-import { claveListas, claveTareas } from "./claves";
+import { claveListas, claveTareas, claveVistas } from "./claves";
 import { ErrorApi, peticion } from "./cliente";
 import type { Lista } from "./listas";
+import {
+  cambiarEnVistas,
+  esFavoritas,
+  restaurarVistas,
+  type CambioVistas,
+  type VistasAntes,
+} from "./vistas";
 
 export { claveTareas };
 
@@ -49,8 +56,12 @@ export type CambiosTarea = Partial<
  * Cómo queda una tarea tras aplicarle unos cambios. Repite en pequeño las
  * reglas del backend, para pintar el resultado sin esperar al servidor
  * (después, la respuesta del servidor manda).
+ *
+ * `<T extends Tarea>`: vale para una Tarea y para cualquier cosa que sea una
+ * Tarea con algo más (como las de Favoritas, con `padre_titulo`), y devuelve
+ * lo mismo que recibe.
  */
-export function aplicarCambios(tarea: Tarea, cambios: CambiosTarea): Tarea {
+export function aplicarCambios<T extends Tarea>(tarea: T, cambios: CambiosTarea): T {
   const ahora = new Date().toISOString();
   const nueva = { ...tarea, ...cambios };
   if (cambios.completada !== undefined && cambios.completada !== tarea.completada) {
@@ -79,6 +90,18 @@ export function cambiarEnLista(
   id: string,
   cambios: CambiosTarea,
 ): Tarea[] {
+  return ordenarTareas(aplicarReglas(tareas, id, cambios));
+}
+
+/**
+ * Las reglas de cambiarEnLista, sin ordenar. Las vistas (fase 9) las usan
+ * tal cual: allí el orden no es el de una lista, sino el de cada vista.
+ */
+export function aplicarReglas<T extends Tarea>(
+  tareas: readonly T[],
+  id: string,
+  cambios: CambiosTarea,
+): T[] {
   const tarea = tareas.find((otra) => otra.id === id);
   if (!tarea) {
     return [...tareas];
@@ -105,12 +128,40 @@ export function cambiarEnLista(
       );
     }
   }
-  return ordenarTareas(resultado);
+  return resultado;
 }
 
 /** La lista sin la tarea `id` ni sus subtareas (al eliminarla o moverla). */
-export function quitarConSubtareas(tareas: readonly Tarea[], id: string): Tarea[] {
+export function quitarConSubtareas<T extends Tarea>(tareas: readonly T[], id: string): T[] {
   return tareas.filter((tarea) => tarea.id !== id && tarea.tarea_padre_id !== id);
+}
+
+/**
+ * Cómo cambian las vistas (Favoritas, búsquedas) al cambiar una tarea.
+ * Como en una columna, con las reglas de subtareas. Además, en Favoritas,
+ * una tarea a la que le quitas la estrella desaparece al instante.
+ * (Una tarea a la que le PONES la estrella no aparece hasta que responde el
+ * servidor: no sabemos en qué sitio de Favoritas va hasta tenerla entera.)
+ */
+export function cambiarEnVista(id: string, cambios: CambiosTarea): CambioVistas {
+  return (tareas, clave) =>
+    esFavoritas(clave) && cambios.favorita === false
+      ? tareas.filter((tarea) => tarea.id !== id)
+      : aplicarReglas(tareas, id, cambios);
+}
+
+/**
+ * Cómo cambian las vistas al mover una tarea a otra lista. Sigue en ellas,
+ * pero con otra lista; una subtarea movida pasa a ser una tarea normal.
+ */
+function moverEnVista(id: string, destino: string): CambioVistas {
+  return (tareas) =>
+    tareas.map((tarea) => {
+      if (tarea.id === id) {
+        return { ...tarea, lista_id: destino, tarea_padre_id: null, padre_titulo: null };
+      }
+      return tarea.tarea_padre_id === id ? { ...tarea, lista_id: destino } : tarea;
+    });
 }
 
 /**
@@ -154,31 +205,63 @@ export function useCrearTarea(listaId: string) {
         ...(tareaPadreId ? { tarea_padre_id: tareaPadreId } : {}),
       }),
     onError: (_error, nueva) => avisarError(() => mutacion.mutate(nueva)),
-    onSettled: () =>
-      clienteQuery.invalidateQueries({ queryKey: claveTareas(listaId) }),
+    // También las vistas: una tarea nueva puede salir en una búsqueda (9C).
+    onSettled: () => recargar(clienteQuery, [listaId]),
   });
   return mutacion;
 }
+
+type ClienteQuery = ReturnType<typeof useQueryClient>;
+
+/** Cómo estaban las tareas de la lista y las vistas antes de un cambio. */
+type Antes = { antes: Tarea[] | undefined; antesVistas: VistasAntes };
 
 /**
  * Prepara un cambio optimista sobre las tareas de una lista:
  * 1. Para cualquier recarga en curso (para que no pise el cambio).
  * 2. Guarda cómo estaban las tareas ("antes").
  * 3. Pinta ya el cambio en pantalla.
+ * Y lo mismo en las vistas (Favoritas, búsquedas; fase 9), con `cambioVistas`:
+ * la tarea puede estar a la vez en su columna y en una vista.
  * Devuelve "antes" para poder volver atrás si el servidor falla.
  */
 async function cambiarEnPantalla(
-  clienteQuery: ReturnType<typeof useQueryClient>,
+  clienteQuery: ClienteQuery,
   listaId: string,
   cambio: (tareas: Tarea[]) => Tarea[],
-) {
+  cambioVistas: CambioVistas,
+): Promise<Antes> {
   const clave = claveTareas(listaId);
   await clienteQuery.cancelQueries({ queryKey: clave });
   const antes = clienteQuery.getQueryData<Tarea[]>(clave);
   if (antes) {
     clienteQuery.setQueryData<Tarea[]>(clave, cambio(antes));
   }
-  return { antes };
+  const antesVistas = await cambiarEnVistas(clienteQuery, cambioVistas);
+  return { antes, antesVistas };
+}
+
+/** Si el servidor falla: la lista y las vistas, como estaban. */
+function volverAtras(clienteQuery: ClienteQuery, listaId: string, contexto?: Antes) {
+  if (contexto?.antes) {
+    clienteQuery.setQueryData(claveTareas(listaId), contexto.antes);
+  }
+  if (contexto) {
+    restaurarVistas(clienteQuery, contexto.antesVistas);
+  }
+}
+
+/**
+ * Al terminar (bien o mal): vuelve a pedir las tareas de esas listas y las
+ * vistas, y manda lo que diga el servidor. Solo se piden de verdad las que
+ * se están viendo; las demás se marcan como viejas y se piden al volver a
+ * ellas.
+ */
+function recargar(clienteQuery: ClienteQuery, listas: string[]) {
+  return Promise.all([
+    ...listas.map((id) => clienteQuery.invalidateQueries({ queryKey: claveTareas(id) })),
+    clienteQuery.invalidateQueries({ queryKey: claveVistas }),
+  ]);
 }
 
 /**
@@ -198,14 +281,15 @@ export function useCambiarTarea(listaId: string) {
     onMutate: ({ id, cambios }: Variables) =>
       // Con las reglas de subtareas: completar la tarea padre marca también
       // sus subtareas al instante, igual que hará el servidor.
-      cambiarEnPantalla(clienteQuery, listaId, (tareas) =>
-        cambiarEnLista(tareas, id, cambios),
+      cambiarEnPantalla(
+        clienteQuery,
+        listaId,
+        (tareas) => cambiarEnLista(tareas, id, cambios),
+        cambiarEnVista(id, cambios),
       ),
     onError: (_error, variables, contexto) => {
       // Vuelve atrás: la tarea aparece como estaba.
-      if (contexto?.antes) {
-        clienteQuery.setQueryData(claveTareas(listaId), contexto.antes);
-      }
+      volverAtras(clienteQuery, listaId, contexto);
       avisarError(() => mutacion.mutate(variables));
     },
     onSuccess: (tarea, { cambios }) => {
@@ -221,8 +305,9 @@ export function useCambiarTarea(listaId: string) {
         );
       }
     },
-    onSettled: () =>
-      clienteQuery.invalidateQueries({ queryKey: claveTareas(listaId) }),
+    // También las vistas: si le has puesto la estrella, ahora sale en
+    // Favoritas (y sube el contador del panel).
+    onSettled: () => recargar(clienteQuery, [listaId]),
   });
   return mutacion;
 }
@@ -238,11 +323,14 @@ export function useEliminarTarea(listaId: string) {
     mutationFn: (id: string) => peticion<Tarea>("DELETE", `/tasks/${id}`),
     onMutate: (id: string) =>
       // Spec: borrar una tarea con subtareas borra también sus subtareas.
-      cambiarEnPantalla(clienteQuery, listaId, (tareas) => quitarConSubtareas(tareas, id)),
+      cambiarEnPantalla(
+        clienteQuery,
+        listaId,
+        (tareas) => quitarConSubtareas(tareas, id),
+        (tareas) => quitarConSubtareas(tareas, id),
+      ),
     onError: (_error, id, contexto) => {
-      if (contexto?.antes) {
-        clienteQuery.setQueryData(claveTareas(listaId), contexto.antes);
-      }
+      volverAtras(clienteQuery, listaId, contexto);
       avisarError(() => mutacion.mutate(id));
     },
     onSuccess: (borrada) =>
@@ -253,8 +341,7 @@ export function useEliminarTarea(listaId: string) {
           listas: [listaId],
         }),
       ),
-    onSettled: () =>
-      clienteQuery.invalidateQueries({ queryKey: claveTareas(listaId) }),
+    onSettled: () => recargar(clienteQuery, [listaId]),
   });
   return mutacion;
 }
@@ -276,16 +363,18 @@ export function useMoverTarea(listaId: string) {
   const mutacion = useMutation({
     mutationFn: ({ tarea, destino }: Variables) =>
       peticion<Tarea>("POST", `/tasks/${tarea.id}/move`, { lista_id: destino.id }),
-    onMutate: ({ tarea }: Variables) =>
+    onMutate: ({ tarea, destino }: Variables) =>
       // Desaparece al instante de esta columna. En la de destino aparece
-      // cuando esa columna vuelve a pedir sus tareas (onSettled).
-      cambiarEnPantalla(clienteQuery, listaId, (tareas) =>
-        quitarConSubtareas(tareas, tarea.id),
+      // cuando esa columna vuelve a pedir sus tareas (onSettled). En las
+      // vistas se queda, ya con su lista nueva.
+      cambiarEnPantalla(
+        clienteQuery,
+        listaId,
+        (tareas) => quitarConSubtareas(tareas, tarea.id),
+        moverEnVista(tarea.id, destino.id),
       ),
     onError: (_error, variables, contexto) => {
-      if (contexto?.antes) {
-        clienteQuery.setQueryData(claveTareas(listaId), contexto.antes);
-      }
+      volverAtras(clienteQuery, listaId, contexto);
       avisarError(() => mutacion.mutate(variables));
     },
     onSuccess: (movida, { tarea, destino }) =>
@@ -307,8 +396,7 @@ export function useMoverTarea(listaId: string) {
     // panel viene del servidor (ver ContadorLista en PanelIzquierdo.tsx).
     onSettled: (_respuesta, _error, { destino }) =>
       Promise.all([
-        clienteQuery.invalidateQueries({ queryKey: claveTareas(listaId) }),
-        clienteQuery.invalidateQueries({ queryKey: claveTareas(destino.id) }),
+        recargar(clienteQuery, [listaId, destino.id]),
         clienteQuery.invalidateQueries({ queryKey: claveListas }),
       ]),
   });
@@ -353,7 +441,7 @@ export function useDeshacerTarea() {
     // puede estar oculta (como en useMoverTarea).
     onSettled: (_respuesta, _error, { listas }) =>
       Promise.all([
-        ...listas.map((id) => clienteQuery.invalidateQueries({ queryKey: claveTareas(id) })),
+        recargar(clienteQuery, listas),
         clienteQuery.invalidateQueries({ queryKey: claveListas }),
       ]),
   });

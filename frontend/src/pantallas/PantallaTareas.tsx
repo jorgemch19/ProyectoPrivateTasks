@@ -4,6 +4,9 @@
 // Arriba, como en el boceto: "Tareas" y "Viernes, 30 de octubre · 2 tareas
 // para hoy". Sin ninguna lista, el mensaje de primera vez (PrimeraVez).
 // Las columnas se reordenan arrastrándolas a izquierda y derecha (fase 7C).
+//
+// Fase 9: según la dirección (utilidades/navegacion.ts), en lugar de las
+// columnas se ve la vista Favoritas. El panel izquierdo sigue igual.
 import { DndContext, type DragEndEvent } from "@dnd-kit/core";
 import { horizontalListSortingStrategy, SortableContext } from "@dnd-kit/sortable";
 import { useQueries } from "@tanstack/react-query";
@@ -15,6 +18,7 @@ import { consultaTareas } from "../api/tareas";
 import { Columna } from "../componentes/Columna";
 import { PanelIzquierdo } from "../componentes/PanelIzquierdo";
 import { PrimeraVez } from "../componentes/PrimeraVez";
+import { VistaFavoritas } from "../componentes/VistaFavoritas";
 import {
   masCercana,
   soloHorizontal,
@@ -22,6 +26,7 @@ import {
   useSensoresArrastre,
 } from "../utilidades/arrastre";
 import { contarParaHoy, textoHoy } from "../utilidades/fechas";
+import { useVista } from "../utilidades/navegacion";
 import { colocarDespues, reordenar } from "../utilidades/reordenar";
 import { useAhora } from "../utilidades/reloj";
 
@@ -32,6 +37,7 @@ export function PantallaTareas() {
   // y lo que hace falta para deshacerlo tiene que seguir en pantalla.
   const borrar = useBorrarLista();
   const reordenarLista = useReordenarLista();
+  const vista = useVista();
 
   const todas = listas.data ?? [];
   const visibles = todas.filter((lista) => lista.visible);
@@ -60,58 +66,87 @@ export function PantallaTareas() {
     }
   }
 
+  // Mientras llegan las listas, o si no se han podido cargar. Lo comparten
+  // las dos pantallas: Favoritas también necesita las listas (para la
+  // etiqueta de cada tarea).
+  const estadoListas = (
+    <>
+      {listas.isPending && <p className="mensaje">{t("app.cargando")}</p>}
+
+      {listas.isError && (
+        <p className="mensaje">
+          {t("errores.cargar")}{" "}
+          <button type="button" onClick={() => listas.refetch()}>
+            {t("errores.reintentar")}
+          </button>
+        </p>
+      )}
+    </>
+  );
+
+  const favoritas = (
+    <>
+      <header className="cabecera">
+        <div>
+          <h1 className="cabecera__titulo">{t("panel.favoritas")}</h1>
+          <p className="cabecera__subtitulo">{t("favoritas.subtitulo")}</p>
+        </div>
+      </header>
+
+      <main className="vistas">
+        {estadoListas}
+        {listas.data && <VistaFavoritas listas={todas} />}
+      </main>
+    </>
+  );
+
+  const columnas = (
+    <>
+      <header className="cabecera">
+        <div>
+          <h1 className="cabecera__titulo">{t("panel.tareas")}</h1>
+          <Subtitulo visibles={visibles} />
+        </div>
+      </header>
+
+      <main className="columnas">
+        {estadoListas}
+
+        {listas.data?.length === 0 && <PrimeraVez />}
+
+        {todas.length > 0 && visibles.length === 0 && (
+          <p className="mensaje">{t("listas.todasOcultas")}</p>
+        )}
+
+        {/* La zona de arrastre de las columnas, solo en horizontal. Si
+            llevas una al borde, la fila de columnas se desplaza sola. */}
+        <DndContext
+          sensors={sensores}
+          collisionDetection={masCercana}
+          modifiers={[soloHorizontal]}
+          onDragEnd={alSoltar}
+          accessibility={accesibilidad}
+        >
+          <SortableContext items={ids} strategy={horizontalListSortingStrategy}>
+            {visibles.map((lista) => (
+              <Columna
+                key={lista.id}
+                lista={lista}
+                listas={todas}
+                onEliminar={() => borrar.mutate(lista)}
+              />
+            ))}
+          </SortableContext>
+        </DndContext>
+      </main>
+    </>
+  );
+
   return (
     <div className="app">
       <PanelIzquierdo listas={todas} />
 
-      <div className="pantalla">
-        <header className="cabecera">
-          <div>
-            <h1 className="cabecera__titulo">{t("panel.tareas")}</h1>
-            <Subtitulo visibles={visibles} />
-          </div>
-        </header>
-
-        <main className="columnas">
-          {listas.isPending && <p className="mensaje">{t("app.cargando")}</p>}
-
-          {listas.isError && (
-            <p className="mensaje">
-              {t("errores.cargar")}{" "}
-              <button type="button" onClick={() => listas.refetch()}>
-                {t("errores.reintentar")}
-              </button>
-            </p>
-          )}
-
-          {listas.data?.length === 0 && <PrimeraVez />}
-
-          {todas.length > 0 && visibles.length === 0 && (
-            <p className="mensaje">{t("listas.todasOcultas")}</p>
-          )}
-
-          {/* La zona de arrastre de las columnas, solo en horizontal. Si
-              llevas una al borde, la fila de columnas se desplaza sola. */}
-          <DndContext
-            sensors={sensores}
-            collisionDetection={masCercana}
-            modifiers={[soloHorizontal]}
-            onDragEnd={alSoltar}
-            accessibility={accesibilidad}
-          >
-            <SortableContext items={ids} strategy={horizontalListSortingStrategy}>
-              {visibles.map((lista) => (
-                <Columna
-                  key={lista.id}
-                  lista={lista}
-                  listas={todas}
-                  onEliminar={() => borrar.mutate(lista)}
-                />
-              ))}
-            </SortableContext>
-          </DndContext>
-        </main>
-      </div>
+      <div className="pantalla">{vista === "favoritas" ? favoritas : columnas}</div>
     </div>
   );
 }

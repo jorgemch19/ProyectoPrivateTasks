@@ -10,7 +10,7 @@ import { useTranslation } from "react-i18next";
 
 import { useAvisos } from "../componentes/Aviso";
 import { contarPendientes } from "../utilidades/subtareas";
-import { claveListas, claveTareas } from "./claves";
+import { claveListas, claveTareas, claveVistas } from "./claves";
 import { ErrorApi, peticion } from "./cliente";
 import type { Tarea } from "./tareas";
 
@@ -172,7 +172,14 @@ export function useBorrarLista() {
           cuerpo: { accion: "eliminar", version: borrada.actualizada_en },
         }),
       ),
-    onSettled: () => clienteQuery.invalidateQueries({ queryKey: claveListas }),
+    // También las vistas: las favoritas de una lista borrada ya no salen.
+    // (Mientras tanto, VistaTareas no pinta las tareas de una lista que no
+    // está en la caché de las listas, así que desaparecen al instante.)
+    onSettled: () =>
+      Promise.all([
+        clienteQuery.invalidateQueries({ queryKey: claveListas }),
+        clienteQuery.invalidateQueries({ queryKey: claveVistas }),
+      ]),
   });
   return mutacion;
 }
@@ -216,6 +223,7 @@ export function useDeshacerLista() {
       Promise.all([
         clienteQuery.invalidateQueries({ queryKey: claveListas }),
         clienteQuery.invalidateQueries({ queryKey: claveTareas(id) }),
+        clienteQuery.invalidateQueries({ queryKey: claveVistas }),
       ]),
   });
   return mutacion;

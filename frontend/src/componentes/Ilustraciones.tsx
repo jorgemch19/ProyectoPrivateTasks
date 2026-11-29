@@ -96,3 +96,23 @@ export function IlustracionTodoHecho() {
     </Dibujo>
   );
 }
+
+/**
+ * Sin favoritas (fase 9): una estrella grande, sin rellenar, que espera a
+ * que marques alguna; y unos destellos.
+ */
+export function IlustracionSinFavoritas() {
+  return (
+    <Dibujo ancho={140} alto={100}>
+      <circle className="ilustracion__fondo" cx="70" cy="52" r="42" />
+      {/* Estrella de cinco puntas centrada en (70, 54). */}
+      <path
+        className="ilustracion__estrella"
+        d="M70 26 L78.2 42.7 L96.6 45.4 L83.3 58.3 L86.4 76.6 L70 68 L53.6 76.6 L56.7 58.3 L43.4 45.4 L61.8 42.7 Z"
+      />
+      <Destello x={32} y={28} tamano={6} />
+      <Destello x={110} y={30} tamano={7} />
+      <Destello x={106} y={80} tamano={5} />
+    </Dibujo>
+  );
+}

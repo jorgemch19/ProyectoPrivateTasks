@@ -1,0 +1,48 @@
+// La vista Favoritas (fase 9; spec: "una vista que se abre desde el panel
+// izquierdo y reúne las tareas con estrella de todas las listas").
+//
+// - También las de las listas ocultas (spec, apartado 2).
+// - La marcada más recientemente, primero; las completadas, en
+//   "Completadas (n)" (decisión 15).
+// - Desde aquí no se crean tareas (spec): no hay "Añadir tarea".
+import { useTranslation } from "react-i18next";
+
+import type { Lista } from "../api/listas";
+import { useFavoritas } from "../api/vistas";
+import { IlustracionSinFavoritas } from "./Ilustraciones";
+import { VistaTareas } from "./VistaTareas";
+
+export function VistaFavoritas({ listas }: { listas: Lista[] }) {
+  const { t } = useTranslation();
+  const favoritas = useFavoritas();
+
+  if (favoritas.isPending) {
+    return <p className="mensaje">{t("app.cargando")}</p>;
+  }
+
+  if (favoritas.isError) {
+    return (
+      <p className="mensaje">
+        {t("errores.cargar")}{" "}
+        <button type="button" onClick={() => favoritas.refetch()}>
+          {t("errores.reintentar")}
+        </button>
+      </p>
+    );
+  }
+
+  return (
+    <VistaTareas
+      nombre={t("panel.favoritas")}
+      tareas={favoritas.data}
+      listas={listas}
+      vacio={
+        <div className="vacio">
+          <IlustracionSinFavoritas />
+          <p className="vacio__texto">{t("favoritas.ninguna")}</p>
+          <p className="vacio__pista">{t("favoritas.ningunaPista")}</p>
+        </div>
+      }
+    />
+  );
+}

@@ -240,15 +240,15 @@ Decisiones: la pantalla en la que estás se guarda en la dirección (`#favoritas
 - [x] Búsqueda por título (`GET /api/tasks/search?q=`): sin mayúsculas ni tildes, % y _ como letras normales; listas ocultas y completadas; como mucho 100
 - [x] Cada tarea con `padre_titulo` (para el «de: …» de las subtareas)
 - [x] Pruebas automáticas (backend: 250 con pytest, 36 de ellas nuevas)
-- [ ] Probarlo con peticiones HTTP reales y hacer commit
+- [x] Probarlo con peticiones HTTP reales y hacer commit
 
 ### 9B — Frontend: navegación y vista Favoritas
 
-- [ ] Pantalla en la dirección (`#favoritas`) con `useVista()`: recargar y Atrás funcionan
-- [ ] Panel: Tareas y Favoritas (con contador de pendientes)
-- [ ] Vista Favoritas: cada tarea con su lista, Completadas (n) y estado vacío
-- [ ] Completar, quitar la estrella, desplegar, eliminar y mover desde Favoritas, con cambio optimista
-- [ ] Pruebas automáticas
+- [x] Pantalla en la dirección (`#favoritas`) con `useVista()`: recargar y Atrás funcionan
+- [x] Panel: Tareas y Favoritas (con contador de pendientes)
+- [x] Vista Favoritas: cada tarea con su lista, Completadas (n) y estado vacío
+- [x] Completar, quitar la estrella, desplegar, eliminar y mover desde Favoritas, con cambio optimista
+- [x] Pruebas automáticas (frontend: 252 con Vitest, 29 de ellas nuevas)
 - [ ] Probarlo y hacer commit
 
 ### 9C — Frontend: búsqueda

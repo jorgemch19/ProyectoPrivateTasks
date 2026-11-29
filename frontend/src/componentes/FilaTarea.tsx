@@ -7,6 +7,9 @@
 // la fila se desvanece) y DESPUÉS la tarea pasa a Completadas. Si el sistema
 // pide menos movimiento, se completa al momento, sin animación.
 //
+// Fase 9: en Favoritas y en la búsqueda, la fila lleva además una etiqueta
+// con el icono, el color y el nombre de su lista (`lista`).
+//
 // Fase 7: si se puede arrastrar, lleva el asa ⠿ y los "escuchadores" de
 // arrastre (ver GrupoTareas y utilidades/arrastre.tsx). El <li> lo pone el
 // grupo, que es lo que se mueve: la tarea junto con sus subtareas.
@@ -18,7 +21,9 @@ import type { Lista } from "../api/listas";
 import type { CambiosTarea, Tarea } from "../api/tareas";
 import type { ControlesArrastre } from "../utilidades/arrastre";
 import { estaVencida, textoFecha } from "../utilidades/fechas";
+import { iconoDe } from "../utilidades/iconos";
 import { prefiereMenosMovimiento } from "../utilidades/movimiento";
+import { estiloColor } from "../utilidades/paleta";
 import { useAhora } from "../utilidades/reloj";
 import { DetalleTarea } from "./DetalleTarea";
 import { MenuTarea } from "./MenuTarea";
@@ -49,6 +54,11 @@ type Props = {
   onMover: (destino: Lista) => void;
   /** Solo si se puede arrastrar (ni completada ni desplegada). */
   arrastre?: ControlesArrastre;
+  /**
+   * Fuera de su columna (Favoritas, búsqueda): su lista, para la etiqueta.
+   * En las columnas no hace falta: ya se sabe de qué lista es.
+   */
+  lista?: Lista;
 };
 
 export function FilaTarea({
@@ -65,6 +75,7 @@ export function FilaTarea({
   otrasListas,
   onMover,
   arrastre,
+  lista,
 }: Props) {
   const { t } = useTranslation();
   const { titulo, descripcion, fecha, hora, completada, favorita } = tarea;
@@ -143,7 +154,13 @@ export function FilaTarea({
             className="tarea__abrir"
             onClick={onAbrir}
             aria-expanded={false}
-            aria-label={t("tareas.abrir", { titulo })}
+            // Con etiqueta de lista, el lector de pantalla también la oye:
+            // el aria-label sustituye a lo que hay escrito dentro del botón.
+            aria-label={
+              lista
+                ? t("tareas.abrirEnLista", { titulo, lista: lista.nombre })
+                : t("tareas.abrir", { titulo })
+            }
           >
             <span className="tarea__titulo">{titulo}</span>
             {padreTitulo && (
@@ -159,6 +176,7 @@ export function FilaTarea({
                 {textoFecha(fecha, hora, hoy)}
               </span>
             )}
+            {lista && <EtiquetaLista lista={lista} />}
           </button>
         )}
       </div>
@@ -181,5 +199,17 @@ export function FilaTarea({
         onMover={onMover}
       />
     </div>
+  );
+}
+
+/** La lista de una tarea, como una pastilla: su icono y color, y su nombre. */
+function EtiquetaLista({ lista }: { lista: Lista }) {
+  const { Componente } = iconoDe(lista.icono);
+  const { color, backgroundColor } = estiloColor(lista.color);
+  return (
+    <span className="tarea__lista" style={{ backgroundColor }}>
+      <Componente size={12} strokeWidth={2.5} style={{ color }} aria-hidden="true" />
+      {lista.nombre}
+    </span>
   );
 }

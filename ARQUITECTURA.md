@@ -262,6 +262,15 @@ Los 5 segundos del aviso son cosa de la pantalla. El backend no pone límite de 
 - **`GET /api/tasks/search?q=texto`** (`buscar_tareas`): las tareas cuyo título contiene el texto, también en listas ocultas y entre las completadas. No distingue mayúsculas (`ILIKE`) ni tildes (`unaccent`, una extensión de PostgreSQL que activa la migración 0007). `%` y `_` se buscan como letras normales (`escapar_like`). Primero las pendientes, en el orden de las listas y, dentro de cada una, como en su columna (se reutiliza `ordenar_tareas`). Después las completadas, la más reciente primero. Como mucho 100 resultados; un `q` vacío da un 422.
 - Las dos dejan fuera lo borrado (tareas borradas y tareas de listas borradas) y responden con `TareaEncontrada`: los campos de siempre más `padre_titulo`, para que una subtarea muestre «de: …» sin pedir su lista. El título del padre sale en la misma consulta, uniendo la tabla `tareas` consigo misma (`aliased`).
 
+**En el frontend (9B):**
+
+- **La pantalla, en la dirección** (`utilidades/navegacion.ts`). `useVista()` lee la parte `#…` de la dirección (`#favoritas`; sin nada, Tareas) con `useSyncExternalStore`, igual que el reloj. `irA(vista)` añade una entrada al historial con `history.pushState` y avisa con un evento `popstate`, el mismo que lanza el navegador con Atrás y Adelante. La parte `#…` nunca llega al servidor, así que ni Caddy ni el backend se enteran. Al caducar la sesión, la dirección no cambia: al volver a entrar se ve la misma pantalla.
+- **`PantallaTareas`** pinta el panel y, a su derecha, las columnas o la vista Favoritas (`componentes/VistaFavoritas.tsx`), según `useVista()`.
+- **El panel** tiene arriba los botones Tareas y Favoritas (el de la pantalla actual, con `aria-current="page"`). Favoritas lleva el número de favoritas **pendientes**. Sale de la misma consulta que la vista (`useFavoritas`), así que abrirla no hace otra petición.
+- **Una vista = una lista de tareas de varias listas.** `VistaTareas` separa pendientes y «Completadas (n)» sin cambiar el orden del servidor, y no pinta las tareas cuya lista ya no está (por ejemplo, la acabas de borrar). Cada tarea es una `TareaSuelta`: la `FilaTarea` de siempre, con una etiqueta de su lista (`lista`) y con los hooks de **su** lista (`useCambiarTarea(tarea.lista_id)`…), porque en una vista cada tarea puede ser de una lista distinta. Al desplegarla, pide las tareas de su lista (`useTareas`) para enseñar sus subtareas dentro, sin arrastrar.
+- **Las cachés de las vistas.** Las claves empiezan todas por `"vistas"` (`claveVistas`, en `api/claves.ts`). Los hooks de las tareas (`api/tareas.ts`) hacen el cambio optimista en la caché de su lista **y** en todas las vistas (`cambiarEnVistas`, en `api/vistas.ts`). Si el servidor falla, deshacen las dos cosas (`volverAtras`), y al terminar vuelven a pedir las dos (`recargar`). En Favoritas, quitar la estrella saca la tarea al instante (`cambiarEnVista`). Poner una estrella desde una columna no la añade al instante: sale cuando responde el servidor, porque hasta entonces no se sabe en qué sitio va. Para que las mismas reglas valgan en las columnas y en las vistas, `aplicarReglas` es la parte de `cambiarEnLista` que no ordena.
+- **En las pruebas**, el backend de mentira (`pruebas/backendFalso.ts`) responde `[]` a `/api/tasks/favorites`, salvo que la prueba pida `{ conVistas: true }`. El panel pide siempre las favoritas para su contador, y así las pruebas de antes no tienen que ocuparse de eso. Después de cada prueba, la dirección vuelve a `/` (`pruebas/preparar.ts`).
+
 ### Sin conexión (fase 14)
 
 - El **service worker** guarda en el móvil los archivos de la app, para que abra aunque no haya red.
@@ -345,7 +354,7 @@ ProyectoPrivateTasks/
 │   │   ├── pantallas/       ← Tareas, Calendario, Ajustes, Inicio de sesión
 │   │   ├── componentes/     ← piezas reutilizables (Columna, Tarea, Aviso...)
 │   │   ├── api/             ← funciones que llaman al backend
-│   │   ├── utilidades/      ← funciones sueltas (ordenar tareas...)
+│   │   ├── utilidades/      ← funciones sueltas (ordenar tareas, navegación...)
 │   │   ├── pruebas/         ← preparación común de las pruebas (Vitest)
 │   │   └── traducciones/    ← es.json, en.json
 │   ├── Dockerfile           ← desarrollo (servidor de Vite)

@@ -9,3 +9,14 @@ export const claveListas = ["listas"] as const;
 
 /** Las tareas (y subtareas) de una lista. */
 export const claveTareas = (listaId: string) => ["tareas", listaId] as const;
+
+/**
+ * Las "vistas" (fase 9): tareas de TODAS las listas a la vez. Todas sus
+ * claves empiezan por "vistas", así que una sola orden las alcanza a todas:
+ * invalidateQueries({ queryKey: claveVistas }) refresca Favoritas y (en la
+ * 9C) cada búsqueda.
+ */
+export const claveVistas = ["vistas"] as const;
+
+/** Las favoritas de todas las listas. */
+export const claveFavoritas = [...claveVistas, "favoritas"] as const;

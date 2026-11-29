@@ -1,9 +1,12 @@
 // Pruebas de cambiarEnLista: las reglas de subtareas del backend, repetidas en
-// el frontend para el cambio optimista (spec, apartado 2).
+// el frontend para el cambio optimista (spec, apartado 2). Y de
+// cambiarEnVista: el mismo cambio optimista en Favoritas (fase 9).
 import { describe, expect, it } from "vitest";
 
 import { tareaDePrueba } from "../pruebas/datos";
-import { cambiarEnLista, type Tarea } from "./tareas";
+import { claveFavoritas } from "./claves";
+import { cambiarEnLista, cambiarEnVista, type Tarea } from "./tareas";
+import type { TareaEncontrada } from "./vistas";
 
 const ANTES = "2026-11-20T10:00:00Z";
 
@@ -116,5 +119,43 @@ describe("cambiarEnLista", () => {
     cambiarEnLista(tareas, "Examen", { completada: true });
 
     expect(tareas.every((tarea) => !tarea.completada)).toBe(true);
+  });
+});
+
+describe("cambiarEnVista", () => {
+  /** Favoritas: "Examen" (con la subtarea "Tema 1", también favorita) y "Leche". */
+  function favoritas(): TareaEncontrada[] {
+    return [
+      { ...tareaDePrueba("Examen", { favorita: true }), padre_titulo: null },
+      {
+        ...tareaDePrueba("Tema 1", { favorita: true, tarea_padre_id: "Examen" }),
+        padre_titulo: "Examen",
+      },
+      { ...tareaDePrueba("Leche", { favorita: true, lista_id: "compras" }), padre_titulo: null },
+    ];
+  }
+  // La clave de una búsqueda (fase 9C): empieza por "vistas", pero no es Favoritas.
+  const claveBusqueda = ["vistas", "busqueda", "examen"];
+
+  it("en Favoritas, quitar la estrella quita la tarea al instante", () => {
+    const resultado = cambiarEnVista("Leche", { favorita: false })(favoritas(), claveFavoritas);
+
+    expect(resultado.map((tarea) => tarea.titulo)).toEqual(["Examen", "Tema 1"]);
+  });
+
+  it("en otra vista, quitar la estrella solo la cambia", () => {
+    const resultado = cambiarEnVista("Leche", { favorita: false })(favoritas(), claveBusqueda);
+
+    expect(resultado).toHaveLength(3);
+    expect(porTitulo(resultado, "Leche").favorita).toBe(false);
+  });
+
+  it("completar sigue las reglas de subtareas y no cambia el orden", () => {
+    const resultado = cambiarEnVista("Examen", { completada: true })(favoritas(), claveFavoritas);
+
+    expect(hechas(resultado)).toEqual({ Examen: true, "Tema 1": true, Leche: false });
+    expect(resultado.map((tarea) => tarea.titulo)).toEqual(["Examen", "Tema 1", "Leche"]);
+    // Conserva lo que traía la vista.
+    expect(resultado.find((tarea) => tarea.id === "Tema 1")?.padre_titulo).toBe("Examen");
   });
 });

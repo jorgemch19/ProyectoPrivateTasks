@@ -18,18 +18,28 @@ export function respuestaVacia() {
 /**
  * Instala un fetch falso. `responder` recibe el método, la dirección y el
  * cuerpo enviado (ya convertido desde JSON) y devuelve la respuesta del "backend".
+ *
+ * Fase 9: el panel izquierdo pide siempre las favoritas (para su contador).
+ * Para que cada prueba no tenga que ocuparse de eso, el backend falso
+ * responde que no hay ninguna. Las pruebas de Favoritas, que sí las
+ * responden, pasan `{ conVistas: true }`.
  */
 export function backendFalso(
   // `any`: cada prueba sabe qué forma tiene lo que envía.
   responder: (metodo: string, url: string, cuerpo: any) => Response,
+  { conVistas = false } = {},
 ) {
-  const fetchFalso = vi.fn(async (url: string, opciones?: RequestInit) =>
-    responder(
-      opciones?.method ?? "GET",
+  const fetchFalso = vi.fn(async (url: string, opciones?: RequestInit) => {
+    const metodo = opciones?.method ?? "GET";
+    if (!conVistas && metodo === "GET" && url === "/api/tasks/favorites") {
+      return respuestaJson([]);
+    }
+    return responder(
+      metodo,
       url,
       opciones?.body ? JSON.parse(opciones.body as string) : undefined,
-    ),
-  );
+    );
+  });
   vi.stubGlobal("fetch", fetchFalso);
   return fetchFalso;
 }

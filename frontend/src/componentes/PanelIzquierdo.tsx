@@ -3,17 +3,32 @@
 // y el botón para mostrarla u ocultarla), "Nueva lista" y, abajo, "Cerrar
 // sesión".
 //
-// Solo tiene lo que ya funciona (decisión de la fase 8): el selector Tareas /
-// Calendario, Favoritas y Ajustes llegarán en sus fases.
+// Solo tiene lo que ya funciona (decisión de la fase 8): Calendario y
+// Ajustes llegarán en sus fases.
+//
+// Fase 9: arriba, las pantallas: Tareas y Favoritas (con cuántas favoritas
+// pendientes hay). La pantalla elegida se guarda en la dirección
+// (utilidades/navegacion.ts).
 //
 // Spec: una lista oculta deja de verse como columna, pero sigue aquí.
-import { Check, Eye, EyeOff, LogOut, Plus } from "lucide-react";
-import { useId, useState, type FormEvent } from "react";
+import {
+  Check,
+  Eye,
+  EyeOff,
+  ListChecks,
+  LogOut,
+  Plus,
+  Star,
+  type LucideIcon,
+} from "lucide-react";
+import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useCambiarLista, useCrearLista, type Lista } from "../api/listas";
 import { useCerrarSesion } from "../api/sesion";
 import { useTareas } from "../api/tareas";
+import { useFavoritas } from "../api/vistas";
+import { irA, useVista, type Vista } from "../utilidades/navegacion";
 import { contarPendientes } from "../utilidades/subtareas";
 import { IconoLista } from "./IconoLista";
 
@@ -35,6 +50,22 @@ export function PanelIzquierdo({ listas }: Props) {
         {t("app.titulo")}
       </div>
 
+      <nav aria-label={t("panel.pantallas")}>
+        <ul className="panel__pantallas">
+          <li>
+            <BotonPantalla vista="tareas" Icono={ListChecks} texto={t("panel.tareas")} />
+          </li>
+          <li>
+            <BotonPantalla
+              vista="favoritas"
+              Icono={Star}
+              texto={t("panel.favoritas")}
+              contador={<ContadorFavoritas />}
+            />
+          </li>
+        </ul>
+      </nav>
+
       <nav className="panel__seccion" aria-labelledby={idTitulo}>
         <p id={idTitulo} className="panel__titulo">
           {t("panel.listas")}
@@ -51,6 +82,60 @@ export function PanelIzquierdo({ listas }: Props) {
         <BotonCerrarSesion />
       </div>
     </aside>
+  );
+}
+
+type PropsBotonPantalla = {
+  vista: Vista;
+  Icono: LucideIcon;
+  texto: string;
+  contador?: ReactNode;
+};
+
+/**
+ * Un botón que lleva a una pantalla. El de la pantalla en la que estás va
+ * marcado: se ve resaltado y el lector de pantalla dice "página actual"
+ * (aria-current="page").
+ */
+function BotonPantalla({ vista, Icono, texto, contador }: PropsBotonPantalla) {
+  const actual = useVista() === vista;
+  return (
+    <button
+      type="button"
+      className={`panel__pantalla panel__pantalla--${vista}`}
+      aria-current={actual ? "page" : undefined}
+      onClick={() => irA(vista)}
+    >
+      <span className="panel__pantalla-icono" aria-hidden="true">
+        <Icono size={16} strokeWidth={2.25} fill={vista === "favoritas" ? "currentColor" : "none"} />
+      </span>
+      <span className="panel__nombre">{texto}</span>
+      {/* El espacio separa el nombre del contador para el lector de pantalla
+          ("Favoritas 2 pendientes", no "Favoritas2 pendientes"). En un
+          flex, un espacio suelto no ocupa sitio. */}{" "}
+      {contador}
+    </button>
+  );
+}
+
+/**
+ * Cuántas favoritas pendientes hay (decisión 15: las completadas no
+ * cuentan). Se piden al servidor, porque también cuentan las de las listas
+ * ocultas. Es la misma consulta que la vista Favoritas: si la abres, no hay
+ * otra petición.
+ */
+function ContadorFavoritas() {
+  const { t } = useTranslation();
+  const favoritas = useFavoritas();
+  if (!favoritas.data) {
+    return null;
+  }
+  const cuantas = favoritas.data.filter((tarea) => !tarea.completada).length;
+  return (
+    <span className="panel__contador" title={t("listas.pendientes", { count: cuantas })}>
+      <span aria-hidden="true">{cuantas}</span>
+      <span className="solo-lector">{t("listas.pendientes", { count: cuantas })}</span>
+    </span>
   );
 }
 

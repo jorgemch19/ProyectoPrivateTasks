@@ -617,3 +617,33 @@ Lo que voy aprendiendo en cada fase, explicado con palabras sencillas.
 
 - **`monkeypatch`.** Cambia algo solo durante una prueba y lo deja como estaba al terminar. Con `monkeypatch.setattr(vistas, "MAXIMO_RESULTADOS", 3)` se prueba el límite con 4 tareas, en vez de crear 101.
 - **`params=` en el cliente de pruebas.** `cliente.get(url, params={"q": "100%"})` construye `?q=100%25` como lo haría el navegador. Escribir la dirección a mano con `%` o tildes daría una dirección mal formada.
+
+## Fase 9B — Navegación y vista Favoritas (frontend)
+
+### La pantalla, en la dirección
+
+- **La parte `#` de la dirección.** Lo que va después de `#` (el "fragmento") es solo del navegador: no se envía al servidor. Por eso sirve para recordar en qué pantalla estás sin tocar Caddy ni el backend, y sobrevive a una recarga.
+- **El historial del navegador.** `history.pushState(null, "", "#favoritas")` cambia la dirección y añade una entrada al historial, **sin recargar** la página. Atrás y Adelante recorren esas entradas y avisan con el evento `popstate`. `pushState` no avisa a nadie, así que `irA` lanza ese mismo evento a mano (`dispatchEvent`). Así, un solo "escuchador" vale para los dos casos.
+- **`useSyncExternalStore`, otra vez.** Como el reloj de la 8D: la dirección está fuera de React, y React se suscribe a sus cambios. La "instantánea" es un texto (`"favoritas"`), así que React solo redibuja si cambia de verdad.
+- **Sin librería.** react-router hace esto y mucho más (direcciones con partes variables, enlaces…). Para dos o cuatro pantallas sin partes variables, 30 líneas propias bastan y se entienden enteras.
+
+### Componentes
+
+- **Reutilizar la fila, cambiar quién la maneja.** En una columna, la columna tiene los hooks de su lista y se los pasa a cada `FilaTarea`. En Favoritas cada tarea puede ser de una lista distinta, así que cada `TareaSuelta` crea los suyos con `tarea.lista_id`. La fila es la misma: no sabe dónde está.
+- **Un componente que se usa a sí mismo.** Las subtareas de una `TareaSuelta` desplegada son también `TareaSuelta` (con `esSubtarea`). Como una subtarea no tiene subtareas, nunca hay más de un nivel.
+- **Pedir solo lo que hace falta.** `useTareas(lista_id, activa)` solo pide las tareas de la lista cuando la tarea está desplegada. Si su columna está a la vista, ya están en la caché y no hay ninguna petición.
+- **`aria-current="page"`.** Marca el botón de la pantalla en la que estás. El lector de pantalla dice "página actual", y el CSS lo usa para resaltarlo (`[aria-current="page"]`), sin una clase aparte.
+- **Un espacio para el lector de pantalla.** El nombre de un botón se forma juntando sus textos. «Favoritas» + «2 pendientes» salía «Favoritas2 pendientes» (lo detectó una prueba). Un `{" "}` entre los dos lo arregla, y en un contenedor `flex` ese espacio no se ve.
+
+### Caché
+
+- **Claves con el mismo principio.** `["vistas", "favoritas"]` y (en la 9C) `["vistas", "busqueda", "examen"]` empiezan igual. `invalidateQueries({ queryKey: ["vistas"] })` y `getQueriesData({ queryKey: ["vistas"] })` alcanzan a todas las que empiezan así.
+- **Un cambio optimista en varias cachés.** Una tarea puede estar a la vez en su columna y en Favoritas. Los hooks cambian las dos al instante, guardan cómo estaban ("antes") y, si el servidor falla, las devuelven las dos.
+- **Invalidar no siempre es pedir.** `invalidateQueries` solo vuelve a pedir ya las consultas que se están viendo; las demás quedan marcadas como viejas y se piden cuando vuelven a la pantalla. Por eso invalidar las vistas después de cada cambio no cuesta nada si no estás en Favoritas.
+- **Genéricos de TypeScript (`<T extends Tarea>`).** `aplicarReglas<T extends Tarea>(tareas: T[], …): T[]` acepta tareas normales o tareas con algo más (`padre_titulo`) y devuelve el mismo tipo que recibe. Sin eso, la de Favoritas perdería `padre_titulo` por el camino.
+
+### Pruebas
+
+- **La dirección pasa de una prueba a otra.** Todas las pruebas de un archivo comparten la misma ventana. Por eso `preparar.ts` vuelve a `/` después de cada una.
+- **Un espía (`vi.spyOn`).** Cuenta las llamadas a una función sin cambiar lo que hace. Contar las entradas del historial (`history.length`) fallaba: después de Atrás, añadir una entrada borra las de Adelante, y el número no sube.
+- **Pulsar Atrás en una prueba.** `history.back()` no es instantáneo: avisa con `popstate` un momento después. La prueba espera a ese evento dentro de `act()`.
