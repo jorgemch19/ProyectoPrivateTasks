@@ -20,3 +20,6 @@ export const claveVistas = ["vistas"] as const;
 
 /** Las favoritas de todas las listas. */
 export const claveFavoritas = [...claveVistas, "favoritas"] as const;
+
+/** Las tareas cuyo título contiene `texto` (una búsqueda, fase 9C). */
+export const claveBusqueda = (texto: string) => [...claveVistas, "busqueda", texto] as const;

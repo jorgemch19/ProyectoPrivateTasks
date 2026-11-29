@@ -125,6 +125,66 @@ input {
   overflow-x: auto;
 }
 
+/* --- Buscador de la cabecera (fase 9C), arriba a la derecha como en el
+   boceto: una caja redondeada con la lupa dentro, a la izquierda. --- */
+
+.buscador {
+  position: relative;
+  flex: 0 1 300px;
+  min-width: 180px;
+}
+
+.buscador__lupa {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--texto-suave);
+  pointer-events: none;
+}
+
+.buscador__campo {
+  width: 100%;
+  /* Sitio a la izquierda para la lupa y a la derecha para la X. */
+  padding: 10px 36px 10px 38px;
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+}
+
+.buscador__campo:focus {
+  outline: 2px solid var(--verde);
+  outline-offset: -1px;
+}
+
+/* La X propia del navegador en los campos de búsqueda: se quita, porque ya
+   hay una nuestra (buscador__borrar), igual en todos los navegadores. */
+.buscador__campo::-webkit-search-cancel-button {
+  appearance: none;
+}
+
+.buscador__borrar {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  color: var(--texto-suave);
+  background: none;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.buscador__borrar:hover {
+  color: var(--texto);
+  background: var(--fondo);
+}
+
 .cabecera__acciones {
   display: flex;
   align-items: center;
@@ -1527,6 +1587,20 @@ input {
 
 .ilustracion__destello {
   fill: var(--favorita);
+}
+
+.ilustracion__lupa {
+  fill: var(--superficie);
+  fill-opacity: 0.7;
+  stroke: var(--verde);
+  stroke-width: 5;
+}
+
+.ilustracion__mango {
+  fill: none;
+  stroke: var(--verde-oscuro);
+  stroke-width: 8;
+  stroke-linecap: round;
 }
 
 /* --- Estados vacíos de una columna --- */

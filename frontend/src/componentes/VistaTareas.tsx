@@ -1,5 +1,5 @@
-// Una lista de tareas de VARIAS listas (fase 9): la comparten Favoritas y,
-// en la 9C, la búsqueda.
+// Una lista de tareas de VARIAS listas (fase 9): la comparten Favoritas y
+// los resultados de la búsqueda.
 //
 // Arriba las pendientes y debajo "Completadas (n)", como en una columna,
 // cada una con la etiqueta de su lista. Las tareas llegan ya ordenadas (las
@@ -20,9 +20,11 @@ type Props = {
   listas: Lista[];
   /** Lo que se ve si no hay ninguna tarea. */
   vacio: ReactNode;
+  /** ¿"Completadas (n)" empieza abierta? (En la búsqueda, sí.) */
+  completadasAbiertas?: boolean;
 };
 
-export function VistaTareas({ nombre, tareas, listas, vacio }: Props) {
+export function VistaTareas({ nombre, tareas, listas, vacio, completadasAbiertas }: Props) {
   // Qué tarea está desplegada (solo una a la vez, como en una columna).
   const [abierta, setAbierta] = useState<string | null>(null);
 
@@ -58,7 +60,9 @@ export function VistaTareas({ nombre, tareas, listas, vacio }: Props) {
       ) : (
         <>
           <ul className="columna__tareas">{pendientes.map(pintar)}</ul>
-          <Completadas cantidad={completadas.length}>{completadas.map(pintar)}</Completadas>
+          <Completadas cantidad={completadas.length} abiertaAlEmpezar={completadasAbiertas}>
+            {completadas.map(pintar)}
+          </Completadas>
         </>
       )}
     </section>

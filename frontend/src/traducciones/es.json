@@ -21,6 +21,19 @@
     "ninguna": "Todavía no tienes favoritas",
     "ningunaPista": "Marca una tarea con la estrella y aparecerá aquí."
   },
+  "busqueda": {
+    "buscar": "Buscar tareas",
+    "borrar": "Borrar la búsqueda",
+    "titulo": "Resultados para «{{texto}}»",
+    "resultados": "Resultados de la búsqueda",
+    "buscando": "Buscando…",
+    "encontradas_zero": "Ninguna tarea encontrada",
+    "encontradas_one": "{{count}} tarea encontrada",
+    "encontradas_other": "{{count}} tareas encontradas",
+    "limite": "Las {{count}} primeras: escribe algo más concreto para afinar",
+    "ninguna": "Ninguna tarea contiene «{{texto}}»",
+    "ningunaPista": "Prueba con otra palabra. Se busca en el título de las tareas de todas tus listas."
+  },
   "primeraVez": {
     "titulo": "Te damos la bienvenida a Private Tasks",
     "texto": "Organiza tus tareas en listas: Universidad, Trabajo, Casa… Empieza creando la primera.",

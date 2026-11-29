@@ -271,6 +271,14 @@ Los 5 segundos del aviso son cosa de la pantalla. El backend no pone límite de 
 - **Las cachés de las vistas.** Las claves empiezan todas por `"vistas"` (`claveVistas`, en `api/claves.ts`). Los hooks de las tareas (`api/tareas.ts`) hacen el cambio optimista en la caché de su lista **y** en todas las vistas (`cambiarEnVistas`, en `api/vistas.ts`). Si el servidor falla, deshacen las dos cosas (`volverAtras`), y al terminar vuelven a pedir las dos (`recargar`). En Favoritas, quitar la estrella saca la tarea al instante (`cambiarEnVista`). Poner una estrella desde una columna no la añade al instante: sale cuando responde el servidor, porque hasta entonces no se sabe en qué sitio va. Para que las mismas reglas valgan en las columnas y en las vistas, `aplicarReglas` es la parte de `cambiarEnLista` que no ordena.
 - **En las pruebas**, el backend de mentira (`pruebas/backendFalso.ts`) responde `[]` a `/api/tasks/favorites`, salvo que la prueba pida `{ conVistas: true }`. El panel pide siempre las favoritas para su contador, y así las pruebas de antes no tienen que ocuparse de eso. Después de cada prueba, la dirección vuelve a `/` (`pruebas/preparar.ts`).
 
+**En el frontend (9C):**
+
+- **El buscador** (`componentes/Buscador.tsx`) está en la cabecera, arriba a la derecha, en Tareas y en Favoritas. Solo guarda el texto y tiene la X y Escape para borrarlo. La cabecera es **una sola** para todas las pantallas (solo cambian su título y su subtítulo), así que al aparecer los resultados el campo no se vuelve a crear y no pierdes el cursor.
+- **La espera** (`utilidades/espera.ts`, `useTextoConEspera`): el texto solo "cuenta" cuando pasan 300 ms sin teclear. Borrar cuenta al momento.
+- **Lo escrito va con la pantalla.** `PantallaTareas` guarda `{ vista, texto }`. Si la vista actual ya no es la de la búsqueda (has pulsado Atrás), el texto es "". Al pulsar Tareas o Favoritas en el panel también se borra (`onPantalla`). Así, cambiar de pantalla siempre te enseña esa pantalla, no unos resultados viejos.
+- **Los resultados** (`componentes/VistaBusqueda.tsx`) usan la misma `VistaTareas` que Favoritas, con «Completadas (n)» **abierta** (`completadasAbiertas`). La cabecera dice «Resultados para «examen»» y cuántas hay (`SubtituloBusqueda`, con `aria-live` para el lector de pantalla). Si llegan 100, el máximo, pide que escribas algo más concreto.
+- **`useBusqueda(texto)`** (`api/vistas.ts`) tiene la clave `["vistas", "busqueda", texto]`. Por eso los cambios de tareas ya la actualizan (optimista y recarga), sin código nuevo en `api/tareas.ts`. Con `placeholderData: keepPreviousData`, mientras llega una búsqueda nueva se siguen viendo los resultados anteriores. El texto viaja con `encodeURIComponent`.
+
 ### Sin conexión (fase 14)
 
 - El **service worker** guarda en el móvil los archivos de la app, para que abra aunque no haya red.
@@ -409,3 +417,4 @@ Aprobadas el 29 de noviembre de 2026, con el plan de la Fase 9:
 16. **Al pulsar una tarea de Favoritas o de Búsqueda, se despliega en ese mismo sitio**, sin ir a su columna.
 17. **La búsqueda no distingue mayúsculas ni tildes** (extensión `unaccent` de PostgreSQL).
 18. **El texto de la búsqueda no se guarda en la dirección**: al recargar, el buscador sale vacío.
+19. **La búsqueda se busca al dejar de teclear** (300 ms), y sus resultados sustituyen a lo que hay debajo de la cabecera, con «Completadas (n)» abierta. Se borra con la X, con Escape o al cambiar de pantalla.

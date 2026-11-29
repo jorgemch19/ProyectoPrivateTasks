@@ -7,17 +7,24 @@
 //
 // Fase 9: según la dirección (utilidades/navegacion.ts), en lugar de las
 // columnas se ve la vista Favoritas. El panel izquierdo sigue igual.
+// 9C: con algo escrito en el buscador (arriba a la derecha), se ven los
+// resultados de la búsqueda, en Tareas y en Favoritas. Con la X o Escape,
+// vuelves a donde estabas.
 import { DndContext, type DragEndEvent } from "@dnd-kit/core";
 import { horizontalListSortingStrategy, SortableContext } from "@dnd-kit/sortable";
 import { useQueries } from "@tanstack/react-query";
+import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useBorrarLista, useListas, type Lista } from "../api/listas";
 import { useReordenarLista } from "../api/orden";
 import { consultaTareas } from "../api/tareas";
+import { MAXIMO_RESULTADOS, useBusqueda } from "../api/vistas";
+import { Buscador } from "../componentes/Buscador";
 import { Columna } from "../componentes/Columna";
 import { PanelIzquierdo } from "../componentes/PanelIzquierdo";
 import { PrimeraVez } from "../componentes/PrimeraVez";
+import { VistaBusqueda } from "../componentes/VistaBusqueda";
 import { VistaFavoritas } from "../componentes/VistaFavoritas";
 import {
   masCercana,
@@ -25,6 +32,7 @@ import {
   useAccesibilidadArrastre,
   useSensoresArrastre,
 } from "../utilidades/arrastre";
+import { useTextoConEspera } from "../utilidades/espera";
 import { contarParaHoy, textoHoy } from "../utilidades/fechas";
 import { useVista } from "../utilidades/navegacion";
 import { colocarDespues, reordenar } from "../utilidades/reordenar";
@@ -38,6 +46,18 @@ export function PantallaTareas() {
   const borrar = useBorrarLista();
   const reordenarLista = useReordenarLista();
   const vista = useVista();
+
+  // Lo escrito en el buscador. Va con la pantalla en la que lo escribiste:
+  // si cambias de pantalla (o pulsas Atrás), la búsqueda se borra sola, sin
+  // necesidad de un efecto, porque ya no es "de" la pantalla actual.
+  const [busqueda, setBusqueda] = useState({ vista, texto: "" });
+  const texto = busqueda.vista === vista ? busqueda.texto : "";
+  // Lo que se busca: sin espacios a los lados y cuando dejas de teclear.
+  const buscado = useTextoConEspera(texto.trim());
+
+  function buscar(nuevo: string) {
+    setBusqueda({ vista, texto: nuevo });
+  }
 
   const todas = listas.data ?? [];
   const visibles = todas.filter((lista) => lista.visible);
@@ -67,8 +87,8 @@ export function PantallaTareas() {
   }
 
   // Mientras llegan las listas, o si no se han podido cargar. Lo comparten
-  // las dos pantallas: Favoritas también necesita las listas (para la
-  // etiqueta de cada tarea).
+  // todas las pantallas: Favoritas y la búsqueda también necesitan las
+  // listas (para la etiqueta de cada tarea).
   const estadoListas = (
     <>
       {listas.isPending && <p className="mensaje">{t("app.cargando")}</p>}
@@ -84,31 +104,34 @@ export function PantallaTareas() {
     </>
   );
 
-  const favoritas = (
-    <>
-      <header className="cabecera">
-        <div>
-          <h1 className="cabecera__titulo">{t("panel.favoritas")}</h1>
-          <p className="cabecera__subtitulo">{t("favoritas.subtitulo")}</p>
-        </div>
-      </header>
+  // Qué se ve debajo de la cabecera: los resultados (si hay algo buscado),
+  // Favoritas o las columnas.
+  let titulo: string;
+  let subtitulo: ReactNode;
+  let contenido: ReactNode;
 
+  if (buscado) {
+    titulo = t("busqueda.titulo", { texto: buscado });
+    subtitulo = <SubtituloBusqueda texto={buscado} />;
+    contenido = (
+      <main className="vistas">
+        {estadoListas}
+        {listas.data && <VistaBusqueda texto={buscado} listas={todas} />}
+      </main>
+    );
+  } else if (vista === "favoritas") {
+    titulo = t("panel.favoritas");
+    subtitulo = <p className="cabecera__subtitulo">{t("favoritas.subtitulo")}</p>;
+    contenido = (
       <main className="vistas">
         {estadoListas}
         {listas.data && <VistaFavoritas listas={todas} />}
       </main>
-    </>
-  );
-
-  const columnas = (
-    <>
-      <header className="cabecera">
-        <div>
-          <h1 className="cabecera__titulo">{t("panel.tareas")}</h1>
-          <Subtitulo visibles={visibles} />
-        </div>
-      </header>
-
+    );
+  } else {
+    titulo = t("panel.tareas");
+    subtitulo = <Subtitulo visibles={visibles} />;
+    contenido = (
       <main className="columnas">
         {estadoListas}
 
@@ -139,15 +162,57 @@ export function PantallaTareas() {
           </SortableContext>
         </DndContext>
       </main>
-    </>
-  );
+    );
+  }
 
   return (
     <div className="app">
-      <PanelIzquierdo listas={todas} />
+      {/* Al pulsar una pantalla en el panel, se borra la búsqueda: así,
+          "Tareas" te lleva a las columnas aunque ya estuvieras en Tareas. */}
+      <PanelIzquierdo listas={todas} onPantalla={() => buscar("")} />
 
-      <div className="pantalla">{vista === "favoritas" ? favoritas : columnas}</div>
+      <div className="pantalla">
+        {/* La cabecera es la misma en todas las pantallas: solo cambian sus
+            textos. Así el buscador no se vuelve a crear al aparecer los
+            resultados, y no pierdes el cursor mientras escribes. */}
+        <header className="cabecera">
+          <div>
+            <h1 className="cabecera__titulo">{titulo}</h1>
+            {subtitulo}
+          </div>
+          <Buscador texto={texto} onCambiar={buscar} />
+        </header>
+
+        {contenido}
+      </div>
     </div>
+  );
+}
+
+/**
+ * Debajo de "Resultados para «examen»": cuántas tareas se han encontrado.
+ * Es la misma consulta que la de los resultados (comparten la caché).
+ */
+function SubtituloBusqueda({ texto }: { texto: string }) {
+  const { t } = useTranslation();
+  const busqueda = useBusqueda(texto);
+
+  let frase: string;
+  if (!busqueda.data || busqueda.isPlaceholderData) {
+    // Aún se ven los resultados de la búsqueda anterior: llegan los nuevos.
+    frase = t("busqueda.buscando");
+  } else if (busqueda.data.length >= MAXIMO_RESULTADOS) {
+    frase = t("busqueda.limite", { count: busqueda.data.length });
+  } else {
+    frase = t("busqueda.encontradas", { count: busqueda.data.length });
+  }
+
+  return (
+    // aria-live: el lector de pantalla lee el número de resultados cuando
+    // cambia, sin que tengas que salir del buscador.
+    <p className="cabecera__subtitulo" aria-live="polite">
+      {frase}
+    </p>
   );
 }
 

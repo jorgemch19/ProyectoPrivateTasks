@@ -249,13 +249,14 @@ Decisiones: la pantalla en la que estás se guarda en la dirección (`#favoritas
 - [x] Vista Favoritas: cada tarea con su lista, Completadas (n) y estado vacío
 - [x] Completar, quitar la estrella, desplegar, eliminar y mover desde Favoritas, con cambio optimista
 - [x] Pruebas automáticas (frontend: 252 con Vitest, 29 de ellas nuevas)
-- [ ] Probarlo y hacer commit
+- [x] Probarlo y hacer commit
 
 ### 9C — Frontend: búsqueda
 
-- [ ] Campo «Buscar tareas» en la cabecera, con espera de 300 ms, X y Escape
-- [ ] Resultados con su lista; las completadas en Completadas (n) abierta; estado vacío
-- [ ] Pruebas automáticas
+- [x] Campo «Buscar tareas» en la cabecera, con espera de 300 ms, X y Escape
+- [x] Resultados con su lista; las completadas en Completadas (n) abierta; estado vacío
+- [x] Completar, editar, eliminar y mover desde los resultados (con las mismas claves de caché que Favoritas)
+- [x] Pruebas automáticas (frontend: 271 con Vitest, 19 de ellas nuevas)
 - [ ] Probarlo, hacer commit y actualizar el VPS
 
 ## Fase 10 — Calendario: mes y semana

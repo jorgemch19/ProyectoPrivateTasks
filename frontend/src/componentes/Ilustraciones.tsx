@@ -116,3 +116,24 @@ export function IlustracionSinFavoritas() {
     </Dibujo>
   );
 }
+
+/**
+ * Una búsqueda sin resultados (fase 9C): una hoja con renglones y una lupa
+ * grande delante que no encuentra nada.
+ */
+export function IlustracionSinResultados() {
+  return (
+    <Dibujo ancho={140} alto={100}>
+      <circle className="ilustracion__fondo" cx="70" cy="52" r="42" />
+      <rect className="ilustracion__papel" x="38" y="20" width="50" height="60" rx="8" />
+      <rect className="ilustracion__linea" x="48" y="34" width="30" height="5" rx="2.5" />
+      <rect className="ilustracion__linea" x="48" y="46" width="22" height="5" rx="2.5" />
+      <rect className="ilustracion__linea" x="48" y="58" width="26" height="5" rx="2.5" />
+      {/* La lupa: el mango primero, para que el cristal quede por encima. */}
+      <path className="ilustracion__mango" d="M99 70 L112 83" />
+      <circle className="ilustracion__lupa" cx="88" cy="59" r="15" />
+      <Destello x={28} y={30} tamano={6} />
+      <Destello x={112} y={26} tamano={5} />
+    </Dibujo>
+  );
+}

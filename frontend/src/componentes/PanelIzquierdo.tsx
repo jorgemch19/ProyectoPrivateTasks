@@ -8,7 +8,7 @@
 //
 // Fase 9: arriba, las pantallas: Tareas y Favoritas (con cuántas favoritas
 // pendientes hay). La pantalla elegida se guarda en la dirección
-// (utilidades/navegacion.ts).
+// (utilidades/navegacion.ts). Al pulsar una, se borra la búsqueda (9C).
 //
 // Spec: una lista oculta deja de verse como columna, pero sigue aquí.
 import {
@@ -35,9 +35,11 @@ import { IconoLista } from "./IconoLista";
 type Props = {
   /** Todas las listas, visibles y ocultas, de izquierda a derecha. */
   listas: Lista[];
+  /** Se llama al pulsar Tareas o Favoritas (la pantalla borra la búsqueda). */
+  onPantalla?: () => void;
 };
 
-export function PanelIzquierdo({ listas }: Props) {
+export function PanelIzquierdo({ listas, onPantalla }: Props) {
   const { t } = useTranslation();
   const idTitulo = useId();
 
@@ -53,7 +55,12 @@ export function PanelIzquierdo({ listas }: Props) {
       <nav aria-label={t("panel.pantallas")}>
         <ul className="panel__pantallas">
           <li>
-            <BotonPantalla vista="tareas" Icono={ListChecks} texto={t("panel.tareas")} />
+            <BotonPantalla
+              vista="tareas"
+              Icono={ListChecks}
+              texto={t("panel.tareas")}
+              onPulsar={onPantalla}
+            />
           </li>
           <li>
             <BotonPantalla
@@ -61,6 +68,7 @@ export function PanelIzquierdo({ listas }: Props) {
               Icono={Star}
               texto={t("panel.favoritas")}
               contador={<ContadorFavoritas />}
+              onPulsar={onPantalla}
             />
           </li>
         </ul>
@@ -90,6 +98,7 @@ type PropsBotonPantalla = {
   Icono: LucideIcon;
   texto: string;
   contador?: ReactNode;
+  onPulsar?: () => void;
 };
 
 /**
@@ -97,14 +106,17 @@ type PropsBotonPantalla = {
  * marcado: se ve resaltado y el lector de pantalla dice "página actual"
  * (aria-current="page").
  */
-function BotonPantalla({ vista, Icono, texto, contador }: PropsBotonPantalla) {
+function BotonPantalla({ vista, Icono, texto, contador, onPulsar }: PropsBotonPantalla) {
   const actual = useVista() === vista;
   return (
     <button
       type="button"
       className={`panel__pantalla panel__pantalla--${vista}`}
       aria-current={actual ? "page" : undefined}
-      onClick={() => irA(vista)}
+      onClick={() => {
+        onPulsar?.();
+        irA(vista);
+      }}
     >
       <span className="panel__pantalla-icono" aria-hidden="true">
         <Icono size={16} strokeWidth={2.25} fill={vista === "favoritas" ? "currentColor" : "none"} />

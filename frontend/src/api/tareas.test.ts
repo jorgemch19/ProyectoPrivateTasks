@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 
 import { tareaDePrueba } from "../pruebas/datos";
-import { claveFavoritas } from "./claves";
+import { claveBusqueda, claveFavoritas } from "./claves";
 import { cambiarEnLista, cambiarEnVista, type Tarea } from "./tareas";
 import type { TareaEncontrada } from "./vistas";
 
@@ -134,8 +134,8 @@ describe("cambiarEnVista", () => {
       { ...tareaDePrueba("Leche", { favorita: true, lista_id: "compras" }), padre_titulo: null },
     ];
   }
-  // La clave de una búsqueda (fase 9C): empieza por "vistas", pero no es Favoritas.
-  const claveBusqueda = ["vistas", "busqueda", "examen"];
+  // Una búsqueda (fase 9C): su clave empieza por "vistas", pero no es Favoritas.
+  const busqueda = claveBusqueda("examen");
 
   it("en Favoritas, quitar la estrella quita la tarea al instante", () => {
     const resultado = cambiarEnVista("Leche", { favorita: false })(favoritas(), claveFavoritas);
@@ -144,7 +144,7 @@ describe("cambiarEnVista", () => {
   });
 
   it("en otra vista, quitar la estrella solo la cambia", () => {
-    const resultado = cambiarEnVista("Leche", { favorita: false })(favoritas(), claveBusqueda);
+    const resultado = cambiarEnVista("Leche", { favorita: false })(favoritas(), busqueda);
 
     expect(resultado).toHaveLength(3);
     expect(porTitulo(resultado, "Leche").favorita).toBe(false);

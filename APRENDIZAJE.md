@@ -647,3 +647,29 @@ Lo que voy aprendiendo en cada fase, explicado con palabras sencillas.
 - **La dirección pasa de una prueba a otra.** Todas las pruebas de un archivo comparten la misma ventana. Por eso `preparar.ts` vuelve a `/` después de cada una.
 - **Un espía (`vi.spyOn`).** Cuenta las llamadas a una función sin cambiar lo que hace. Contar las entradas del historial (`history.length`) fallaba: después de Atrás, añadir una entrada borra las de Adelante, y el número no sube.
 - **Pulsar Atrás en una prueba.** `history.back()` no es instantáneo: avisa con `popstate` un momento después. La prueba espera a ese evento dentro de `act()`.
+
+## Fase 9C — Búsqueda (frontend)
+
+### Esperar a que dejes de escribir
+
+- **Debounce ("esperar a la calma").** Al escribir «examen», el texto cambia seis veces. En vez de buscar seis veces, cada tecla pone un temporizador a cero, y solo cuando pasan 300 ms sin teclear se busca. `useTextoConEspera` lo hace con un `setTimeout` dentro de un `useEffect`.
+- **Limpiar el efecto.** La función que devuelve un `useEffect` se ejecuta antes del siguiente (y al desaparecer el componente). Aquí anula el temporizador viejo con `clearTimeout`: por eso cada tecla vuelve a empezar la espera.
+- **Un reloj de mentira en las pruebas.** `vi.useFakeTimers()` para el tiempo, y `vi.advanceTimersByTime(299)` lo avanza a mano. Así se prueba "a los 299 ms todavía no, a los 300 sí" sin esperar de verdad.
+
+### Componentes
+
+- **Mantener un componente vivo.** React reutiliza un elemento si sigue en el mismo sitio del árbol. Antes, Tareas y Favoritas tenían cada una su cabecera. Si el buscador hubiera estado en las dos, al aparecer los resultados se habría creado otro campo y habrías perdido el cursor a mitad de palabra. Ahora la cabecera es una sola y solo cambian sus textos.
+- **Un estado que "caduca" sin efectos.** La búsqueda se guarda junto con la pantalla en la que la escribiste (`{ vista, texto }`). Si la pantalla cambia (Atrás), ya no coincide y se trata como vacía. Es más sencillo y más seguro que un `useEffect` que la borre al cambiar de pantalla.
+- **`role="search"` y `type="search"`.** El primero marca la zona como "búsqueda" para el lector de pantalla. El segundo hace que el campo sea un "cuadro de búsqueda" (`searchbox`, en las pruebas). Algunos navegadores le ponen su propia X; se quita con CSS, porque ya hay una nuestra que funciona igual en todos.
+- **`aria-live="polite"`.** El lector de pantalla lee en voz alta un texto cuando cambia, sin mover el cursor. Así oyes «3 tareas encontradas» mientras sigues en el buscador.
+
+### Caché y peticiones
+
+- **Seguir enseñando lo anterior (`keepPreviousData`).** Cada texto es otra clave, así que, para TanStack Query, «exam» y «examen» son consultas distintas. Sin nada más, entre una y otra se vería «Buscando…» y la pantalla parpadearía. Con `placeholderData: keepPreviousData`, se siguen viendo los resultados anteriores hasta que llegan los nuevos, e `isPlaceholderData` dice si lo que se ve es aún lo anterior.
+- **Una consulta que no se lanza (`enabled`).** Con el texto vacío, `enabled: false`: no se pregunta al servidor.
+- **Lo que escribes, dentro de una dirección (`encodeURIComponent`).** En una dirección, `&`, `%`, `?` o `#` tienen significado. `encodeURIComponent("100% & más")` da `100%25%20%26%20m%C3%A1s`, y el servidor lo devuelve a su forma original. Sin eso, `&` cortaría el parámetro.
+- **Claves que ya estaban preparadas.** Como la clave de la búsqueda empieza por `"vistas"`, completar o eliminar una tarea desde los resultados ya funcionaba con lo hecho en la 9B: no ha hecho falta tocar `api/tareas.ts`.
+
+### Pruebas
+
+- **Esperar de verdad, a veces.** En las pruebas de la pantalla, los 300 ms se esperan de verdad: `findBy…` reintenta hasta 1 segundo. `userEvent.type` escribe todas las letras seguidas, así que se comprueba que sale **una sola** petición, no una por letra.
