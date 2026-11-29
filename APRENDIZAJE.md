@@ -715,3 +715,27 @@ Lo que voy aprendiendo en cada fase, explicado con palabras sencillas.
 - **`aria-current="date"`** marca el día de hoy, y **`aria-pressed`** el elegido. Cada día lleva su nombre entero («viernes, 20 de noviembre de 2026»), porque un «20» suelto no dice nada a quien no ve la tabla.
 - **El espacio para el lector de pantalla, otra vez.** «Fecha:» oculto + «Hoy» salía «Fecha:Hoy». Un espacio dentro de un `span` oculto se pierde al juntar los textos; fuera (`{" "}`), no. Lo detectó una prueba, como en la 9B.
 
+
+## Fase 10A — Llegar al calendario y la rejilla del mes
+
+### Componentes
+
+- **Subir el estado.** El mes que estás viendo lo necesitan dos partes de la pantalla: la cabecera (el título y ‹ Hoy ›) y la rejilla de debajo. Si lo guardara una de las dos, la otra no se enteraría al cambiarlo. Por eso se guarda en el componente que contiene a las dos, `PantallaTareas` (`mesVisto`), y este se lo pasa a cada una, junto con la función para cambiarlo (`onCambiar`).
+- **`null` como "lo de siempre".** `mesVisto` es `null` hasta que pulsas ‹ o ›, y entonces se ve el mes de hoy. Así, si la app está abierta a medianoche del último día del mes, el calendario pasa solo al mes siguiente. Si guardara "noviembre" desde el principio, se quedaría en noviembre. **Hoy** vuelve a `null`.
+- **Una tabla de verdad.** La rejilla es un `<table>`: los días de la semana son `<th scope="col">` y cada día es un `<td>`. Con unos `<div>` se vería igual, pero el lector de pantalla no sabría que el 13 está en la columna «viernes».
+- **Se ve una cosa y se oye otra.** Una casilla enseña «13» (`aria-hidden`) y lleva escondido «viernes, 13 de noviembre de 2026» (`solo-lector`). La cabecera enseña «LUN» y se oye «lunes». Hoy lleva `aria-current="date"`, que el lector de pantalla lee como «fecha actual».
+- **Reutilizar antes de escribir.** Las cuentas del mes ya estaban en `utilidades/calendario.ts`, hechas para la ventana «Fecha y hora». La vista de mes solo ha necesitado `rejillaDelMes`, que rellena los huecos con los días de los meses de al lado. Y además reutiliza `semanasDelMes` para saber cuántas semanas hacen falta.
+- **Una función para dos archivos, en un tercero.** `conMayuscula` estaba escondida dentro de `fechas.ts`. Ahora la usa también el título del calendario, así que ha pasado a `utilidades/texto.ts`, como `normalizar` en la 9D.
+
+### CSS
+
+- **`table-layout: fixed`.** Las siete columnas miden lo mismo, haya lo que haya dentro. Sin esto, un día con un título largo ensancharía su columna.
+- **Bordes sin repetir.** Cada casilla dibuja solo su borde derecho y el de abajo. La primera columna añade el de la izquierda, y la primera fila el de arriba. Así no salen bordes dobles entre casillas.
+- **Esquinas redondas en una tabla.** Con `border-collapse: collapse` las esquinas no se pueden redondear. Con `separate` y `border-spacing: 0` se ve igual, y las cuatro casillas de las esquinas llevan su `border-radius`.
+- **Un círculo con dos cifras.** El número de hoy tiene un alto fijo y un ancho mínimo igual, con `border-radius` de la mitad: con «3» es un círculo, y con «13» sigue siéndolo (o una pastilla, si no cabe).
+
+### Pruebas
+
+- **Fijar el día.** `vi.useFakeTimers({ toFake: ["Date"] })` y `vi.setSystemTime(...)` hacen creer a la app que es el 13 de noviembre de 2026. Solo se finge la fecha: los temporizadores siguen siendo de verdad, porque los clics de `userEvent` los necesitan.
+- **Buscar por lo que oye el lector de pantalla.** `getAllByRole("cell")` da las casillas, y `toHaveAccessibleName("lunes, 26 de octubre de 2026")` comprueba el nombre que se oye. Así la prueba vigila a la vez la rejilla y que sea accesible.
+- **Las pruebas, dentro del contenedor.** `node_modules` vive dentro del contenedor del frontend (las librerías de Linux no sirven en Windows), así que las pruebas se lanzan con `docker compose exec frontend npx vitest run`.

@@ -348,14 +348,48 @@ input {
   color: #fff;
 }
 
-/* Las pantallas (fase 9): Tareas y Favoritas. La de ahora, resaltada. */
-.panel__pantallas {
+/* Las pantallas (fases 9 y 10): el selector Tareas | Calendario y, debajo,
+   Favoritas. La de ahora, resaltada. */
+.panel__navegacion {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  gap: 12px;
+}
+
+/* Tareas | Calendario: dos botones juntos sobre un fondo gris; el de la
+   pantalla actual, en blanco y algo levantado, como en el boceto. */
+.panel__selector {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--fondo);
+}
+
+.panel__selector-boton {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 6px;
+  border: none;
+  border-radius: 9px;
+  background: none;
+  color: var(--texto-suave);
+  font: inherit;
+  cursor: pointer;
+}
+
+.panel__selector-boton:hover {
+  color: var(--texto);
+}
+
+.panel__selector-boton[aria-current="page"] {
+  background: var(--superficie);
+  color: var(--texto);
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.12);
 }
 
 .panel__pantalla {
@@ -1874,4 +1908,128 @@ input {
   margin: 0;
   font-size: 0.85rem;
   color: var(--error);
+}
+
+/* --- Calendario (fase 10) ---
+   Como en el boceto: ‹ Hoy › en la cabecera y, debajo, el mes en una
+   tarjeta blanca con una casilla por día. Los nombres de los días van
+   encima de la tarjeta, en gris. */
+
+.calendario {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 16px 24px 24px;
+  overflow: auto;
+}
+
+/* ‹ Hoy ›: botones blancos con borde, del mismo alto. */
+.calendario-botones {
+  display: flex;
+  gap: 8px;
+}
+
+.calendario-botones button {
+  display: grid;
+  place-items: center;
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+  background: var(--superficie);
+  color: var(--texto);
+  cursor: pointer;
+}
+
+.calendario-botones button:hover {
+  background: var(--fondo);
+}
+
+.calendario-botones .calendario-botones__flecha {
+  width: 40px;
+  padding: 0;
+}
+
+/* La tabla del mes. "fixed": las siete columnas, del mismo ancho, sea cual
+   sea lo que haya dentro. Si la tabla es más alta que sus filas (pantalla
+   grande), el navegador reparte lo que sobra entre las filas. */
+.mes {
+  flex: 1;
+  width: 100%;
+  min-width: 640px;
+  table-layout: fixed;
+  /* "separate" (y no "collapse"): así las esquinas pueden ser redondas. */
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.mes th {
+  padding: 0 10px 8px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-align: left;
+  text-transform: uppercase;
+  color: var(--texto-suave);
+}
+
+/* Cada casilla dibuja su borde derecho y el de abajo; la primera columna
+   y la primera fila, también el de fuera. Así no hay bordes dobles. */
+.dia {
+  position: relative; /* para el .solo-lector de dentro */
+  height: 112px;
+  padding: 8px;
+  vertical-align: top;
+  background: var(--superficie);
+  border-right: 1px solid var(--borde);
+  border-bottom: 1px solid var(--borde);
+}
+
+.mes td:first-child {
+  border-left: 1px solid var(--borde);
+}
+
+.mes tbody tr:first-child td {
+  border-top: 1px solid var(--borde);
+}
+
+.mes tbody tr:first-child td:first-child {
+  border-top-left-radius: 16px;
+}
+
+.mes tbody tr:first-child td:last-child {
+  border-top-right-radius: 16px;
+}
+
+.mes tbody tr:last-child td:first-child {
+  border-bottom-left-radius: 16px;
+}
+
+.mes tbody tr:last-child td:last-child {
+  border-bottom-right-radius: 16px;
+}
+
+/* El número del día. Tiene tamaño fijo para que el círculo de hoy sea
+   redondo también con dos cifras. */
+.dia__numero {
+  display: inline-grid;
+  place-items: center;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 4px;
+  border-radius: 13px;
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+/* Los días de los meses de al lado (en noviembre, el 30 de octubre). */
+.dia--otro-mes .dia__numero {
+  color: var(--texto-suave);
+}
+
+/* Hoy: el número en un círculo verde. */
+.dia--hoy .dia__numero {
+  background: var(--verde);
+  color: #fff;
+  font-weight: 700;
 }

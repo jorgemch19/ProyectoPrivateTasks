@@ -10,6 +10,8 @@
 // 9D: con algo escrito en el buscador (arriba a la derecha), en la misma
 // pantalla solo se ven las tareas que lo contienen: en Tareas, las columnas;
 // en Favoritas, las favoritas. Con la X o Escape se ven todas otra vez.
+// Fase 10: con #calendario, el calendario del mes (componentes/
+// VistaCalendario.tsx), con ‹ Hoy › en la cabecera.
 import { DndContext, type DragEndEvent } from "@dnd-kit/core";
 import { horizontalListSortingStrategy, SortableContext } from "@dnd-kit/sortable";
 import { useQueries } from "@tanstack/react-query";
@@ -23,6 +25,11 @@ import { Buscador } from "../componentes/Buscador";
 import { Columna } from "../componentes/Columna";
 import { PanelIzquierdo } from "../componentes/PanelIzquierdo";
 import { PrimeraVez } from "../componentes/PrimeraVez";
+import {
+  BotonesCalendario,
+  TituloCalendario,
+  VistaCalendario,
+} from "../componentes/VistaCalendario";
 import { VistaFavoritas } from "../componentes/VistaFavoritas";
 import {
   masCercana,
@@ -56,6 +63,12 @@ export function PantallaTareas() {
   function buscar(nuevo: string) {
     setBusqueda({ vista, texto: nuevo });
   }
+
+  // Fase 10: el mes que se ve en el calendario ("2026-11-01"), o null para
+  // el mes de hoy. Va aquí porque lo usan la cabecera y la rejilla (ver
+  // componentes/VistaCalendario.tsx). Si sales del calendario y vuelves,
+  // sigue en el mismo mes; al recargar, vuelve al de hoy.
+  const [mesVisto, setMesVisto] = useState<string | null>(null);
 
   const todas = listas.data ?? [];
   const visibles = todas.filter((lista) => lista.visible);
@@ -102,12 +115,23 @@ export function PantallaTareas() {
     </>
   );
 
-  // Qué se ve debajo de la cabecera: Favoritas o las columnas.
-  let titulo: string;
-  let subtitulo: ReactNode;
+  // Qué se ve debajo de la cabecera: Favoritas, el calendario o las columnas.
+  let titulo: ReactNode;
+  let subtitulo: ReactNode = null;
+  // Botones de la cabecera, a la izquierda del buscador (los del calendario).
+  let acciones: ReactNode = null;
   let contenido: ReactNode;
 
-  if (vista === "favoritas") {
+  if (vista === "calendario") {
+    titulo = <TituloCalendario mesVisto={mesVisto} />;
+    acciones = <BotonesCalendario mesVisto={mesVisto} onCambiar={setMesVisto} />;
+    contenido = (
+      <main className="calendario">
+        {estadoListas}
+        {listas.data && <VistaCalendario mesVisto={mesVisto} />}
+      </main>
+    );
+  } else if (vista === "favoritas") {
     titulo = t("panel.favoritas");
     subtitulo = <p className="cabecera__subtitulo">{t("favoritas.subtitulo")}</p>;
     contenido = (
@@ -161,15 +185,18 @@ export function PantallaTareas() {
       <PanelIzquierdo listas={todas} onPantalla={() => buscar("")} />
 
       <div className="pantalla">
-        {/* La cabecera es la misma en las dos pantallas: solo cambian sus
-            textos. Así el buscador está siempre en el mismo sitio y no se
-            vuelve a crear. */}
+        {/* La cabecera es la misma en todas las pantallas: solo cambian sus
+            textos y, en el calendario, los botones ‹ Hoy ›. Así el buscador
+            está siempre en el mismo sitio y no se vuelve a crear. */}
         <header className="cabecera">
           <div>
             <h1 className="cabecera__titulo">{titulo}</h1>
             {subtitulo}
           </div>
-          <Buscador texto={texto} onCambiar={buscar} />
+          <div className="cabecera__acciones">
+            {acciones}
+            <Buscador texto={texto} onCambiar={buscar} />
+          </div>
         </header>
 
         {contenido}

@@ -1,9 +1,10 @@
-// En qué pantalla estás (fase 9): Tareas o Favoritas. Más adelante, también
-// Calendario y Ajustes.
+// En qué pantalla estás (fase 9): Tareas, Favoritas o (fase 10) Calendario.
+// Más adelante, también Ajustes.
 //
 // Se guarda en la DIRECCIÓN de la página, en la parte que va después de "#":
-//   https://tareas.midominio.com/            → Tareas
-//   https://tareas.midominio.com/#favoritas  → Favoritas
+//   https://tareas.midominio.com/             → Tareas
+//   https://tareas.midominio.com/#favoritas   → Favoritas
+//   https://tareas.midominio.com/#calendario  → Calendario
 // Así (decisión 14 de ARQUITECTURA.md):
 // - al recargar, sigues en la misma pantalla;
 // - si caduca la sesión, al volver a entrar vuelves a ella (spec, apartado 5);
@@ -16,7 +17,7 @@
 // dirección está "fuera de React", y React se suscribe a sus cambios.
 import { useSyncExternalStore } from "react";
 
-export const VISTAS = ["tareas", "favoritas"] as const;
+export const VISTAS = ["tareas", "favoritas", "calendario"] as const;
 export type Vista = (typeof VISTAS)[number];
 
 /** La vista de una dirección: "#favoritas" → "favoritas". Lo demás → "tareas". */

@@ -279,6 +279,17 @@ Los 5 segundos del aviso son cosa de la pantalla. El backend no pone límite de 
 - **Mientras buscas, las tareas no se arrastran.** El orden se calcula con las hermanas que se ven, y con tareas escondidas no se sabe dónde va de verdad. Las columnas sí se arrastran.
 - **No hace falta el servidor ni esperar.** Las tareas de las columnas y de Favoritas ya están en la caché. Filtrarlas es instantáneo, así que se filtra con cada tecla.
 
+### Calendario (fase 10)
+
+**De dónde salen las tareas.** El calendario solo enseña tareas pendientes con fecha de las listas **visibles**, y esas ya están en la caché del navegador (son las de las columnas). Por eso no hay dirección nueva en el backend: el calendario las filtra en el navegador, como el buscador de la 9D. Además, al completar una tarea o al ocultar una lista, el calendario cambia al instante, porque comparte la caché (10B).
+
+**En el frontend (10A):**
+
+- **La pantalla, en la dirección:** `#calendario` (`utilidades/navegacion.ts`). El panel tiene arriba el selector **Tareas | Calendario** (`BotonSelector`) y, debajo, Favoritas.
+- **El mes que se ve** lo guarda `PantallaTareas` (`mesVisto`), porque lo usan la cabecera (`TituloCalendario`, `BotonesCalendario`) y la rejilla (`VistaCalendario`), las tres en `componentes/VistaCalendario.tsx`. Es `null` hasta que pulsas ‹ o ›: entonces se ve el mes de hoy (del reloj de la app, `useAhora`), y a medianoche del último día pasa solo al siguiente. **Hoy** vuelve a `null`. No se guarda en la dirección: al recargar, vuelves al mes de hoy.
+- **La rejilla** es una `<table>`: `rejillaDelMes` (`utilidades/calendario.ts`) da las semanas de lunes a domingo, rellenas con los días de los meses de al lado (noviembre de 2026: del 26 de octubre al 6 de diciembre). Cada casilla (`componentes/DiaCalendario.tsx`) enseña el número y lleva escondido el día entero para el lector de pantalla. Hoy, con el número en un círculo verde y `aria-current="date"`.
+- **La cabecera** es la de siempre: en el calendario, los botones ‹ Hoy › van a la izquierda del buscador (`cabecera__acciones`).
+
 ### Sin conexión (fase 14)
 
 - El **service worker** guarda en el móvil los archivos de la app, para que abra aunque no haya red.
@@ -419,3 +430,12 @@ Aprobadas el 29 de noviembre de 2026, con el plan de la Fase 9:
 18. **El texto de la búsqueda no se guarda en la dirección**: al recargar, el buscador sale vacío. Se borra con la X, con Escape o al cambiar de pantalla.
 19. **Al buscar** (9D): una subtarea que coincide se ve con su tarea padre; una tarea que coincide, con todas sus subtareas. Una columna sin coincidencias se queda, con un aviso. «Completadas (n)» cuenta solo las que coinciden y sigue plegada. Las tareas no se arrastran, y la desplegada no desaparece mientras la editas.
 20. **La fecha y la hora se eligen en una ventana propia** (`componentes/SelectorFecha.tsx`), en el centro de la pantalla y con el fondo borroso, en lugar de los selectores del navegador. Tiene atajos (Hoy, Mañana, Próxima semana), el calendario del mes (la semana empieza en lunes) y la hora (Sin hora, 9:00, 12:00, 18:00 u otra escrita a mano). Cada elección se guarda al momento y cierra la ventana. Las cuentas del calendario están en `utilidades/calendario.ts`, y servirán para la vista de mes de la fase 10. Todas las ventanas modales tienen el fondo borroso.
+
+Aprobadas el 29 de noviembre de 2026, con el plan de la Fase 10:
+
+21. **El calendario se alimenta de la caché del navegador**, sin dirección nueva en el backend: solo enseña tareas de listas visibles, que ya están ahí.
+22. **Las subtareas con fecha también salen en el calendario**, como en «2 tareas para hoy».
+23. **El buscador también filtra el calendario**, como las columnas y Favoritas (9D).
+24. **En la dirección solo va `#calendario`**: ni Mes/Semana ni el mes que ves. Al recargar, el mes de hoy.
+25. **La semana empieza en lunes**, como en el boceto y en la ventana «Fecha y hora».
+26. **En la fase 10, pulsar un día no hace nada**: la vista de día llega en la fase 11, y hasta entonces la rejilla ocupa todo el ancho.

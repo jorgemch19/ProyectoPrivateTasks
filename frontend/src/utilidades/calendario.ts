@@ -1,6 +1,6 @@
-// Las cuentas del calendario (ventana "Fecha y hora", y en la fase 10 la
-// vista de mes): los días de un mes en semanas, sumar días y meses, el lunes
-// que viene y leer una hora escrita a mano.
+// Las cuentas del calendario (ventana "Fecha y hora" y, desde la fase 10, la
+// pantalla Calendario): los días de un mes en semanas, sumar días y meses,
+// el lunes que viene y leer una hora escrita a mano.
 //
 // Los días son "de reloj", como en utilidades/fechas.ts: "2026-11-27", sin
 // zona horaria. Para contar se pasan a una fecha a las 00:00 UTC, porque en
@@ -11,6 +11,7 @@
 // La semana empieza en lunes, como en España.
 import i18n from "../traducciones/i18n";
 import { comoFechaUtc } from "./fechas";
+import { conMayuscula } from "./texto";
 
 const MILISEGUNDOS_DIA = 24 * 60 * 60 * 1000;
 
@@ -77,6 +78,29 @@ export function semanasDelMes(dia: string): (string | null)[][] {
   return semanas;
 }
 
+/** El día 1 del mes en el que está `dia`: "2026-11-29" → "2026-11-01". */
+export function primeroDelMes(dia: string): string {
+  return `${dia.slice(0, 7)}-01`;
+}
+
+/**
+ * Las semanas de la vista de mes (fase 10), de lunes a domingo. Son las
+ * mismas que las de semanasDelMes, pero los huecos se rellenan con los días
+ * de los meses de al lado, como en el boceto:
+ *
+ *   noviembre de 2026: del lunes 26 de octubre al domingo 6 de diciembre.
+ */
+export function rejillaDelMes(dia: string): string[][] {
+  const primero = primeroDelMes(dia);
+  // El lunes de la semana del día 1 (si el día 1 es lunes, él mismo).
+  const inicio = sumarDias(primero, -diaDeLaSemana(primero));
+  // Cuántas semanas hacen falta (de 4 a 6): las mismas que semanasDelMes.
+  const cuantas = semanasDelMes(primero).length;
+  return Array.from({ length: cuantas }, (_, semana) =>
+    Array.from({ length: 7 }, (_, diaSemana) => sumarDias(inicio, semana * 7 + diaSemana)),
+  );
+}
+
 /** Formatea un día con Intl, en el idioma de la app. */
 function formatear(dia: string, opciones: Intl.DateTimeFormatOptions): string {
   return new Intl.DateTimeFormat(i18n.language, { ...opciones, timeZone: "UTC" }).format(
@@ -87,6 +111,11 @@ function formatear(dia: string, opciones: Intl.DateTimeFormatOptions): string {
 /** "noviembre de 2026": el título del calendario. */
 export function nombreMes(dia: string): string {
   return formatear(dia, { month: "long", year: "numeric" });
+}
+
+/** "Noviembre de 2026": el título de la pantalla Calendario (fase 10). */
+export function tituloMes(dia: string): string {
+  return conMayuscula(nombreMes(dia));
 }
 
 /** "domingo, 29 de noviembre de 2026": lo que lee el lector de pantalla. */
@@ -100,15 +129,17 @@ export function diaCorto(dia: string): string {
 }
 
 /**
- * Los días de la semana, de lunes a domingo: la inicial ("L", "M", "X"…) y
- * el nombre entero ("lunes"…), para la cabecera del calendario.
+ * Los días de la semana, de lunes a domingo: la inicial ("L", "M", "X"…),
+ * el nombre corto ("lun", "mar"…, para la vista de mes de la fase 10) y el
+ * nombre entero ("lunes"…), para la cabecera del calendario.
  */
-export function diasDeLaSemana(): { inicial: string; nombre: string }[] {
+export function diasDeLaSemana(): { inicial: string; corto: string; nombre: string }[] {
   // El 1 de enero de 2024 fue lunes: sus siete días dan los nombres.
   return Array.from({ length: 7 }, (_, n) => {
     const dia = sumarDias("2024-01-01", n);
     return {
       inicial: formatear(dia, { weekday: "narrow" }).toUpperCase(),
+      corto: formatear(dia, { weekday: "short" }),
       nombre: formatear(dia, { weekday: "long" }),
     };
   });

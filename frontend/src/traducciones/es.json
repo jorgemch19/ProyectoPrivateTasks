@@ -5,6 +5,7 @@
   },
   "panel": {
     "tareas": "Tareas",
+    "calendario": "Calendario",
     "favoritas": "Favoritas",
     "pantallas": "Pantallas",
     "listas": "Listas",
@@ -15,6 +16,11 @@
     "paraHoy_zero": "nada para hoy",
     "paraHoy_one": "{{count}} tarea para hoy",
     "paraHoy_other": "{{count}} tareas para hoy"
+  },
+  "calendario": {
+    "hoy": "Hoy",
+    "mesAnterior": "Mes anterior",
+    "mesSiguiente": "Mes siguiente"
   },
   "favoritas": {
     "subtitulo": "Las tareas con estrella de todas tus listas",

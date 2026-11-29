@@ -3,15 +3,18 @@
 // y el botón para mostrarla u ocultarla), "Nueva lista" y, abajo, "Cerrar
 // sesión".
 //
-// Solo tiene lo que ya funciona (decisión de la fase 8): Calendario y
-// Ajustes llegarán en sus fases.
+// Solo tiene lo que ya funciona (decisión de la fase 8): Ajustes llegará en
+// su fase.
 //
 // Fase 9: arriba, las pantallas: Tareas y Favoritas (con cuántas favoritas
 // pendientes hay). La pantalla elegida se guarda en la dirección
 // (utilidades/navegacion.ts). Al pulsar una, se borra la búsqueda (9C).
+// Fase 10: Tareas y Calendario van juntos en un selector, como en el boceto;
+// Favoritas, debajo.
 //
 // Spec: una lista oculta deja de verse como columna, pero sigue aquí.
 import {
+  CalendarDays,
   Check,
   Eye,
   EyeOff,
@@ -52,26 +55,30 @@ export function PanelIzquierdo({ listas, onPantalla }: Props) {
         {t("app.titulo")}
       </div>
 
-      <nav aria-label={t("panel.pantallas")}>
-        <ul className="panel__pantallas">
-          <li>
-            <BotonPantalla
-              vista="tareas"
-              Icono={ListChecks}
-              texto={t("panel.tareas")}
-              onPulsar={onPantalla}
-            />
-          </li>
-          <li>
-            <BotonPantalla
-              vista="favoritas"
-              Icono={Star}
-              texto={t("panel.favoritas")}
-              contador={<ContadorFavoritas />}
-              onPulsar={onPantalla}
-            />
-          </li>
-        </ul>
+      <nav className="panel__navegacion" aria-label={t("panel.pantallas")}>
+        {/* Fase 10: arriba, el selector Tareas | Calendario, como en el
+            boceto: dos botones juntos, el de la pantalla actual en blanco. */}
+        <div className="panel__selector">
+          <BotonSelector
+            vista="tareas"
+            Icono={ListChecks}
+            texto={t("panel.tareas")}
+            onPulsar={onPantalla}
+          />
+          <BotonSelector
+            vista="calendario"
+            Icono={CalendarDays}
+            texto={t("panel.calendario")}
+            onPulsar={onPantalla}
+          />
+        </div>
+        <BotonPantalla
+          vista="favoritas"
+          Icono={Star}
+          texto={t("panel.favoritas")}
+          contador={<ContadorFavoritas />}
+          onPulsar={onPantalla}
+        />
       </nav>
 
       <nav className="panel__seccion" aria-labelledby={idTitulo}>
@@ -126,6 +133,35 @@ function BotonPantalla({ vista, Icono, texto, contador, onPulsar }: PropsBotonPa
           ("Favoritas 2 pendientes", no "Favoritas2 pendientes"). En un
           flex, un espacio suelto no ocupa sitio. */}{" "}
       {contador}
+    </button>
+  );
+}
+
+type PropsBotonSelector = {
+  vista: Vista;
+  Icono: LucideIcon;
+  texto: string;
+  onPulsar?: () => void;
+};
+
+/**
+ * Un botón del selector Tareas | Calendario (fase 10). Hace lo mismo que
+ * BotonPantalla, pero se ve como una de las dos mitades del selector.
+ */
+function BotonSelector({ vista, Icono, texto, onPulsar }: PropsBotonSelector) {
+  const actual = useVista() === vista;
+  return (
+    <button
+      type="button"
+      className="panel__selector-boton"
+      aria-current={actual ? "page" : undefined}
+      onClick={() => {
+        onPulsar?.();
+        irA(vista);
+      }}
+    >
+      <Icono size={16} aria-hidden="true" />
+      {texto}
     </button>
   );
 }

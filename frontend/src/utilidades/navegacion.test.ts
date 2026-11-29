@@ -10,6 +10,7 @@ describe("vistaDe", () => {
     ["#", "tareas"],
     ["#favoritas", "favoritas"],
     ["favoritas", "favoritas"],
+    ["#calendario", "calendario"],
     ["#tareas", "tareas"],
     ["#algo-que-no-existe", "tareas"],
     ["#Favoritas", "tareas"],

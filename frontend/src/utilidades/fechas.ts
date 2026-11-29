@@ -10,6 +10,7 @@
 // y ya sabe español e inglés (fase 12).
 import type { Tarea } from "../api/tareas";
 import i18n from "../traducciones/i18n";
+import { conMayuscula } from "./texto";
 
 const MILISEGUNDOS_DIA = 24 * 60 * 60 * 1000;
 
@@ -68,7 +69,6 @@ export function formatearHora(hora: string): string {
   }).format(new Date(Date.UTC(2000, 0, 1, horas, minutos)));
 }
 
-const conMayuscula = (texto: string) => texto.charAt(0).toUpperCase() + texto.slice(1);
 
 /**
  * El texto de la fecha de una tarea (spec, "Fechas relativas"):

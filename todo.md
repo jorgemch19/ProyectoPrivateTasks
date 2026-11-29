@@ -284,12 +284,31 @@ Decisiones: una ventana propia en el centro de la pantalla, con el fondo borroso
 
 ## Fase 10 — Calendario: mes y semana
 
-- [ ] Consulta de tareas por rango de fechas
-- [ ] Vista de mes
-- [ ] Vista de semana
-- [ ] Etiquetas con color e icono, y "+N" en días llenos
+Decisiones: las tareas salen de la caché del navegador, sin dirección nueva en el backend (sustituye a «Consulta de tareas por rango de fechas»); también salen las subtareas con fecha; el buscador también filtra las etiquetas del calendario; en la dirección solo va `#calendario` (al recargar, el mes de hoy); la semana empieza en lunes; en esta fase, pulsar un día no hace nada (la vista de día es de la fase 11).
+
+### 10A — Llegar al calendario y la rejilla del mes
+
+- [x] `#calendario` en la dirección
+- [x] Panel: selector Tareas | Calendario y, debajo, Favoritas
+- [x] Cabecera con «Noviembre de 2026», ‹ Hoy › y el buscador
+- [x] Rejilla del mes (`rejillaDelMes` en `utilidades/calendario.ts`): empieza en lunes, días de los meses de al lado en gris, hoy en un círculo verde
+- [x] Pruebas automáticas (frontend: 355 con Vitest, 13 de ellas nuevas)
+- [ ] Probarlo y hacer commit
+
+### 10B — Las tareas en el mes
+
+- [ ] Tareas pendientes con fecha de las listas visibles, desde la caché (también subtareas)
+- [ ] Etiquetas con el icono y el color de su lista, hora y título; vencidas en rojo
+- [ ] Días llenos: 2 etiquetas, iconos de colores y «+N»
+- [ ] El buscador filtra las etiquetas
 - [ ] Pruebas automáticas
-- [ ] Probarlo, hacer commit y actualizar el VPS
+- [ ] Probarlo y hacer commit
+
+### 10C — Vista de semana
+
+- [ ] Selector Mes | Semana y vista de semana
+- [ ] Pruebas automáticas
+- [ ] Probarlo, hacer commit y actualizar el VPS (junto con la 9D y el selector de fecha)
 
 ## Fase 11 — Calendario: vista de día
 

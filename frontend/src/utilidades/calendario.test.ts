@@ -7,10 +7,13 @@ import {
   leerHora,
   nombreDia,
   nombreMes,
+  primeroDelMes,
   proximoLunes,
+  rejillaDelMes,
   semanasDelMes,
   sumarDias,
   sumarMeses,
+  tituloMes,
 } from "./calendario";
 
 describe("sumarDias", () => {
@@ -102,6 +105,65 @@ describe("nombres", () => {
       "D",
     ]);
     expect(diasDeLaSemana()[0].nombre).toBe("lunes");
+    expect(diasDeLaSemana().map((dia) => dia.corto)).toEqual([
+      "lun",
+      "mar",
+      "mié",
+      "jue",
+      "vie",
+      "sáb",
+      "dom",
+    ]);
+  });
+
+  it("el título de la pantalla Calendario empieza en mayúscula", () => {
+    expect(tituloMes("2026-11-29")).toBe("Noviembre de 2026");
+  });
+});
+
+describe("rejillaDelMes (fase 10)", () => {
+  it("primeroDelMes da el día 1", () => {
+    expect(primeroDelMes("2026-11-29")).toBe("2026-11-01");
+    expect(primeroDelMes("2026-11-01")).toBe("2026-11-01");
+  });
+
+  it("noviembre de 2026, como en el boceto: del 26 de octubre al 6 de diciembre", () => {
+    const semanas = rejillaDelMes("2026-11-13");
+
+    expect(semanas).toHaveLength(6);
+    expect(semanas[0]).toEqual([
+      "2026-10-26",
+      "2026-10-27",
+      "2026-10-28",
+      "2026-10-29",
+      "2026-10-30",
+      "2026-10-31",
+      "2026-11-01",
+    ]);
+    expect(semanas[5].at(-1)).toBe("2026-12-06");
+  });
+
+  it("febrero de 2027 empieza en lunes y tiene 28 días: cuatro semanas justas", () => {
+    const semanas = rejillaDelMes("2027-02-01");
+
+    expect(semanas).toHaveLength(4);
+    expect(semanas[0][0]).toBe("2027-02-01");
+    expect(semanas[3][6]).toBe("2027-02-28");
+  });
+
+  it("pasa de año sin problemas: diciembre de 2026 acaba en enero de 2027", () => {
+    const semanas = rejillaDelMes("2026-12-31");
+
+    expect(semanas[0][0]).toBe("2026-11-30");
+    expect(semanas.at(-1)!.at(-1)).toBe("2027-01-03");
+  });
+
+  it("cada semana va de lunes a domingo, con días seguidos", () => {
+    const dias = rejillaDelMes("2026-03-15").flat();
+
+    expect(diaDeLaSemana(dias[0])).toBe(0);
+    expect(diaDeLaSemana(dias.at(-1)!)).toBe(6);
+    dias.slice(1).forEach((dia, n) => expect(dia).toBe(sumarDias(dias[n], 1)));
   });
 });
 
