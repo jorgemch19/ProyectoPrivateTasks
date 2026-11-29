@@ -56,7 +56,11 @@ def ver_favoritas(sesion: SesionBD):
 @router.post("", response_model=TareaLeer, status_code=status.HTTP_201_CREATED)
 def crear_tarea(datos: TareaCrear, sesion: SesionBD):
     return tareas.crear_tarea(
-        sesion, datos.lista_id, datos.titulo, tarea_padre_id=datos.tarea_padre_id
+        sesion,
+        datos.lista_id,
+        datos.titulo,
+        tarea_padre_id=datos.tarea_padre_id,
+        fecha=datos.fecha,
     )
 
 

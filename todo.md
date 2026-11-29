@@ -269,7 +269,7 @@ Decisiones: el buscador filtra, en la misma pantalla, las columnas visibles o la
 - [x] Quitar la pantalla de resultados, la espera de 300 ms y `GET /api/tasks/search`
 - [x] Pruebas automáticas (backend: 224 con pytest; frontend: 280 con Vitest, 29 de ellas nuevas)
 - [x] Probarlo y hacer commit
-- [ ] Actualizar el VPS
+- [x] Actualizar el VPS
 
 ## Extra — Elegir fecha y hora
 
@@ -311,13 +311,32 @@ Decisiones: las tareas salen de la caché del navegador, sin dirección nueva en
 - [x] Vista de semana: una fila de casillas altas, título «9–15 nov 2026», hasta 10 etiquetas por día
 - [x] ‹ › de semana en semana; al cambiar de modo, la semana del día 1 del mes que ves (o la de hoy) y vuelta a su mes
 - [x] Pruebas automáticas (frontend: 383 con Vitest, 12 de ellas nuevas)
-- [ ] Probarlo y hacer commit
+- [x] Probarlo y hacer commit
 - [ ] Actualizar el VPS (junto con la 9D y el selector de fecha)
 
 ## Fase 11 — Calendario: vista de día
 
-- [ ] Vista de día ordenada por hora
-- [ ] Crear tareas desde un día eligiendo la lista
+Decisiones: la vista de día es un panel a la derecha del calendario, como en el boceto, en Mes y en Semana (se abre al pulsar un día, se cierra con la X, no va en la dirección); sus tareas son como las de Favoritas (completar, estrella, ⋮ y desplegar); solo pendientes, y el buscador también lo filtra; al crear, solo listas visibles (por defecto la primera, recuerda la última elegida); `POST /api/tasks` acepta `fecha`, sin hora.
+
+### 11A — Backend: crear una tarea con fecha
+
+- [x] `POST /api/tasks` acepta `fecha` opcional (sin hora; si se envía `hora`, se ignora)
+- [x] Pruebas automáticas (backend: 232 con pytest, 8 de ellas nuevas)
+- [x] Probarlo con peticiones HTTP reales (backend en marcha, sesión temporal, todo borrado al acabar)
+- [ ] Hacer commit
+
+### 11B — Frontend: abrir un día
+
+- [ ] Pulsar un día abre el panel a la derecha (Mes y Semana); el día abierto con borde verde; X para cerrar
+- [ ] Título, contador y las tareas pendientes del día (como en Favoritas), por hora y las de todo el día al final
+- [ ] El buscador también filtra el panel
+- [ ] Pruebas automáticas
+- [ ] Probarlo y hacer commit
+
+### 11C — Frontend: crear tareas desde el día
+
+- [ ] «Nueva tarea para este día»: título, Lista (solo visibles) y Añadir
+- [ ] Título vacío no crea nada; error con Reintentar
 - [ ] Pruebas automáticas
 - [ ] Probarlo, hacer commit y actualizar el VPS
 

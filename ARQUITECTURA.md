@@ -105,7 +105,7 @@ El frontend y el backend se hablan con **peticiones HTTP**. Cada petición es un
 | `GET /api/lists` | Dame mis listas (visibles y ocultas, cada una con su contador de pendientes) |
 | `POST /api/lists` | Crea una lista |
 | `GET /api/lists/{id}/tasks` | Dame las tareas de esta lista |
-| `POST /api/tasks` | Crea una tarea |
+| `POST /api/tasks` | Crea una tarea (desde la fase 11, también con su `fecha`, al crearla desde un día del calendario) |
 | `PATCH /api/tasks/{id}` | Cambia algo de una tarea (título, hecha, favorita...) |
 | `DELETE /api/tasks/{id}` | Borra una tarea (en realidad la marca como borrada) y la devuelve |
 | `POST /api/tasks/{id}/move` | La mueve a otra lista (fase 6) |
@@ -454,3 +454,11 @@ Aprobadas el 29 de noviembre de 2026, con el plan de la Fase 10:
 24. **En la dirección solo va `#calendario`**: ni Mes/Semana ni el mes que ves. Al recargar, el mes de hoy.
 25. **La semana empieza en lunes**, como en el boceto y en la ventana «Fecha y hora».
 26. **En la fase 10, pulsar un día no hace nada**: la vista de día llega en la fase 11, y hasta entonces la rejilla ocupa todo el ancho.
+
+Aprobadas el 29 de noviembre de 2026, con el plan de la Fase 11:
+
+27. **La vista de día es un panel a la derecha del calendario**, como en el boceto, en Mes y en Semana. Se abre al pulsar un día y se cierra con la X. No va en la dirección.
+28. **Las tareas del panel son como las de Favoritas**: completar, estrella, ⋮ y desplegar.
+29. **El panel enseña solo las pendientes** (como el calendario), y el buscador también lo filtra.
+30. **Al crear desde un día, solo se eligen listas visibles**: por defecto la primera, y recuerda la última elegida.
+31. **`POST /api/tasks` acepta `fecha`, sin hora**: la tarea nace con su fecha en un solo paso. La hora se pone después, al editarla.

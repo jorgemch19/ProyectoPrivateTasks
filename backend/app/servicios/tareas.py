@@ -1,5 +1,5 @@
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from typing import Any
 
 from sqlalchemy import func, select
@@ -64,6 +64,7 @@ def crear_tarea(
     lista_id: uuid.UUID,
     titulo: str,
     tarea_padre_id: uuid.UUID | None = None,
+    fecha: date | None = None,
 ) -> Tarea:
     """Crea una tarea o, si trae `tarea_padre_id`, una subtarea.
 
@@ -71,6 +72,8 @@ def crear_tarea(
       recibe una posición menor que la de todas las tareas principales.
     - Subtarea: aparece la última dentro de su tarea padre (como en Google
       Tasks). Su posición solo se compara con la de sus hermanas.
+    - Con `fecha` (fase 11, crear desde un día del calendario), nace con
+      esa fecha y sin hora (todo el día).
     """
     obtener_lista(sesion, lista_id)
 
@@ -97,6 +100,7 @@ def crear_tarea(
         lista_id=lista_id,
         tarea_padre_id=tarea_padre_id,
         titulo=titulo,
+        fecha=fecha,
         posicion=posicion,
     )
     sesion.add(tarea)

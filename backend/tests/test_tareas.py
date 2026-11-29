@@ -56,6 +56,78 @@ def test_cada_lista_tiene_sus_tareas(cliente, crear_lista, crear_tarea):
     assert titulos(cliente, casa["id"]) == ["Fregar"]
 
 
+def test_crear_tarea_con_fecha(cliente, crear_lista):
+    """Fase 11: desde un día del calendario, la tarea nace con esa fecha."""
+    lista = crear_lista()
+
+    respuesta = cliente.post(
+        "/api/tasks",
+        json={"lista_id": lista["id"], "titulo": "Examen", "fecha": "2026-11-13"},
+    )
+
+    assert respuesta.status_code == 201
+    assert respuesta.json()["fecha"] == "2026-11-13"
+    # Sin hora: es una tarea de todo el día.
+    assert respuesta.json()["hora"] is None
+    guardada = cliente.get(f"/api/lists/{lista['id']}/tasks").json()[0]
+    assert guardada["fecha"] == "2026-11-13"
+
+
+def test_crear_tarea_sin_fecha_sigue_igual(cliente, crear_lista):
+    lista = crear_lista()
+
+    respuesta = cliente.post(
+        "/api/tasks", json={"lista_id": lista["id"], "titulo": "Comprar pan"}
+    )
+
+    assert respuesta.json()["fecha"] is None
+
+
+def test_al_crear_no_se_pone_hora(cliente, crear_lista):
+    """La hora se pone después, al editar la tarea: al crear, se ignora."""
+    lista = crear_lista()
+
+    respuesta = cliente.post(
+        "/api/tasks",
+        json={
+            "lista_id": lista["id"],
+            "titulo": "Examen",
+            "fecha": "2026-11-13",
+            "hora": "09:00",
+        },
+    )
+
+    assert respuesta.status_code == 201
+    assert respuesta.json()["hora"] is None
+
+
+def test_una_tarea_nueva_con_fecha_tambien_aparece_la_primera(
+    cliente, crear_lista, crear_tarea
+):
+    lista = crear_lista()
+    crear_tarea(lista["id"], "Antes")
+
+    cliente.post(
+        "/api/tasks",
+        json={"lista_id": lista["id"], "titulo": "Con fecha", "fecha": "2026-11-13"},
+    )
+
+    assert titulos(cliente, lista["id"]) == ["Con fecha", "Antes"]
+
+
+@pytest.mark.parametrize("fecha", ["13/11/2026", "2026-02-30", "mañana", ""])
+def test_fecha_mal_escrita_no_crea_la_tarea(cliente, crear_lista, fecha):
+    lista = crear_lista()
+
+    respuesta = cliente.post(
+        "/api/tasks",
+        json={"lista_id": lista["id"], "titulo": "Examen", "fecha": fecha},
+    )
+
+    assert respuesta.status_code == 422
+    assert titulos(cliente, lista["id"]) == []
+
+
 @pytest.mark.parametrize("titulo", ["", "   "])
 def test_titulo_vacio_no_crea_la_tarea(cliente, crear_lista, titulo):
     """Spec, apartado 5: título vacío al crear una tarea → no se crea."""

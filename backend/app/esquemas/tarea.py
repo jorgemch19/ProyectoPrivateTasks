@@ -31,6 +31,11 @@ class TareaCrear(BaseModel):
     titulo: TituloTarea
     # Solo para crear una subtarea: la tarea de la que cuelga.
     tarea_padre_id: uuid.UUID | None = None
+    # Fase 11: al crear una tarea desde un día del calendario, nace con esa
+    # fecha ("2026-11-13"), en un solo paso. Sin hora: la hora se pone
+    # después, al editar la tarea. (Si se envía "hora", se ignora, como
+    # cualquier campo que el esquema no conoce.)
+    fecha: date | None = None
 
 
 class TareaCambiar(BaseModel):

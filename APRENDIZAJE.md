@@ -776,3 +776,11 @@ Lo que voy aprendiendo en cada fase, explicado con palabras sencillas.
 ### Herramientas
 
 - **Git Bash cambia las rutas.** Al escribir `/tmp/algo` en Git Bash, lo convierte en una ruta de Windows (`C:/Users/.../Temp/algo`) antes de pasarla a un programa. Si ese programa es `docker compose exec`, la ruta llega al contenedor, que es Linux, y allí es una carpeta relativa: acabó creando una carpeta `C:` dentro de `frontend/`. Se evita con `MSYS_NO_PATHCONV=1` delante del comando.
+
+## Fase 11A — Crear una tarea con fecha (backend)
+
+- **Un campo opcional en un esquema.** `fecha: date | None = None` en `TareaCrear`: si el frontend no la envía, vale `None` y todo sigue como antes. Así, las columnas, que crean tareas sin fecha, no han tenido que cambiar.
+- **Pydantic comprueba la fecha.** Como el campo es de tipo `date`, «13/11/2026», «2026-02-30» (no existe) o «mañana» dan un **422** antes de llegar al servicio, sin escribir ninguna comprobación a mano.
+- **Lo que el esquema no conoce, se ignora.** Si se envía `"hora"` al crear, Pydantic lo descarta, porque `TareaCrear` no tiene ese campo. Hay una prueba que lo vigila: la tarea se crea sin hora.
+- **En un solo paso.** Crear la tarea y después ponerle la fecha con un `PATCH` serían dos peticiones: si fallara la segunda, quedaría una tarea sin fecha que no saldría en el día donde la creaste. Con la fecha en el `POST`, o se crea entera o no se crea.
+- **Probar contra el servidor de verdad sin la contraseña.** Un script dentro del contenedor del backend (`docker compose exec -T backend python - < script.py`) usa las piezas de la propia app: crea una sesión temporal en la base de datos (como `iniciar_sesion`, pero sin comprobar la contraseña), hace las peticiones a `http://localhost:8000` con su cookie y, en un `finally`, borra la lista de prueba, sus tareas y la sesión. `finally` se ejecuta aunque algo falle por el camino, así que no queda basura en tus datos.
