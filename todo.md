@@ -257,7 +257,7 @@ Decisiones: la pantalla en la que estás se guarda en la dirección (`#favoritas
 - [x] Resultados con su lista; las completadas en Completadas (n) abierta; estado vacío
 - [x] Completar, editar, eliminar y mover desde los resultados (con las mismas claves de caché que Favoritas)
 - [x] Pruebas automáticas (frontend: 271 con Vitest, 19 de ellas nuevas)
-- [ ] Probarlo, hacer commit y actualizar el VPS
+- [x] Probarlo, hacer commit y actualizar el VPS
 
 ## Fase 10 — Calendario: mes y semana
 
