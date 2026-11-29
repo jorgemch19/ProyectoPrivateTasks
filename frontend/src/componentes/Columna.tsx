@@ -4,10 +4,17 @@
 //
 // La cabecera tiene el menú de la lista (fase 6): cambiar el nombre (en la
 // propia cabecera) y eliminarla (con confirmación).
+//
+// Fase 7: el botón ⇅ elige el orden (Mi orden o Fecha), y las tareas
+// pendientes se ordenan arrastrándolas. Cada tarea solo se mueve entre sus
+// "hermanas": las tareas, entre las tareas; las subtareas, dentro de su tarea.
+import { DndContext, type DragEndEvent, type UniqueIdentifier } from "@dnd-kit/core";
+import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useCambiarLista, type Lista } from "../api/listas";
+import { useReordenarTarea } from "../api/orden";
 import {
   useCambiarTarea,
   useCrearTarea,
@@ -16,11 +23,20 @@ import {
   useTareas,
   type Tarea,
 } from "../api/tareas";
+import {
+  masCercana,
+  soloVertical,
+  useAccesibilidadArrastre,
+  useSensoresArrastre,
+} from "../utilidades/arrastre";
+import { reordenar } from "../utilidades/reordenar";
 import { agruparTareas, type Grupo } from "../utilidades/subtareas";
 import { Completadas } from "./Completadas";
 import { Confirmacion } from "./Confirmacion";
 import { FilaTarea } from "./FilaTarea";
+import { GrupoTareas, type OpcionesFila } from "./GrupoTareas";
 import { MenuLista } from "./MenuLista";
+import { MenuOrden } from "./MenuOrden";
 
 type Props = {
   lista: Lista;
@@ -44,19 +60,49 @@ export function Columna({ lista, listas, onEliminar }: Props) {
   const cambiar = useCambiarTarea(lista.id);
   const eliminar = useEliminarTarea(lista.id);
   const mover = useMoverTarea(lista.id);
+  const reordenarTarea = useReordenarTarea();
   const otrasListas = listas.filter((otra) => otra.id !== lista.id);
 
   // El backend manda tareas y subtareas mezcladas: aquí se agrupan.
   // `pendientes` solo tiene tareas principales, así que su número es el del
   // contador de la cabecera (spec: sin contar subtareas).
   const todas = tareas.data ?? [];
-  const { pendientes, completadas } = agruparTareas(todas);
+  const { pendientes, completadas } = agruparTareas(todas, lista.modo_orden);
+
+  // Las HERMANAS de cada tarea pendiente, en el orden en que se ven: entre
+  // ellas se puede mover. Para una tarea, las demás tareas; para una
+  // subtarea, las demás subtareas de su tarea.
+  const hermanas = new Map<UniqueIdentifier, string[]>();
+  const principales = pendientes.map((grupo) => grupo.tarea.id);
+  for (const grupo of pendientes) {
+    hermanas.set(grupo.tarea.id, principales);
+    const ids = grupo.subtareas.map((subtarea) => subtarea.id);
+    ids.forEach((id) => hermanas.set(id, ids));
+  }
+
+  const sensores = useSensoresArrastre();
+  const accesibilidad = useAccesibilidadArrastre(
+    (id) => todas.find((tarea) => tarea.id === id)?.titulo ?? "",
+  );
+
+  /** Al soltar: si ha cambiado de sitio, se guarda (cambio optimista). */
+  function alSoltar({ active, over }: DragEndEvent) {
+    const ids = hermanas.get(active.id);
+    if (!over || !ids) {
+      return;
+    }
+    const resultado = reordenar(ids, String(active.id), String(over.id));
+    const tarea = todas.find((otra) => otra.id === active.id);
+    if (resultado && tarea) {
+      reordenarTarea.mutate({ lista, tarea, ...resultado });
+    }
+  }
 
   /** Termina de cambiar el nombre: `nombre` es el nuevo, o null si no cambia. */
   function terminarRenombrar(nombre: string | null) {
     setRenombrando(false);
     if (nombre !== null && nombre !== lista.nombre) {
-      cambiarLista.mutate({ id: lista.id, nombre });
+      cambiarLista.mutate({ id: lista.id, cambios: { nombre } });
     }
   }
 
@@ -83,24 +129,29 @@ export function Columna({ lista, listas, onEliminar }: Props) {
     setTexto("");
   }
 
-  /** Una fila de primer nivel y, debajo, sus subtareas con sangría. */
-  function pintarGrupo(grupo: Grupo) {
-    return [
-      pintarFila(grupo.tarea, { padreTitulo: grupo.padreTitulo }),
-      ...grupo.subtareas.map((subtarea) => pintarFila(subtarea, { esSubtarea: true })),
-    ];
+  /** Una tarea y, dentro, sus subtareas con sangría. */
+  function pintarGrupo(grupo: Grupo, arrastrable: boolean) {
+    return (
+      <GrupoTareas
+        key={grupo.tarea.id}
+        grupo={grupo}
+        arrastrable={arrastrable}
+        abierta={abierta}
+        pintarFila={pintarFila}
+      />
+    );
   }
 
   function pintarFila(
     tarea: Tarea,
-    { esSubtarea = false, padreTitulo }: { esSubtarea?: boolean; padreTitulo?: string },
+    { esSubtarea = false, padreTitulo, arrastre }: OpcionesFila,
   ) {
     return (
       <FilaTarea
-        key={tarea.id}
         tarea={tarea}
         esSubtarea={esSubtarea}
         padreTitulo={padreTitulo}
+        arrastre={arrastre}
         abierta={abierta === tarea.id}
         onAbrir={() => setAbierta(tarea.id)}
         onPlegar={() => setAbierta(null)}
@@ -121,6 +172,13 @@ export function Columna({ lista, listas, onEliminar }: Props) {
           ) : (
             <h2 className="columna__nombre">{lista.nombre}</h2>
           )}
+          <MenuOrden
+            nombre={lista.nombre}
+            modo={lista.modo_orden}
+            onElegir={(modo_orden) =>
+              cambiarLista.mutate({ id: lista.id, cambios: { modo_orden } })
+            }
+          />
           <MenuLista
             nombre={lista.nombre}
             onRenombrar={() => setRenombrando(true)}
@@ -128,8 +186,11 @@ export function Columna({ lista, listas, onEliminar }: Props) {
           />
         </div>
         {tareas.data && (
+          // Como en el boceto: "4 pendientes · Orden manual".
           <p className="columna__resumen">
-            {t("listas.pendientes", { count: pendientes.length })}
+            <span>{t("listas.pendientes", { count: pendientes.length })}</span>
+            {" · "}
+            <span>{t(lista.modo_orden === "fecha" ? "orden.porFecha" : "orden.manual")}</span>
           </p>
         )}
       </header>
@@ -176,13 +237,25 @@ export function Columna({ lista, listas, onEliminar }: Props) {
           <p className="columna__mensaje">{t("tareas.ninguna")}</p>
         )}
 
-        {/* flatMap: cada grupo da varias filas (la tarea y sus subtareas), y
-            todas van seguidas en la misma lista. */}
-        <ul className="columna__tareas">{pendientes.flatMap(pintarGrupo)}</ul>
+        {/* La zona de arrastre, solo en vertical. Cada tarea solo se puede
+            soltar entre sus hermanas (ver GrupoTareas). */}
+        <DndContext
+          sensors={sensores}
+          collisionDetection={masCercana}
+          modifiers={[soloVertical]}
+          onDragEnd={alSoltar}
+          accessibility={accesibilidad}
+        >
+          <SortableContext items={principales} strategy={verticalListSortingStrategy}>
+            <ul className="columna__tareas">
+              {pendientes.map((grupo) => pintarGrupo(grupo, true))}
+            </ul>
+          </SortableContext>
 
-        <Completadas cantidad={completadas.length}>
-          {completadas.flatMap(pintarGrupo)}
-        </Completadas>
+          <Completadas cantidad={completadas.length}>
+            {completadas.map((grupo) => pintarGrupo(grupo, false))}
+          </Completadas>
+        </DndContext>
       </div>
     </section>
   );

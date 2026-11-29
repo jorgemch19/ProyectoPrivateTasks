@@ -2,12 +2,16 @@
 // se sustituye fetch por una función que responde lo que cada prueba necesita.
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { cambiarEnLista, quitarConSubtareas, type Tarea } from "../api/tareas";
+import { arrastrarConTeclado, simularTamanos } from "../pruebas/arrastre";
 import { backendFalso, llamadas, respuestaJson } from "../pruebas/backendFalso";
 import { listaDePrueba, tareaDePrueba } from "../pruebas/datos";
+import { avisoActual, buscarAviso } from "../pruebas/avisos";
 import { pintarConProveedores } from "../pruebas/pintar";
+import { ordenarTareas } from "../utilidades/ordenarTareas";
+import { aplicarOrden } from "../utilidades/reordenar";
 import { Columna } from "./Columna";
 
 const lista = listaDePrueba("lista-1", "Trabajo", 0);
@@ -30,6 +34,9 @@ function pintarColumna() {
  *
  * Cada cambio da a la tarea una versión nueva ("v1", "v2"...). "Deshacer"
  * devuelve las tareas a como estaban antes del último cambio.
+ *
+ * "reorder" (fase 7) coloca la tarea detrás de `despues_de` entre sus
+ * hermanas, como el backend, y responde con la lista.
  */
 function backendConTareas(iniciales: Tarea[]) {
   let tareas = iniciales;
@@ -44,6 +51,21 @@ function backendConTareas(iniciales: Tarea[]) {
     if (accion === "undo") {
       tareas = antes;
       return respuestaJson(tareas.find((tarea) => tarea.id === id));
+    }
+    if (accion === "reorder") {
+      const tarea = tareas.find((otra) => otra.id === id)!;
+      const orden = ordenarTareas(tareas)
+        .filter(
+          (otra) =>
+            !otra.completada &&
+            otra.tarea_padre_id === tarea.tarea_padre_id &&
+            otra.id !== id,
+        )
+        .map((otra) => otra.id);
+      const sitio = cuerpo.despues_de === null ? 0 : orden.indexOf(cuerpo.despues_de) + 1;
+      orden.splice(sitio, 0, id);
+      tareas = aplicarOrden(tareas, orden);
+      return respuestaJson(lista);
     }
 
     antes = tareas;
@@ -221,7 +243,7 @@ describe("Columna", () => {
 
     // Al instante (cambio optimista), sin esperar al servidor.
     expect(estrella).toHaveAttribute("aria-pressed", "true");
-    expect(estrella.closest("li")).toHaveClass("tarea--favorita");
+    expect(estrella.closest(".tarea")).toHaveClass("tarea--favorita");
     await waitFor(() => expect(llamadas(fetchFalso, "PATCH")).toHaveLength(1));
     expect(JSON.parse(llamadas(fetchFalso, "PATCH")[0][1]?.body as string)).toEqual({
       favorita: true,
@@ -247,7 +269,7 @@ describe("Columna", () => {
     await userEvent.click(
       await screen.findByRole("button", { name: "Abrir «Preparar examen»" }),
     );
-    const tarea = screen.getByRole("textbox", { name: "Título" }).closest("li")!;
+    const tarea = screen.getByRole("textbox", { name: "Título" }).closest<HTMLElement>(".tarea")!;
 
     await userEvent.click(within(tarea).getByRole("button", { name: "Plegar" }));
 
@@ -275,8 +297,8 @@ describe("Columna", () => {
     await screen.findByText("Examen");
 
     expect(titulosVisibles()).toEqual(["Examen", "Tema 1", "Tema 2", "Llamar al banco"]);
-    expect(screen.getByText("Tema 1").closest("li")).toHaveClass("tarea--subtarea");
-    expect(screen.getByText("Examen").closest("li")).not.toHaveClass("tarea--subtarea");
+    expect(screen.getByText("Tema 1").closest(".tarea")).toHaveClass("tarea--subtarea");
+    expect(screen.getByText("Examen").closest(".tarea")).not.toHaveClass("tarea--subtarea");
   });
 
   it("el contador de la cabecera no cuenta las subtareas", async () => {
@@ -302,7 +324,7 @@ describe("Columna", () => {
 
     await userEvent.click(seccion);
     expect(titulosVisibles()).toEqual(["Llamar al banco", "Examen", "Tema 1", "Tema 2"]);
-    expect(screen.getByText("Tema 1").closest("li")).toHaveClass("tarea--subtarea");
+    expect(screen.getByText("Tema 1").closest(".tarea")).toHaveClass("tarea--subtarea");
     expect(screen.queryByText(/^de:/)).not.toBeInTheDocument();
   });
 
@@ -316,7 +338,7 @@ describe("Columna", () => {
     await userEvent.click(screen.getByRole("button", { name: "Completadas (1)" }));
 
     expect(titulosVisibles()).toEqual(["Examen", "Tema 1", "Llamar al banco", "Tema 2"]);
-    const fila = screen.getByText("Tema 2").closest("li");
+    const fila = screen.getByText("Tema 2").closest(".tarea");
     expect(fila).toHaveTextContent("de: Examen");
     expect(fila).not.toHaveClass("tarea--subtarea");
   });
@@ -335,7 +357,7 @@ describe("Columna", () => {
 
     // Examen y Tema 1 vuelven arriba; Tema 2 sigue completada, ahora sola.
     expect(titulosVisibles()).toEqual(["Examen", "Tema 1", "Llamar al banco", "Tema 2"]);
-    expect(screen.getByText("Tema 2").closest("li")).toHaveTextContent("de: Examen");
+    expect(screen.getByText("Tema 2").closest(".tarea")).toHaveTextContent("de: Examen");
   });
 
   it("al eliminar la tarea padre desaparecen también sus subtareas", async () => {
@@ -420,7 +442,7 @@ describe("Columna", () => {
     await userEvent.click(
       await screen.findByRole("checkbox", { name: "Marcar «Preparar examen» como hecha" }),
     );
-    const aviso = await screen.findByRole("status");
+    const aviso = await buscarAviso();
     expect(aviso).toHaveTextContent("Tarea completada");
 
     await userEvent.click(within(aviso).getByRole("button", { name: "Deshacer" }));
@@ -435,7 +457,7 @@ describe("Columna", () => {
     expect(
       await screen.findByRole("checkbox", { name: "Marcar «Preparar examen» como hecha" }),
     ).not.toBeChecked();
-    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    expect(avisoActual()).not.toBeInTheDocument();
   });
 
   it("desmarcar una tarea no saca el aviso de Deshacer", async () => {
@@ -448,7 +470,7 @@ describe("Columna", () => {
     await userEvent.click(screen.getByRole("checkbox", { name: "Marcar «Hecha» como pendiente" }));
 
     await waitFor(() => expect(llamadas(fetchFalso, "PATCH")).toHaveLength(1));
-    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    expect(avisoActual()).not.toBeInTheDocument();
   });
 
   it("al eliminar sale «Deshacer», que la recupera con sus subtareas", async () => {
@@ -456,7 +478,7 @@ describe("Columna", () => {
     pintarColumna();
 
     await elegirEnMenu("Examen", "Eliminar");
-    const aviso = await screen.findByRole("status");
+    const aviso = await buscarAviso();
     expect(aviso).toHaveTextContent("Tarea eliminada");
 
     await userEvent.click(within(aviso).getByRole("button", { name: "Deshacer" }));
@@ -483,7 +505,7 @@ describe("Columna", () => {
     await waitFor(() =>
       expect(cuerpoDe(fetchFalso, "/api/tasks/Tema 2/move")).toEqual({ lista_id: "lista-2" }),
     );
-    const aviso = await screen.findByRole("status");
+    const aviso = await buscarAviso();
     expect(aviso).toHaveTextContent("Tarea movida a «Casa»");
 
     await userEvent.click(within(aviso).getByRole("button", { name: "Deshacer" }));
@@ -519,7 +541,7 @@ describe("Columna", () => {
     await elegirEnMenu("Preparar examen", "Eliminar");
 
     await userEvent.click(
-      within(await screen.findByRole("status")).getByRole("button", { name: "Deshacer" }),
+      within(await buscarAviso()).getByRole("button", { name: "Deshacer" }),
     );
 
     expect(
@@ -544,6 +566,133 @@ describe("Columna", () => {
       "No se ha podido guardar el cambio",
     );
     expect(screen.getByText("Preparar examen")).toBeInTheDocument();
+  });
+
+  // --- Fase 7: ordenar arrastrando ---
+
+  describe("ordenar arrastrando", () => {
+    // Medidas inventadas para las filas: jsdom no las calcula (ver pruebas/arrastre.ts).
+    beforeEach(simularTamanos);
+    afterEach(() => vi.restoreAllMocks());
+
+    /** Uno, Dos y Tres, en ese orden. */
+    const unoDosTres = () => [
+      tareaDePrueba("Uno", { posicion: 0 }),
+      tareaDePrueba("Dos", { posicion: 1 }),
+      tareaDePrueba("Tres", { posicion: 2 }),
+    ];
+
+    it("el subtítulo dice cómo está ordenada la lista", async () => {
+      backendConTareas([pendiente]);
+      pintarColumna();
+
+      expect(await screen.findByText("Orden manual")).toBeInTheDocument();
+    });
+
+    it("las pendientes tienen asa ⠿; las completadas y la desplegada, no", async () => {
+      backendConTareas([
+        tareaDePrueba("Uno"),
+        tareaDePrueba("Dos"),
+        tareaDePrueba("Hecha", { completada: true }),
+      ]);
+      pintarColumna();
+      await userEvent.click(await screen.findByRole("button", { name: "Completadas (1)" }));
+
+      expect(screen.getByRole("button", { name: "Mover «Uno»" })).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Mover «Hecha»" })).not.toBeInTheDocument();
+
+      // Mientras se edita, no se arrastra.
+      await userEvent.click(screen.getByRole("button", { name: "Abrir «Uno»" }));
+      expect(screen.queryByRole("button", { name: "Mover «Uno»" })).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Mover «Dos»" })).toBeInTheDocument();
+    });
+
+    it("arrastrar una tarea la cambia de sitio al instante y lo guarda", async () => {
+      const fetchFalso = backendConTareas(unoDosTres());
+      pintarColumna();
+      await screen.findByText("Uno");
+
+      await arrastrarConTeclado("Uno", "{ArrowDown}");
+
+      expect(titulosVisibles()).toEqual(["Dos", "Uno", "Tres"]);
+      // "Ponla detrás de Dos".
+      await waitFor(() =>
+        expect(cuerpoDe(fetchFalso, "/api/tasks/Uno/reorder")).toEqual({ despues_de: "Dos" }),
+      );
+      // Al volver a pedir las tareas, el orden se mantiene.
+      await waitFor(() => expect(llamadas(fetchFalso, "GET").length).toBeGreaterThan(1));
+      expect(titulosVisibles()).toEqual(["Dos", "Uno", "Tres"]);
+      // En una lista manual no hay nada que deshacer: no sale ningún aviso.
+      expect(avisoActual()).toBeNull();
+    });
+
+    it("a la primera posición se envía «despues_de: null»", async () => {
+      const fetchFalso = backendConTareas(unoDosTres());
+      pintarColumna();
+      await screen.findByText("Uno");
+
+      await arrastrarConTeclado("Tres", "{ArrowUp}{ArrowUp}");
+
+      expect(titulosVisibles()).toEqual(["Tres", "Uno", "Dos"]);
+      await waitFor(() =>
+        expect(cuerpoDe(fetchFalso, "/api/tasks/Tres/reorder")).toEqual({ despues_de: null }),
+      );
+    });
+
+    it("una tarea se mueve con sus subtareas", async () => {
+      backendConTareas(examenConTemas());
+      pintarColumna();
+      await screen.findByText("Examen");
+
+      await arrastrarConTeclado("Llamar al banco", "{ArrowUp}");
+
+      expect(titulosVisibles()).toEqual(["Llamar al banco", "Examen", "Tema 1", "Tema 2"]);
+    });
+
+    it("una subtarea solo se mueve dentro de su tarea", async () => {
+      const fetchFalso = backendConTareas(examenConTemas());
+      pintarColumna();
+      await screen.findByText("Examen");
+
+      // La segunda flecha ya no la lleva más abajo: debajo está otra tarea.
+      await arrastrarConTeclado("Tema 1", "{ArrowDown}{ArrowDown}");
+
+      expect(titulosVisibles()).toEqual(["Examen", "Tema 2", "Tema 1", "Llamar al banco"]);
+      await waitFor(() =>
+        expect(cuerpoDe(fetchFalso, "/api/tasks/Tema 1/reorder")).toEqual({
+          despues_de: "Tema 2",
+        }),
+      );
+    });
+
+    it("Escape cancela: la tarea se queda donde estaba", async () => {
+      const fetchFalso = backendConTareas(unoDosTres());
+      pintarColumna();
+      await screen.findByText("Uno");
+
+      screen.getByRole("button", { name: "Mover «Uno»" }).focus();
+      await userEvent.keyboard("[Space]{ArrowDown}{Escape}");
+
+      expect(titulosVisibles()).toEqual(["Uno", "Dos", "Tres"]);
+      expect(llamadas(fetchFalso, "POST")).toHaveLength(0);
+    });
+
+    it("si no se puede guardar, la tarea vuelve a su sitio y avisa con Reintentar", async () => {
+      backendFalso((_metodo, url) =>
+        url.endsWith("/reorder")
+          ? respuestaJson({ detail: "error" }, 500)
+          : respuestaJson(unoDosTres()),
+      );
+      pintarColumna();
+      await screen.findByText("Uno");
+
+      await arrastrarConTeclado("Uno", "{ArrowDown}");
+
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "No se ha podido guardar el cambio",
+      );
+      expect(titulosVisibles()).toEqual(["Uno", "Dos", "Tres"]);
+    });
   });
 
   // --- Fase 3C: fechas y colores ---
@@ -573,9 +722,9 @@ describe("Columna", () => {
       ]);
       pintarColumna();
 
-      const vencida = (await screen.findByText("Hace un día")).closest("li");
+      const vencida = (await screen.findByText("Hace un día")).closest(".tarea");
       expect(vencida).toHaveClass("tarea--vencida");
-      expect(screen.getByText("Hoy").closest("li")).not.toHaveClass("tarea--vencida");
+      expect(screen.getByText("Hoy").closest(".tarea")).not.toHaveClass("tarea--vencida");
     });
 
     it("vencida y favorita: en rojo y con la estrella a la vista", async () => {
@@ -589,7 +738,7 @@ describe("Columna", () => {
       });
       expect(estrella).toHaveAttribute("aria-pressed", "true");
       expect(estrella).toHaveTextContent("★");
-      expect(estrella.closest("li")).toHaveClass("tarea--vencida", "tarea--favorita");
+      expect(estrella.closest(".tarea")).toHaveClass("tarea--vencida", "tarea--favorita");
       expect(screen.getByText("Hace 3 días")).toBeInTheDocument();
     });
 
@@ -601,7 +750,7 @@ describe("Columna", () => {
 
       await userEvent.click(await screen.findByRole("button", { name: "Completadas (1)" }));
 
-      expect(screen.getByText("Entregada").closest("li")).not.toHaveClass("tarea--vencida");
+      expect(screen.getByText("Entregada").closest(".tarea")).not.toHaveClass("tarea--vencida");
     });
   });
 });

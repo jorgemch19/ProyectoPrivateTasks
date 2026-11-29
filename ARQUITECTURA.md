@@ -79,7 +79,7 @@ Solo Caddy está expuesto a internet (puertos 80 y 443); en EasyPanel, delante d
 | **TypeScript** | JavaScript con tipos: avisa de errores (como escribir `tarea.titlo`) antes de ejecutar. Recomendado, pero es una decisión tuya (ver apartado 8). |
 | **TanStack Query** | Gestiona los datos que vienen del servidor: los guarda en caché, los recarga y permite el **cambio optimista** (la tarea se marca al instante y, si el servidor falla, se deshace en pantalla con aviso y **Reintentar**, como pide el spec). |
 | **react-i18next** | Traducciones. Los textos van en archivos `es.json` y `en.json` en vez de escritos dentro del código. |
-| **dnd-kit** | Arrastrar y soltar tareas y columnas (fase 7). |
+| **dnd-kit** | Arrastrar y soltar tareas y columnas (fase 7), con ratón, dedo y teclado. Se usa la versión estable (`@dnd-kit/core` 6 y `@dnd-kit/sortable`); la nueva, `@dnd-kit/react`, todavía no ha llegado a la 1.0. |
 | **Lucide** | Colección grande de iconos libres para las listas, con buscador (fase 8). |
 | **Intl** (viene con el navegador) | Calcular y mostrar fechas: "Hoy", "Mañana", "Hace 3 días", con la zona horaria de Ajustes. Sustituye a date-fns, que se había previsto: no hace falta instalar nada y ya sabe inglés (ver apartado 8). |
 | **Fontsource** | La letra de la app servida desde mi propio servidor, en vez de cargarla de Google Fonts. Así el navegador no avisa a Google cada vez que abro la app. |
@@ -202,6 +202,20 @@ Los 5 segundos del aviso son cosa de la pantalla. El backend no pone límite de 
 3. Solo se mueve la tarea arrastrada, y se renumera.
 
 `POST /api/tasks/{id}/reorder` responde con la **lista**, no con la tarea: el frontend necesita su modo y su versión para el aviso «Cambiado a orden manual».
+
+**En el frontend** (7B):
+
+- **Cada tarea con sus subtareas es un grupo.** `componentes/GrupoTareas.tsx` pinta un `<li>` con la fila de la tarea y, dentro, una lista con sus subtareas. Lo que se arrastra es el grupo entero, así que las subtareas viajan con su tarea. Por eso `FilaTarea` ya no es un `<li>`, sino un `<div class="tarea">`.
+- **dnd-kit**, por piezas. `<DndContext>` (uno por columna) es la zona de arrastre. Un `<SortableContext>` agrupa las tareas que se reordenan entre sí: uno para las tareas y otro dentro de cada grupo para sus subtareas. `useSortable` hace arrastrable cada `<li>`.
+- **Solo entre hermanas.** Mientras arrastras, las filas que no son hermanas de la que mueves se desactivan como destino (`disabled.droppable`, en `GrupoTareas`). Así ni el ratón ni las flechas pueden dejar una subtarea fuera de su tarea.
+- **Ratón, dedo y teclado** (`utilidades/arrastre.tsx`):
+  - ratón: se arrastra la fila entera, a partir de 5 px de movimiento (un clic sigue abriendo la tarea);
+  - dedo: con una pulsación larga de 250 ms;
+  - teclado: con el asa **⠿**, que solo se ve al pasar el ratón por la tarea o al llegar a ella con el tabulador.
+  
+  La tarea desplegada y las completadas no se arrastran.
+- **Al soltar**, `reordenar()` (`utilidades/reordenar.ts`) calcula el nuevo orden y `despuesDe`. `useReordenarTarea` (`api/orden.ts`) pinta el cambio al instante con `aplicarOrden`; si la lista estaba por fecha, la pasa también a manual en la caché de las listas. Al responder el servidor, sale el aviso «Cambiado a orden manual» con las posiciones de antes guardadas para Deshacer. Va en su propio archivo porque toca las dos cachés, la de tareas y la de listas.
+- **El orden por fecha** también se calcula en el navegador (`compararPorFecha` en `utilidades/ordenarTareas.ts`): al elegir «Fecha» en el botón ⇅ (`MenuOrden`), la columna se reordena sin esperar al servidor.
 
 **Deshacer el paso a orden manual.** El backend no guarda las posiciones de antes, así que las envía el frontend, como al deshacer **Mover**: `POST /api/lists/{id}/undo` con `{"accion": "orden_manual", "version": ..., "posiciones": {id: posición}}`. Como la lista y las tareas renumeradas cambiaron en el mismo commit, todas tienen la misma `actualizada_en`. Si la lista o **cualquiera** de sus tareas tiene una versión posterior (se ha renombrado, editado, creado, borrado o vuelto a arrastrar algo), responde **409** sin tocar nada. Si no, la lista vuelve a `"fecha"` y las tareas, a sus posiciones. Está en `deshacer_orden_manual` (`servicios/deshacer.py`).
 

@@ -411,3 +411,37 @@ Lo que voy aprendiendo en cada fase, explicado con palabras sencillas.
 - **`despues_de and abcd[despues_de]`.** En Python, `x and y` devuelve `x` si es "falso" (`None`) y, si no, `y`. Así una sola línea traduce `None` → `None` y `"C"` → el `id` de C.
 - **Un `match` dentro de una prueba con `parametrize`.** `test_no_se_deshace_si_algo_ha_cambiado_despues` prueba cinco cambios distintos con el mismo cuerpo: cada caso hace su cambio y después todos comprueban lo mismo (409 y nada cambia).
 - **Comprobar lo que NO cambia.** `test_solo_cambian_las_tareas_cuyo_sitio_cambia` mira que A y B conservan su versión tras mover D. Si un día se renumerara todo, esta prueba avisaría.
+
+## Fase 7B — Arrastrar tareas y orden por fecha (frontend)
+
+### dnd-kit
+
+- **Una librería por piezas.** `<DndContext>` es la zona donde se arrastra: escucha y avisa al soltar (`onDragEnd`). `<SortableContext>` es un grupo de elementos que se reordenan entre sí. `useSortable()` convierte un elemento en arrastrable: devuelve dónde se ha movido (`transform`) y los escuchadores (`listeners`) que hay que ponerle.
+- **Sensores.** Son las formas de empezar un arrastre. El ratón empieza al moverse 5 px, para que un clic siga siendo un clic. El dedo, con una pulsación larga, para no confundirlo con desplazar la pantalla. El teclado, con espacio o Intro.
+- **Mover sin cambiar el DOM.** Mientras arrastras, nada cambia de sitio en la página: dnd-kit solo desplaza los elementos con `transform: translate(...)`. Al soltar, nosotros guardamos el nuevo orden y React pinta la lista ya ordenada.
+- **Detección de colisiones.** Es cómo decide dnd-kit sobre qué fila está lo que arrastras. `closestCenter` elige la fila cuyo centro está más cerca. Le añadimos una regla para los empates (`masCercana`): con las flechas, una tarea alta podía quedar a la misma distancia de su sitio y del siguiente, y no avanzaba nunca.
+- **Modificador.** Cambia el movimiento: `soloVertical` pone la `x` a 0 para que la tarea no se salga de la columna hacia los lados.
+- **Desactivar como destino.** `disabled: { droppable: true }` hace que una fila no cuente como sitio donde soltar. Mientras arrastras una subtarea, todo lo que no es su hermana se desactiva, y por eso no puede salir de su tarea.
+- **`data` en useSortable.** Cada fila guarda de quién cuelga (`padre`). Las demás lo leen en `active.data.current` para saber si son hermanas de lo que se arrastra.
+
+### Estructura y accesibilidad
+
+- **Agrupar en el DOM lo que se mueve junto.** Antes, las subtareas eran filas sueltas detrás de su tarea. Para que viajen con ella al arrastrar, ahora cada tarea es un `<li>` que contiene una `<ul>` con sus subtareas. Además es más correcto para un lector de pantalla: las subtareas quedan *dentro* de su tarea.
+- **Repartir los escuchadores.** `useSortable` da los de ratón, dedo y teclado juntos. Los de ratón y dedo van a la fila entera; el de teclado (`onKeyDown`), solo al asa ⠿. Si fuera a la fila, pulsar Intro en el título empezaría un arrastre en vez de abrir la tarea.
+- **Algo que solo aparece cuando hace falta.** El asa tiene `opacity: 0` y se ve con `:hover` (ratón encima) o `:focus-visible` (llegas con el tabulador). Sigue existiendo para el lector de pantalla y para el teclado, aunque no se vea.
+- **Anuncios.** dnd-kit añade a la página una zona oculta (`role="status"`, `aria-live`) donde escribe lo que pasa: «Has cogido…», «… está sobre …». El lector de pantalla lo lee en voz alta. Los textos están en `es.json`.
+- **`menuitemradio` y `aria-checked`.** En el menú ⇅, «Mi orden» y «Fecha» son opciones de las que se elige una. El lector de pantalla dice cuál está marcada, y la pantalla pone ✓.
+
+### Datos
+
+- **Un archivo para lo que toca dos cachés.** `useReordenarTarea` cambia las tareas y, si la lista estaba por fecha, también la lista. Si estuviera en `tareas.ts` o en `listas.ts`, esos dos archivos se importarían el uno al otro. Por eso va en `api/orden.ts`, que importa a los dos.
+- **Funciones puras para lo difícil.** `reordenar()` y `aplicarOrden()` no saben nada de la pantalla: reciben ids y devuelven el nuevo orden. Se prueban con una tabla de casos, y se reutilizarán para las columnas en la 7C.
+- **El modo vive en la lista.** La columna lee `lista.modo_orden` de la caché de las listas. Al elegir «Fecha», el cambio optimista cambia esa caché y la columna se reordena sola, sin volver a pedir las tareas.
+- **Un tipo genérico (`<T extends {...}>`).** `aplicarOrden` sirve para cualquier cosa con `id` y `posicion`: tareas ahora y listas en la 7C. TypeScript comprueba que lo que le pasas tiene esos dos campos.
+
+### Pruebas
+
+- **Inventar medidas.** jsdom no calcula dónde está cada cosa: todo mide 0. `simularTamanos()` (`pruebas/arrastre.ts`) sustituye `getBoundingClientRect` con `vi.spyOn` para que cada fila mida 40 px y vaya debajo de la anterior. Con eso, dnd-kit puede calcular hacia dónde va cada flecha. `vi.restoreAllMocks()` lo deshace al terminar cada prueba.
+- **Arrastrar con el teclado en una prueba.** Foco en el asa, `[Space]`, flechas y `[Space]`, igual que una persona. Así se prueba el arrastre de verdad, de principio a fin, y no solo lo que pasa al soltar.
+- **Dos elementos con el mismo rol.** La zona de anuncios de dnd-kit también tiene `role="status"`, igual que nuestro aviso. `findByRole("status")` ya no sabía cuál elegir, y por eso `buscarAviso()` (`pruebas/avisos.ts`) se queda con el que tiene la clase `aviso`.
+- **Cambiar las pruebas cuando cambia la estructura, no lo que se comprueba.** `closest("li")` buscaba la fila de una tarea; ahora la fila es `.tarea`. Lo que se comprueba (que la fila tiene la clase `tarea--favorita`) es lo mismo.

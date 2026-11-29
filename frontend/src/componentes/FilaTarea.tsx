@@ -2,10 +2,15 @@
 // favorita y menú de tres puntos (Eliminar y Mover a otra lista).
 // No habla con el backend: avisa a su columna con onCambiar, onEliminar y
 // onMover. (La tarea desplegada sí guarda sola: ver DetalleTarea.)
+//
+// Fase 7: si se puede arrastrar, lleva el asa ⠿ y los "escuchadores" de
+// arrastre (ver GrupoTareas y utilidades/arrastre.tsx). El <li> lo pone el
+// grupo, que es lo que se mueve: la tarea junto con sus subtareas.
 import { useTranslation } from "react-i18next";
 
 import type { Lista } from "../api/listas";
 import type { CambiosTarea, Tarea } from "../api/tareas";
+import type { ControlesArrastre } from "../utilidades/arrastre";
 import { estaVencida, hoyEn, textoFecha, zonaHoraria } from "../utilidades/fechas";
 import { DetalleTarea } from "./DetalleTarea";
 import { MenuTarea } from "./MenuTarea";
@@ -24,6 +29,8 @@ type Props = {
   /** Las listas a las que se puede mover (todas menos la suya). */
   otrasListas: Lista[];
   onMover: (destino: Lista) => void;
+  /** Solo si se puede arrastrar (ni completada ni desplegada). */
+  arrastre?: ControlesArrastre;
 };
 
 export function FilaTarea({
@@ -37,6 +44,7 @@ export function FilaTarea({
   onEliminar,
   otrasListas,
   onMover,
+  arrastre,
 }: Props) {
   const { t } = useTranslation();
   const { titulo, descripcion, fecha, hora, completada, favorita } = tarea;
@@ -53,7 +61,8 @@ export function FilaTarea({
   if (esSubtarea) clases.push("tarea--subtarea");
 
   return (
-    <li className={clases.join(" ")}>
+    <div className={clases.join(" ")} {...arrastre?.propsFila}>
+      {arrastre?.asa}
       <input
         type="checkbox"
         className="tarea__casilla"
@@ -108,6 +117,6 @@ export function FilaTarea({
         onEliminar={onEliminar}
         onMover={onMover}
       />
-    </li>
+    </div>
   );
 }

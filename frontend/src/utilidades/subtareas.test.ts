@@ -1,6 +1,7 @@
 // Pruebas de agruparTareas: de la lista plana del backend a lo que pinta la columna.
 import { describe, expect, it } from "vitest";
 
+import type { ModoOrden } from "../api/listas";
 import type { Tarea } from "../api/tareas";
 import { tareaDePrueba } from "../pruebas/datos";
 import { agruparTareas, type Grupo } from "./subtareas";
@@ -14,8 +15,8 @@ function resumen(grupo: Grupo) {
   return grupo.tarea.titulo + de + subtareas;
 }
 
-function agrupar(tareas: Tarea[]) {
-  const { pendientes, completadas } = agruparTareas(tareas);
+function agrupar(tareas: Tarea[], modo: ModoOrden = "manual") {
+  const { pendientes, completadas } = agruparTareas(tareas, modo);
   return { pendientes: pendientes.map(resumen), completadas: completadas.map(resumen) };
 }
 
@@ -95,5 +96,19 @@ describe("agruparTareas", () => {
     const tareas = [tareaDePrueba("Suelta", { tarea_padre_id: "no-existe" })];
 
     expect(agrupar(tareas).pendientes).toEqual(["Suelta"]);
+  });
+
+  it("en una lista por fecha, las tareas van por fecha y las subtareas, en orden manual", () => {
+    const tareas = [
+      tareaDePrueba("Llamar al banco", { posicion: 0 }),
+      tareaDePrueba("Examen", { posicion: 1, fecha: "2026-12-10" }),
+      tema("Tema 1", { posicion: 0, fecha: "2026-12-09" }),
+      tema("Tema 2", { posicion: 1, fecha: "2026-12-01" }),
+    ];
+
+    expect(agrupar(tareas, "fecha").pendientes).toEqual([
+      "Examen [Tema 1, Tema 2]",
+      "Llamar al banco",
+    ]);
   });
 });

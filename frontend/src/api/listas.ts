@@ -1,9 +1,9 @@
 // Listas: llamadas al backend y "hooks" de TanStack Query para usarlas en React.
 //
-// Cambiar el nombre y borrar son CAMBIOS OPTIMISTAS, como en las tareas: la
-// pantalla cambia al instante y, si el servidor falla, vuelve a como estaba y
-// sale el aviso con "Reintentar". Borrar una lista saca además el aviso con
-// "Deshacer" (fase 6).
+// Cambiar (el nombre o el modo de orden) y borrar son CAMBIOS OPTIMISTAS, como
+// en las tareas: la pantalla cambia al instante y, si el servidor falla, vuelve
+// a como estaba y sale el aviso con "Reintentar". Borrar una lista saca además
+// el aviso con "Deshacer" (fase 6).
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 
@@ -11,10 +11,14 @@ import { useAvisos } from "../componentes/Aviso";
 import { ErrorApi, peticion } from "./cliente";
 import { claveTareas } from "./tareas";
 
+/** Cómo se ordenan las tareas de una lista (fase 7). */
+export type ModoOrden = "manual" | "fecha";
+
 export type Lista = {
   id: string;
   nombre: string;
   posicion: number;
+  modo_orden: ModoOrden;
   /** La "versión": hace falta para deshacer el borrado (ver api/tareas.ts). */
   actualizada_en: string;
 };
@@ -46,8 +50,9 @@ export function useCrearLista() {
  * Cambio optimista sobre las listas: para las recargas en curso, guarda cómo
  * estaban ("antes") y pinta ya el cambio. Igual que cambiarEnPantalla en
  * api/tareas.ts, pero para la caché de las listas.
+ * (También lo usa api/orden.ts: arrastrar puede pasar una lista a manual.)
  */
-async function cambiarListasEnPantalla(
+export async function cambiarListasEnPantalla(
   clienteQuery: ReturnType<typeof useQueryClient>,
   cambio: (listas: Lista[]) => Lista[],
 ) {
@@ -59,18 +64,27 @@ async function cambiarListasEnPantalla(
   return { antes };
 }
 
-/** Cambia el nombre de una lista. Uso: cambiar.mutate({ id, nombre }) */
+/** Lo que se puede cambiar de una lista. Solo se envía lo que cambia. */
+export type CambiosLista = Partial<Pick<Lista, "nombre" | "modo_orden">>;
+
+/**
+ * Cambia el nombre o el modo de orden de una lista.
+ * Uso: cambiar.mutate({ id, cambios: { nombre } })
+ *      cambiar.mutate({ id, cambios: { modo_orden: "fecha" } })
+ */
 export function useCambiarLista() {
   const clienteQuery = useQueryClient();
   const { avisarError } = useAvisos();
-  type Variables = { id: string; nombre: string };
+  type Variables = { id: string; cambios: CambiosLista };
 
   const mutacion = useMutation({
-    mutationFn: ({ id, nombre }: Variables) =>
-      peticion<Lista>("PATCH", `/lists/${id}`, { nombre }),
-    onMutate: ({ id, nombre }: Variables) =>
+    mutationFn: ({ id, cambios }: Variables) =>
+      peticion<Lista>("PATCH", `/lists/${id}`, cambios),
+    // Al cambiar el modo, la columna se reordena al instante: las tareas que
+    // ya tiene se ordenan en el navegador (utilidades/ordenarTareas.ts).
+    onMutate: ({ id, cambios }: Variables) =>
       cambiarListasEnPantalla(clienteQuery, (listas) =>
-        listas.map((lista) => (lista.id === id ? { ...lista, nombre } : lista)),
+        listas.map((lista) => (lista.id === id ? { ...lista, ...cambios } : lista)),
       ),
     onError: (_error, variables, contexto) => {
       if (contexto?.antes) {
@@ -94,7 +108,7 @@ export function useBorrarLista() {
   const { t } = useTranslation();
   const clienteQuery = useQueryClient();
   const { avisarError, avisarDeshacer } = useAvisos();
-  const deshacer = useDeshacerBorrarLista();
+  const deshacer = useDeshacerLista();
 
   const mutacion = useMutation({
     // El servidor responde con la lista borrada: trae la versión para deshacer.
@@ -111,7 +125,10 @@ export function useBorrarLista() {
     },
     onSuccess: (borrada) =>
       avisarDeshacer(t("avisos.listaEliminada", { nombre: borrada.nombre }), () =>
-        deshacer.mutate(borrada),
+        deshacer.mutate({
+          id: borrada.id,
+          cuerpo: { accion: "eliminar", version: borrada.actualizada_en },
+        }),
       ),
     onSettled: () => clienteQuery.invalidateQueries({ queryKey: claveListas }),
   });
@@ -119,35 +136,44 @@ export function useBorrarLista() {
 }
 
 /**
- * Recupera una lista borrada y sus tareas. Uso: deshacer.mutate(listaBorrada)
+ * Lo que se envía al deshacer algo de una lista (POST /api/lists/{id}/undo).
+ * - "eliminar": recupera la lista borrada y sus tareas (fase 6).
+ * - "orden_manual": la lista vuelve a "por fecha" y sus tareas, a las
+ *   posiciones de antes de arrastrar (fase 7). `posiciones`: {id: posición}.
+ */
+export type CuerpoDeshacerLista =
+  | { accion: "eliminar"; version: string }
+  | { accion: "orden_manual"; version: string; posiciones: Record<string, number> };
+
+/**
+ * Deshace borrar una lista o el paso a orden manual.
+ * Uso: deshacer.mutate({ id, cuerpo })
  *
  * Como al deshacer una tarea, no es optimista: espera a que el servidor diga
  * que sí, porque puede negarse (409) si la lista ha cambiado desde entonces.
  */
-export function useDeshacerBorrarLista() {
+export function useDeshacerLista() {
   const { t } = useTranslation();
   const clienteQuery = useQueryClient();
   const { avisarError, avisarInfo } = useAvisos();
+  type Variables = { id: string; cuerpo: CuerpoDeshacerLista };
 
   const mutacion = useMutation({
-    mutationFn: (borrada: Lista) =>
-      peticion<Lista>("POST", `/lists/${borrada.id}/undo`, {
-        accion: "eliminar",
-        version: borrada.actualizada_en,
-      }),
-    onError: (error, borrada) => {
+    mutationFn: ({ id, cuerpo }: Variables) =>
+      peticion<Lista>("POST", `/lists/${id}/undo`, cuerpo),
+    onError: (error, variables) => {
       if (error instanceof ErrorApi && (error.estado === 409 || error.estado === 404)) {
         avisarInfo(t("avisos.noDeshecha"));
       } else {
-        avisarError(() => mutacion.mutate(borrada));
+        avisarError(() => mutacion.mutate(variables));
       }
     },
-    // Vuelve a pedir las listas y las tareas de la recuperada (las que hubiera
-    // en la caché de antes de borrarla pueden estar viejas).
-    onSettled: (_respuesta, _error, borrada) =>
+    // Vuelve a pedir las listas y las tareas de esa lista (las que hubiera en
+    // la caché pueden estar viejas).
+    onSettled: (_respuesta, _error, { id }) =>
       Promise.all([
         clienteQuery.invalidateQueries({ queryKey: claveListas }),
-        clienteQuery.invalidateQueries({ queryKey: claveTareas(borrada.id) }),
+        clienteQuery.invalidateQueries({ queryKey: claveTareas(id) }),
       ]),
   });
   return mutacion;

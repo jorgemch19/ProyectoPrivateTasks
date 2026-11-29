@@ -9,6 +9,7 @@ import type { Lista } from "../api/listas";
 import type { Tarea } from "../api/tareas";
 import { backendFalso, llamadas, respuestaJson } from "../pruebas/backendFalso";
 import { listaDePrueba, tareaDePrueba } from "../pruebas/datos";
+import { buscarAviso } from "../pruebas/avisos";
 import { pintarConProveedores } from "../pruebas/pintar";
 import { PantallaTareas } from "./PantallaTareas";
 
@@ -200,7 +201,7 @@ describe("Menú de la lista", () => {
 
     // Al instante (cambio optimista).
     expect(columnas()).toEqual(["Casa"]);
-    const aviso = await screen.findByRole("status");
+    const aviso = await buscarAviso();
     expect(aviso).toHaveTextContent("Lista «Trabajo» eliminada");
 
     await userEvent.click(within(aviso).getByRole("button", { name: "Deshacer" }));
@@ -225,7 +226,7 @@ describe("Menú de la lista", () => {
     await userEvent.click(screen.getByRole("button", { name: "Eliminar" }));
 
     await userEvent.click(
-      within(await screen.findByRole("status")).getByRole("button", { name: "Deshacer" }),
+      within(await buscarAviso()).getByRole("button", { name: "Deshacer" }),
     );
 
     expect(

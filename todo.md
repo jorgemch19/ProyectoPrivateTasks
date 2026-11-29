@@ -168,15 +168,16 @@ Decisiones: deshacer «Cambiado a orden manual» recupera también el orden manu
 - [x] Reordenar listas (`POST /api/lists/{id}/reorder`)
 - [x] Deshacer el paso a orden manual (`POST /api/lists/{id}/undo` con `accion: "orden_manual"`), con 409 si algo ha cambiado
 - [x] Pruebas automáticas (backend: 185 con pytest, 51 de ellas nuevas)
-- [ ] Probarlo en `/api/docs` y hacer commit
+- [x] Probarlo con peticiones HTTP reales y hacer commit
 
 ### 7B — Frontend: arrastrar tareas y orden por fecha
 
-- [ ] Instalar dnd-kit
-- [ ] Arrastrar tareas y subtareas (cambio optimista)
-- [ ] Botón ⇅: «Mi orden» o «Fecha», y subtítulo con el modo
-- [ ] Aviso «Cambiado a orden manual» con Deshacer
-- [ ] Pruebas automáticas
+- [x] Instalar dnd-kit (`@dnd-kit/core` 6.3.1, `@dnd-kit/sortable` 10.0.0, `@dnd-kit/utilities` 3.2.2)
+- [x] Cada tarea con sus subtareas es un grupo (`GrupoTareas`): se arrastra entero
+- [x] Arrastrar tareas y subtareas (cambio optimista), con ratón, dedo o teclado (asa ⠿)
+- [x] Botón ⇅: «Mi orden» o «Fecha», y subtítulo con el modo
+- [x] Aviso «Cambiado a orden manual» con Deshacer
+- [x] Pruebas automáticas (frontend: 139 con Vitest, 31 de ellas nuevas)
 - [ ] Probarlo y hacer commit
 
 ### 7C — Frontend: arrastrar columnas

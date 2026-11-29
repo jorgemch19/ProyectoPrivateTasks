@@ -1,5 +1,6 @@
-// Menú desplegable genérico: un botón ⋮ y, al pulsarlo, una lista de opciones.
-// Lo usan el menú de cada tarea (MenuTarea) y el de cada lista (MenuLista).
+// Menú desplegable genérico: un botón (⋮ u otro icono) y, al pulsarlo, una
+// lista de opciones. Lo usan el menú de cada tarea (MenuTarea), el de cada
+// lista (MenuLista) y el de su orden (MenuOrden, con el icono ⇅).
 //
 // - Se cierra al elegir una opción, con Escape, al pulsar fuera o al
 //   desplazar la pantalla.
@@ -18,14 +19,19 @@ import {
   type ReactNode,
 } from "react";
 
+/** Cualquier opción: normal (menuitem) o marcable (menuitemradio). */
+const OPCIONES = '[role="menuitem"], [role="menuitemradio"]';
+
 type Props = {
   /** Nombre del botón y del menú para el lector de pantalla. */
   etiqueta: string;
+  /** Lo que se ve en el botón. Por defecto, ⋮. */
+  icono?: string;
   /** Las opciones: <OpcionMenu>, separadores y grupos. */
   children: ReactNode;
 };
 
-export function Menu({ etiqueta, children }: Props) {
+export function Menu({ etiqueta, icono = "⋮", children }: Props) {
   // Dónde se pinta el menú, o null si está cerrado.
   const [posicion, setPosicion] = useState<CSSProperties | null>(null);
   const abierto = posicion !== null;
@@ -58,9 +64,7 @@ export function Menu({ etiqueta, children }: Props) {
     if (!abierto) {
       return;
     }
-    menu.current
-      ?.querySelector<HTMLElement>('[role="menuitem"]')
-      ?.focus({ preventScroll: true });
+    menu.current?.querySelector<HTMLElement>(OPCIONES)?.focus({ preventScroll: true });
 
     function alPulsar(evento: PointerEvent) {
       const objetivo = evento.target as Node;
@@ -84,9 +88,7 @@ export function Menu({ etiqueta, children }: Props) {
   }, [abierto]);
 
   function alTeclear(evento: KeyboardEvent) {
-    const opciones = [
-      ...menu.current!.querySelectorAll<HTMLElement>('[role="menuitem"]'),
-    ];
+    const opciones = [...menu.current!.querySelectorAll<HTMLElement>(OPCIONES)];
     const actual = opciones.indexOf(document.activeElement as HTMLElement);
     if (evento.key === "Escape") {
       evento.preventDefault();
@@ -106,7 +108,7 @@ export function Menu({ etiqueta, children }: Props) {
   // escucha los clics de todas. El clic "sube" desde la opción hasta aquí
   // después de que la opción haya hecho lo suyo.
   function alPulsarDentro(evento: MouseEvent) {
-    if ((evento.target as HTMLElement).closest('[role="menuitem"]')) {
+    if ((evento.target as HTMLElement).closest(OPCIONES)) {
       cerrar();
     }
   }
@@ -122,7 +124,7 @@ export function Menu({ etiqueta, children }: Props) {
         aria-expanded={abierto}
         aria-label={etiqueta}
       >
-        ⋮
+        {icono}
       </button>
 
       {abierto && (
@@ -146,18 +148,33 @@ type PropsOpcion = {
   onClick: () => void;
   /** En rojo, para acciones como eliminar. */
   peligro?: boolean;
+  /**
+   * Solo en opciones que se eligen entre varias ("Mi orden" o "Fecha"):
+   * true en la elegida. El lector de pantalla dice "marcada".
+   */
+  marcada?: boolean;
   children: ReactNode;
 };
 
 /** Una opción del menú. */
-export function OpcionMenu({ onClick, peligro = false, children }: PropsOpcion) {
+export function OpcionMenu({ onClick, peligro = false, marcada, children }: PropsOpcion) {
+  const clases = ["menu__opcion"];
+  if (peligro) clases.push("menu__opcion--peligro");
+  if (marcada !== undefined) clases.push("menu__opcion--marcable");
+
   return (
     <button
       type="button"
-      role="menuitem"
-      className={peligro ? "menu__opcion menu__opcion--peligro" : "menu__opcion"}
+      role={marcada === undefined ? "menuitem" : "menuitemradio"}
+      aria-checked={marcada}
+      className={clases.join(" ")}
       onClick={onClick}
     >
+      {marcada !== undefined && (
+        <span className="menu__marca" aria-hidden="true">
+          {marcada ? "✓" : ""}
+        </span>
+      )}
       {children}
     </button>
   );

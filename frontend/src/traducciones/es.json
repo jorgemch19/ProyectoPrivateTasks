@@ -44,6 +44,24 @@
     "hora": "Hora",
     "quitarFecha": "Quitar fecha"
   },
+  "orden": {
+    "menu": "Ordenar las tareas de «{{nombre}}»",
+    "miOrden": "Mi orden",
+    "fecha": "Fecha",
+    "manual": "Orden manual",
+    "porFecha": "Por fecha"
+  },
+  "arrastre": {
+    "asa": "Mover «{{nombre}}»",
+    "rol": "elemento que se puede reordenar",
+    "instrucciones": "Para mover este elemento, pulsa espacio o Intro. Muévelo con las flechas y vuelve a pulsar espacio o Intro para soltarlo. Escape cancela.",
+    "cogido": "Has cogido «{{nombre}}».",
+    "sobre": "«{{nombre}}» está sobre «{{otro}}».",
+    "fuera": "«{{nombre}}» no está sobre ningún sitio.",
+    "soltado": "Has soltado «{{nombre}}» en el sitio de «{{otro}}».",
+    "soltadoFuera": "Has soltado «{{nombre}}». No ha cambiado de sitio.",
+    "cancelado": "Cancelado. «{{nombre}}» vuelve a su sitio."
+  },
   "fechas": {
     "hoy": "Hoy",
     "manana": "Mañana",
@@ -69,7 +87,8 @@
     "movida": "Tarea movida a «{{lista}}»",
     "listaEliminada": "Lista «{{nombre}}» eliminada",
     "deshacer": "Deshacer",
-    "noDeshecha": "No se ha podido deshacer: ha cambiado desde entonces"
+    "noDeshecha": "No se ha podido deshacer: ha cambiado desde entonces",
+    "ordenManual": "Cambiado a orden manual"
   },
   "errores": {
     "guardar": "No se ha podido guardar el cambio",

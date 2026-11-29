@@ -1,5 +1,5 @@
 // Datos de ejemplo para las pruebas.
-import type { Lista } from "../api/listas";
+import type { Lista, ModoOrden } from "../api/listas";
 import type { Tarea } from "../api/tareas";
 
 /**
@@ -26,7 +26,15 @@ export function tareaDePrueba(titulo: string, cambios: Partial<Tarea> = {}): Tar
   };
 }
 
-/** Una lista con valores por defecto: listaDePrueba("lista-2", "Casa") */
-export function listaDePrueba(id: string, nombre: string, posicion = 0): Lista {
-  return { id, nombre, posicion, actualizada_en: "2026-11-20T10:00:00Z" };
+/**
+ * Una lista con valores por defecto: listaDePrueba("lista-2", "Casa")
+ * Ordenada por fecha: listaDePrueba("lista-2", "Casa", 0, "fecha")
+ */
+export function listaDePrueba(
+  id: string,
+  nombre: string,
+  posicion = 0,
+  modo_orden: ModoOrden = "manual",
+): Lista {
+  return { id, nombre, posicion, modo_orden, actualizada_en: "2026-11-20T10:00:00Z" };
 }

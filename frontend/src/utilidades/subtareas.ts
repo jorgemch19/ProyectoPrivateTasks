@@ -1,3 +1,4 @@
+import type { ModoOrden } from "../api/listas";
 import type { Tarea } from "../api/tareas";
 import { ordenarTareas } from "./ordenarTareas";
 
@@ -24,7 +25,8 @@ function porPosicion(a: Tarea, b: Tarea) {
  * mezcladas) en lo que pinta la columna. Reglas del spec:
  *
  * - **Pendientes:** cada tarea principal pendiente, con sus subtareas
- *   pendientes debajo.
+ *   pendientes debajo. Las tareas, según el modo de la lista (manual o por
+ *   fecha); las subtareas, siempre en orden manual (decisión de la fase 7).
  * - **Completadas** (la completada más recientemente primero):
  *   - una tarea principal completada, con TODAS sus subtareas agrupadas dentro;
  *   - una subtarea completada cuya tarea padre sigue pendiente, sola y con
@@ -33,11 +35,14 @@ function porPosicion(a: Tarea, b: Tarea) {
  * El número de "Completadas (n)" es `completadas.length`: solo cuenta el
  * primer nivel (las subtareas agrupadas no suman).
  */
-export function agruparTareas(tareas: readonly Tarea[]): {
+export function agruparTareas(
+  tareas: readonly Tarea[],
+  modo: ModoOrden = "manual",
+): {
   pendientes: Grupo[];
   completadas: Grupo[];
 } {
-  const ordenadas = ordenarTareas(tareas);
+  const ordenadas = ordenarTareas(tareas, modo);
   const porId = new Map(ordenadas.map((tarea) => [tarea.id, tarea]));
 
   /** La tarea padre de una subtarea, si está en la lista. */

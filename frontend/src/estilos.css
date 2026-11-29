@@ -312,15 +312,63 @@ input {
   color: var(--texto-suave);
 }
 
-.columna__tareas {
+.columna__tareas,
+.grupo__subtareas {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+/* --- Arrastrar (fase 7) --- */
+
+/* Un grupo = una tarea y sus subtareas: es lo que se mueve al arrastrar. */
+.grupo {
+  position: relative;
+}
+
+/* Mientras se arrastra: por encima de las demás, con fondo opaco (los de
+   favorita y vencida son semitransparentes) y una sombra, como si flotara. */
+.grupo--arrastrando {
+  z-index: 1;
+  border-radius: 8px;
+  background: var(--superficie);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.16);
+}
+
+/* El asa ⠿, a la izquierda de la casilla. Solo se ve al pasar el ratón por
+   la tarea o al llegar a ella con el tabulador (como en Google Tasks): en
+   reposo, la pantalla queda como en el boceto. */
+.asa {
+  position: absolute;
+  top: 9px;
+  left: -6px;
+  width: 12px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: none;
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+  line-height: 1.2;
+  cursor: grab;
+  opacity: 0;
+}
+
+.tarea:hover > .asa,
+.grupo--arrastrando .asa,
+.asa:focus-visible {
+  opacity: 1;
+}
+
+.asa:focus-visible {
+  outline: 2px solid var(--verde);
+}
+
 /* --- Tarea --- */
 
 .tarea {
+  /* relative: el asa ⠿ se coloca respecto a la fila. */
+  position: relative;
   display: flex;
   align-items: flex-start;
   gap: 12px;
@@ -492,6 +540,18 @@ input {
 
 .menu__opcion--peligro {
   color: var(--error);
+}
+
+/* Opciones que se eligen entre varias (Mi orden / Fecha): ✓ en la elegida. */
+.menu__opcion--marcable {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.menu__marca {
+  width: 1em;
+  color: var(--verde);
 }
 
 .menu__separador {
