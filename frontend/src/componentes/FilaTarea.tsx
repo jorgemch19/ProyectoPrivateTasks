@@ -11,7 +11,7 @@
 // arrastre (ver GrupoTareas y utilidades/arrastre.tsx). El <li> lo pone el
 // grupo, que es lo que se mueve: la tarea junto con sus subtareas.
 import { CalendarDays, Star } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { Lista } from "../api/listas";
@@ -36,6 +36,8 @@ type Props = {
    * aunque ella no sea favorita (su estrella sigue como esté).
    */
   padreFavorita?: boolean;
+  /** Desplegada: sus subtareas, que se pintan dentro (ver GrupoTareas). */
+  subtareas?: ReactNode;
   abierta: boolean;
   onAbrir: () => void;
   onPlegar: () => void;
@@ -53,6 +55,7 @@ export function FilaTarea({
   esSubtarea = false,
   padreTitulo,
   padreFavorita = false,
+  subtareas,
   abierta,
   onAbrir,
   onPlegar,
@@ -126,7 +129,7 @@ export function FilaTarea({
 
       <div className="tarea__contenido">
         {abierta ? (
-          <DetalleTarea tarea={tarea} onPlegar={onPlegar} />
+          <DetalleTarea tarea={tarea} onPlegar={onPlegar} subtareas={subtareas} />
         ) : (
           <button
             type="button"

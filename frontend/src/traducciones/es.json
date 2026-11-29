@@ -62,6 +62,7 @@
   "tareas": {
     "anadir": "Añadir tarea",
     "anadirSubtarea": "Añadir subtarea",
+    "subtareas": "Subtareas",
     "de": "de: {{titulo}}",
     "ninguna": "No hay tareas",
     "ningunaPista": "Escribe la primera en «Añadir tarea».",

@@ -221,6 +221,14 @@ Decisiones: una selección de unos 200 iconos de Lucide con palabras de búsqued
 - [x] Pruebas automáticas (frontend: 210 con Vitest, 18 de ellas nuevas)
 - [ ] Probarlo, hacer commit y actualizar el VPS
 
+### 8D — Ajustes del diseño tras probarlo
+
+- [x] Paso 1: las subtareas, dentro de la tarea desplegada (bajo «Subtareas»), como en el boceto; se siguen pudiendo arrastrar
+- [ ] Paso 2: fechas (vencida si es de hoy y la hora ya ha pasado; colores e iconos como en el boceto; pastillas «Hoy» y «10:00» en la tarea desplegada)
+- [ ] Paso 3: títulos y descripción más legibles
+- [ ] Pruebas automáticas (frontend: 213 con Vitest tras el paso 1)
+- [ ] Probarlo, hacer commit y actualizar el VPS
+
 ## Fase 9 — Favoritas y búsqueda
 
 - [ ] Vista de Favoritas

@@ -175,7 +175,7 @@ export function Columna({ lista, listas, onEliminar }: Props) {
 
   function pintarFila(
     tarea: Tarea,
-    { esSubtarea = false, padreTitulo, arrastre }: OpcionesFila,
+    { esSubtarea = false, padreTitulo, arrastre, subtareas }: OpcionesFila,
   ) {
     return (
       <FilaTarea
@@ -183,6 +183,7 @@ export function Columna({ lista, listas, onEliminar }: Props) {
         esSubtarea={esSubtarea}
         padreTitulo={padreTitulo}
         padreFavorita={esFavorita(tarea.tarea_padre_id)}
+        subtareas={subtareas}
         arrastre={arrastre}
         abierta={abierta === tarea.id}
         onAbrir={() => setAbierta(tarea.id)}

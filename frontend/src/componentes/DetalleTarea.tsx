@@ -9,7 +9,10 @@
 // Subtareas (fase 5): en una tarea principal pendiente hay un campo
 // "Añadir subtarea". No sale en una subtarea (solo hay un nivel) ni en una
 // tarea completada (el backend no lo permite).
-import { useEffect, useRef, useState, type FormEvent } from "react";
+// Fase 8: las subtareas se ven aquí dentro, bajo el título "Subtareas" y
+// encima de "Añadir subtarea", como en el boceto (las pinta GrupoTareas).
+import { Plus } from "lucide-react";
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import {
@@ -25,10 +28,13 @@ export const PAUSA_GUARDADO = 1000;
 type Props = {
   tarea: Tarea;
   onPlegar: () => void;
+  /** Las filas de sus subtareas, si tiene (ver GrupoTareas). */
+  subtareas?: ReactNode;
 };
 
-export function DetalleTarea({ tarea, onPlegar }: Props) {
+export function DetalleTarea({ tarea, onPlegar, subtareas }: Props) {
   const { t } = useTranslation();
+  const idSubtareas = useId();
   // Una mutación propia: así "Guardando…" y "Cambios guardados" se refieren
   // solo a lo que se escribe aquí, no a la casilla o la estrella.
   const cambiar = useCambiarTarea(tarea.lista_id);
@@ -176,19 +182,25 @@ export function DetalleTarea({ tarea, onPlegar }: Props) {
         )}
       </div>
 
-      {puedeTenerSubtareas && (
-        <form className="detalle__subtarea" onSubmit={anadirSubtarea}>
-          <span className="columna__mas" aria-hidden="true">
-            +
-          </span>
-          <input
-            value={subtarea}
-            onChange={(evento) => setSubtarea(evento.target.value)}
-            placeholder={t("tareas.anadirSubtarea")}
-            aria-label={t("tareas.anadirSubtarea")}
-            maxLength={500}
-          />
-        </form>
+      {(subtareas || puedeTenerSubtareas) && (
+        <section className="detalle__subtareas" aria-labelledby={idSubtareas}>
+          <p id={idSubtareas} className="detalle__etiqueta">
+            {t("tareas.subtareas")}
+          </p>
+          {subtareas}
+          {puedeTenerSubtareas && (
+            <form className="detalle__subtarea" onSubmit={anadirSubtarea}>
+              <Plus className="columna__mas" size={16} aria-hidden="true" />
+              <input
+                value={subtarea}
+                onChange={(evento) => setSubtarea(evento.target.value)}
+                placeholder={t("tareas.anadirSubtarea")}
+                aria-label={t("tareas.anadirSubtarea")}
+                maxLength={500}
+              />
+            </form>
+          )}
+        </section>
       )}
 
       <div className="detalle__pie">

@@ -426,6 +426,40 @@ describe("Columna", () => {
     });
   });
 
+  it("desplegada, sus subtareas se ven dentro, bajo «Subtareas»; plegada, debajo", async () => {
+    backendConTareas(examenConTemas());
+    pintarColumna();
+    const dentroDeLaDesplegada = (titulo: string) =>
+      screen.getByRole("button", { name: `Abrir «${titulo}»` }).closest(".tarea--abierta");
+
+    await userEvent.click(await screen.findByRole("button", { name: "Abrir «Examen»" }));
+
+    // Como en el boceto: dentro de la tarea desplegada, con su título.
+    const seccion = screen.getByRole("region", { name: "Subtareas" });
+    expect(within(seccion).getByRole("button", { name: "Abrir «Tema 1»" })).toBeInTheDocument();
+    expect(within(seccion).getByRole("button", { name: "Abrir «Tema 2»" })).toBeInTheDocument();
+    expect(within(seccion).getByLabelText("Añadir subtarea")).toBeInTheDocument();
+    expect(dentroDeLaDesplegada("Tema 1")).not.toBeNull();
+
+    // Plegada, vuelven a estar debajo, fuera de ella.
+    await userEvent.click(screen.getByRole("button", { name: "Plegar" }));
+    expect(screen.queryByRole("region", { name: "Subtareas" })).not.toBeInTheDocument();
+    expect(dentroDeLaDesplegada("Tema 1")).toBeNull();
+    expect(titulosVisibles()).toEqual(["Examen", "Tema 1", "Tema 2", "Llamar al banco"]);
+  });
+
+  it("una tarea desplegada sin subtareas también ofrece «Subtareas» para añadirlas", async () => {
+    backendConTareas([pendiente]);
+    pintarColumna();
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Abrir «Preparar examen»" }),
+    );
+
+    const seccion = screen.getByRole("region", { name: "Subtareas" });
+    expect(within(seccion).getByLabelText("Añadir subtarea")).toBeInTheDocument();
+  });
+
   // --- Fase 6: menú ⋮, mover y deshacer ---
 
   it("el menú ⋮ ofrece Eliminar y mover a las demás listas", async () => {
@@ -700,6 +734,25 @@ describe("Columna", () => {
       await arrastrarConTeclado("Tema 1", "{ArrowDown}{ArrowDown}");
 
       expect(titulosVisibles()).toEqual(["Examen", "Tema 2", "Tema 1", "Llamar al banco"]);
+      await waitFor(() =>
+        expect(cuerpoDe(fetchFalso, "/api/tasks/Tema 1/reorder")).toEqual({
+          despues_de: "Tema 2",
+        }),
+      );
+    });
+
+    it("dentro de la tarea desplegada, las subtareas se siguen ordenando", async () => {
+      const fetchFalso = backendConTareas(examenConTemas());
+      pintarColumna();
+      await userEvent.click(await screen.findByRole("button", { name: "Abrir «Examen»" }));
+
+      await arrastrarConTeclado("Tema 1", "{ArrowDown}");
+
+      const seccion = screen.getByRole("region", { name: "Subtareas" });
+      const titulos = within(seccion)
+        .getAllByRole("button", { name: /^Abrir/ })
+        .map((boton) => boton.textContent);
+      expect(titulos).toEqual(["Tema 2", "Tema 1"]);
       await waitFor(() =>
         expect(cuerpoDe(fetchFalso, "/api/tasks/Tema 1/reorder")).toEqual({
           despues_de: "Tema 2",

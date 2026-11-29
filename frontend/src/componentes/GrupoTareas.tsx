@@ -6,6 +6,10 @@
 //
 // No sabe pintar una fila: se lo pide a la columna con `pintarFila`, que es
 // quien conoce los hooks de cambiar, eliminar y mover.
+//
+// Fase 8: si la tarea está desplegada, sus subtareas no se pintan debajo,
+// sino DENTRO de la tarea desplegada, como en el boceto: se le pasan a la
+// fila en `subtareas` y DetalleTarea las pone bajo el título "Subtareas".
 import { useDndContext } from "@dnd-kit/core";
 import { SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
@@ -20,6 +24,8 @@ export type OpcionesFila = {
   esSubtarea?: boolean;
   padreTitulo?: string;
   arrastre?: ControlesArrastre;
+  /** Solo en la tarea desplegada: sus subtareas, para pintarlas dentro. */
+  subtareas?: ReactNode;
 };
 
 type Props = {
@@ -35,27 +41,37 @@ export function GrupoTareas({ grupo, arrastrable, abierta, pintarFila }: Props) 
   const { tarea, subtareas, padreTitulo } = grupo;
   const { nodo, arrastre } = useArrastrable(tarea, arrastrable, abierta);
 
+  // Las subtareas, con su propio grupo ordenable. Se pintan en el mismo sitio
+  // del árbol de React (dentro de este <li>), estén debajo o dentro de la
+  // tarea desplegada: por eso se pueden seguir arrastrando en los dos casos.
+  const listaSubtareas = subtareas.length > 0 && (
+    <SortableContext
+      items={subtareas.map((subtarea) => subtarea.id)}
+      strategy={verticalListSortingStrategy}
+    >
+      <ul className="grupo__subtareas">
+        {subtareas.map((subtarea) => (
+          <Subtarea
+            key={subtarea.id}
+            tarea={subtarea}
+            arrastrable={arrastrable}
+            abierta={abierta}
+            pintarFila={pintarFila}
+          />
+        ))}
+      </ul>
+    </SortableContext>
+  );
+  const desplegada = abierta === tarea.id;
+
   return (
     <li {...nodo}>
-      {pintarFila(tarea, { padreTitulo, arrastre })}
-      {subtareas.length > 0 && (
-        <SortableContext
-          items={subtareas.map((subtarea) => subtarea.id)}
-          strategy={verticalListSortingStrategy}
-        >
-          <ul className="grupo__subtareas">
-            {subtareas.map((subtarea) => (
-              <Subtarea
-                key={subtarea.id}
-                tarea={subtarea}
-                arrastrable={arrastrable}
-                abierta={abierta}
-                pintarFila={pintarFila}
-              />
-            ))}
-          </ul>
-        </SortableContext>
-      )}
+      {pintarFila(tarea, {
+        padreTitulo,
+        arrastre,
+        subtareas: desplegada ? listaSubtareas : undefined,
+      })}
+      {!desplegada && listaSubtareas}
     </li>
   );
 }

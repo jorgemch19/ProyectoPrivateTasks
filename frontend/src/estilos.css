@@ -982,6 +982,29 @@ input {
   color: var(--error);
 }
 
+/* Las subtareas DENTRO de la tarea desplegada (fase 8, como en el boceto):
+   bajo el título "Subtareas", sin sangría y sin un segundo fondo amarillo
+   (el de la tarea ya está detrás; uno encima lo oscurecería). */
+.detalle__subtareas {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.detalle__subtareas > .detalle__etiqueta {
+  margin: 4px 0 0;
+}
+
+.detalle .tarea--subtarea {
+  margin: 0;
+  padding: 4px 0;
+}
+
+.detalle .tarea--padre-favorita,
+.detalle .tarea--padre-favorita:hover {
+  background: transparent;
+}
+
 /* "Añadir subtarea": como "Añadir tarea" de la columna, pero dentro de la tarea. */
 .detalle__subtarea {
   display: flex;

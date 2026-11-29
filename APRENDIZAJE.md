@@ -557,3 +557,12 @@ Lo que voy aprendiendo en cada fase, explicado con palabras sencillas.
 - **`_zero` en las traducciones.** `paraHoy_zero` ("nada para hoy"), `paraHoy_one` y `paraHoy_other`: i18next elige según `count`.
 - **Una clase para el aspecto, otra para el dato.** Las subtareas de una favorita se pintan en amarillo con `tarea--padre-favorita`, y no con `tarea--favorita`. Así cada clase dice una cosa cierta: "esta tarea es favorita" o "su tarea padre lo es". Las dos comparten la misma regla CSS (dos selectores separados por coma).
 - **El orden en CSS decide los empates.** Una subtarea vencida de una favorita tiene dos fondos posibles. Las dos reglas pesan lo mismo, así que gana la que va después en el archivo: la de vencida, el rojo.
+
+## Fase 8D — Ajustes del diseño tras probarlo
+
+### Paso 1: subtareas dentro de la tarea desplegada
+
+- **Pasar un trozo de pantalla como dato.** `GrupoTareas` prepara la lista de subtareas como un `ReactNode` (un trozo de JSX ya montado) y decide dónde va: debajo de la fila o, si la tarea está desplegada, dentro de ella. `FilaTarea` y `DetalleTarea` solo la colocan; no saben pintar subtareas.
+- **El árbol de React manda, no el de la página.** Las subtareas siguen dentro del `SortableContext` y del `DndContext` de su columna aunque se pinten dentro del detalle, porque en React siguen siendo hijas de los mismos componentes. Por eso se pueden seguir arrastrando.
+- **`<section>` con nombre.** El bloque «Subtareas» es un `<section aria-labelledby>`: el lector de pantalla lo anuncia como una región llamada «Subtareas», y las pruebas lo encuentran con `getByRole("region", { name: "Subtareas" })`.
+- **Selectores según el sitio.** `.detalle .tarea--subtarea` solo afecta a las subtareas que están dentro de una tarea desplegada: allí van sin sangría y sin un segundo fondo amarillo encima del de su tarea.
