@@ -331,13 +331,13 @@ Decisiones: la vista de día es un panel a la derecha del calendario, como en el
 - [x] Título, contador y las tareas pendientes del día (como en Favoritas), por hora y las de todo el día al final
 - [x] El buscador también filtra el panel
 - [x] Pruebas automáticas
-- [ ] Probarlo y hacer commit
+- [x] Probarlo y hacer commit
 
 ### 11C — Frontend: crear tareas desde el día
 
-- [ ] «Nueva tarea para este día»: título, Lista (solo visibles) y Añadir
-- [ ] Título vacío no crea nada; error con Reintentar
-- [ ] Pruebas automáticas
+- [x] «Nueva tarea para este día»: título, Lista (solo visibles) y Añadir
+- [x] Título vacío no crea nada; error con Reintentar
+- [x] Pruebas automáticas
 - [ ] Probarlo, hacer commit y actualizar el VPS
 
 ## Fase 12 — Ajustes

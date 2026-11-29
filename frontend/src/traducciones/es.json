@@ -32,7 +32,12 @@
     "tareas_one": "{{count}} tarea",
     "tareas_other": "{{count}} tareas",
     "nada": "Nada para este día",
-    "cerrarDia": "Cerrar el día"
+    "cerrarDia": "Cerrar el día",
+    "nuevaTarea": "Nueva tarea para este día",
+    "escribeTitulo": "Escribe el título",
+    "lista": "Lista",
+    "anadir": "Añadir",
+    "sinListas": "Muestra alguna lista para crear tareas aquí."
   },
   "favoritas": {
     "subtitulo": "Las tareas con estrella de todas tus listas",

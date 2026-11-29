@@ -2224,3 +2224,68 @@ input {
   padding: 8px 16px 20px;
   color: var(--texto-suave);
 }
+
+/* --- Nueva tarea para este día (11C) ---
+   Como en el boceto: una caja gris con el título, la lista y Añadir. */
+
+.nueva-dia {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 4px 16px 12px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--fondo);
+}
+
+.nueva-dia--sin-listas {
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+}
+
+.nueva-dia__etiqueta {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--texto-suave);
+}
+
+/* El campo y el desplegable, blancos con borde, del mismo alto. */
+.nueva-dia__titulo,
+.nueva-dia__lista {
+  height: 40px;
+  padding: 0 10px;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  background: var(--superficie);
+  color: var(--texto);
+  font: inherit;
+}
+
+.nueva-dia__titulo {
+  margin-bottom: 4px;
+}
+
+.nueva-dia__titulo:focus,
+.nueva-dia__lista:focus {
+  outline: 2px solid var(--verde);
+  outline-offset: -1px;
+}
+
+.nueva-dia__fila {
+  display: flex;
+  gap: 8px;
+}
+
+.nueva-dia__lista {
+  flex: 1;
+  min-width: 0;
+}
+
+.nueva-dia__anadir {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  font-weight: 600;
+}
+

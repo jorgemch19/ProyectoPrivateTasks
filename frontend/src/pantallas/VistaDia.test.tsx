@@ -1,13 +1,14 @@
 // Pruebas de la vista de día del calendario (fase 11B): se abre al pulsar un
 // día, en Mes y en Semana; enseña sus tareas en el orden de la casilla; se
 // cierra con la X; completar quita la tarea; el buscador también la filtra.
+// Y crear tareas desde el día (11C).
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Lista } from "../api/listas";
 import type { Tarea } from "../api/tareas";
-import { backendFalso, respuestaJson } from "../pruebas/backendFalso";
+import { backendFalso, llamadas, respuestaJson } from "../pruebas/backendFalso";
 import { listaDePrueba, tareaDePrueba } from "../pruebas/datos";
 import { pintarConProveedores } from "../pruebas/pintar";
 import { PantallaTareas } from "./PantallaTareas";
@@ -48,9 +49,19 @@ function backend() {
     compras: [de("compras", "Pan", "2026-11-13")],
   };
 
-  return backendFalso((_metodo, url, cuerpo) => {
+  return backendFalso((metodo, url, cuerpo) => {
     if (url === "/api/lists") {
       return respuestaJson(listas);
+    }
+    if (metodo === "POST" && url === "/api/tasks") {
+      // Crear (11C): la tarea nueva sale la primera de su lista, sin hora.
+      const nueva = tareaDePrueba(cuerpo.titulo, {
+        lista_id: cuerpo.lista_id,
+        fecha: cuerpo.fecha ?? null,
+        posicion: -1,
+      });
+      tareas[cuerpo.lista_id].unshift(nueva);
+      return respuestaJson(nueva, 201);
     }
     const [, , recurso, id, accion] = url.split("/");
     if (recurso === "tasks") {
@@ -251,5 +262,151 @@ describe("Vista de día", () => {
     await userEvent.clear(screen.getByRole("searchbox"));
     await userEvent.type(screen.getByRole("searchbox"), "xyz");
     expect(within(panel()).getByText("Ninguna tarea contiene «xyz»")).toBeInTheDocument();
+  });
+});
+
+/** El campo de título y el desplegable de lista de la caja «Nueva tarea». */
+function campoTitulo() {
+  return within(panel()).getByRole("textbox", { name: "Nueva tarea para este día" });
+}
+function desplegableLista() {
+  return within(panel()).getByRole("combobox", { name: "Lista" });
+}
+
+/** Los cuerpos de los POST enviados al backend. */
+function creadas(fetchFalso: ReturnType<typeof backend>) {
+  return llamadas(fetchFalso, "POST").map(([, opciones]) => JSON.parse(opciones?.body as string));
+}
+
+describe("Vista de día: crear tareas", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-13T12:00:00Z"));
+  });
+
+  it("solo se eligen listas visibles, y por defecto la primera", async () => {
+    backend();
+    await abrirCalendario();
+    await userEvent.click(numero("viernes, 13 de noviembre"));
+
+    expect(campoTitulo()).toHaveAttribute("placeholder", "Escribe el título");
+    expect(desplegableLista()).toHaveDisplayValue("Universidad");
+    const opciones = within(desplegableLista())
+      .getAllByRole("option")
+      .map((opcion) => opcion.textContent);
+    expect(opciones).toEqual(["Universidad", "Trabajo"]); // Compras está oculta
+  });
+
+  it("con Enter crea la tarea con la fecha del día; sale en el panel y en su columna", async () => {
+    const fetchFalso = backend();
+    await abrirCalendario();
+    await userEvent.click(numero("viernes, 13 de noviembre"));
+
+    await userEvent.type(campoTitulo(), "  Repasar el tema 4  {Enter}");
+
+    expect(creadas(fetchFalso)).toEqual([
+      { lista_id: "universidad", titulo: "Repasar el tema 4", fecha: "2026-11-13" },
+    ]);
+    // El campo se vacía y el cursor se queda en él, para escribir otra.
+    expect(campoTitulo()).toHaveValue("");
+    expect(campoTitulo()).toHaveFocus();
+    // Sin hora: después de las que tienen hora. Entre las de todo el día,
+    // primero Universidad y, dentro de ella, la nueva es la primera.
+    await waitFor(() =>
+      expect(tareasDelPanel()).toEqual([
+        "Examen parcial de Redes",
+        "Presentación al cliente",
+        "Repasar el tema 4",
+        "Tema 3",
+        "Enviar la factura",
+      ]),
+    );
+    expect(within(panel()).getByText("5 tareas")).toBeInTheDocument();
+
+    await userEvent.click(
+      within(screen.getByRole("navigation", { name: "Pantallas" })).getByRole("button", {
+        name: "Tareas",
+      }),
+    );
+    expect(
+      await screen.findByRole("checkbox", { name: "Marcar «Repasar el tema 4» como hecha" }),
+    ).toBeInTheDocument();
+  });
+
+  it("con el botón Añadir y otra lista; la lista elegida se recuerda en otro día", async () => {
+    const fetchFalso = backend();
+    await abrirCalendario();
+    await userEvent.click(numero("viernes, 13 de noviembre"));
+
+    await userEvent.selectOptions(desplegableLista(), "Trabajo");
+    await userEvent.type(campoTitulo(), "Llamar a Marta");
+    await userEvent.click(within(panel()).getByRole("button", { name: "Añadir" }));
+
+    expect(creadas(fetchFalso)).toEqual([
+      { lista_id: "trabajo", titulo: "Llamar a Marta", fecha: "2026-11-13" },
+    ]);
+    // Tras pulsar Añadir, el cursor vuelve al campo.
+    expect(campoTitulo()).toHaveFocus();
+
+    await userEvent.click(numero("lunes, 16 de noviembre"));
+    expect(desplegableLista()).toHaveDisplayValue("Trabajo");
+    await userEvent.type(campoTitulo(), "Reunión{Enter}");
+    expect(creadas(fetchFalso)[1]).toEqual({
+      lista_id: "trabajo",
+      titulo: "Reunión",
+      fecha: "2026-11-16",
+    });
+    await waitFor(() => expect(tareasDelPanel()).toEqual(["Reunión"]));
+  });
+
+  it("con el título vacío no se crea nada", async () => {
+    const fetchFalso = backend();
+    await abrirCalendario();
+    await userEvent.click(numero("viernes, 13 de noviembre"));
+
+    await userEvent.type(campoTitulo(), "   ");
+    await userEvent.click(within(panel()).getByRole("button", { name: "Añadir" }));
+    await userEvent.type(campoTitulo(), "{Enter}");
+
+    expect(llamadas(fetchFalso, "POST")).toHaveLength(0);
+  });
+
+  it("si el servidor falla, avisa con Reintentar, que lo vuelve a enviar", async () => {
+    const fetchFalso = backendFalso((metodo, url) => {
+      if (metodo === "POST") return respuestaJson({ detail: "error" }, 500);
+      if (url === "/api/lists") return respuestaJson([listaDePrueba("casa", "Casa")]);
+      return respuestaJson([]);
+    });
+    pintarConProveedores(<PantallaTareas />);
+    const pantallas = within(await screen.findByRole("navigation", { name: "Pantallas" }));
+    await userEvent.click(pantallas.getByRole("button", { name: "Calendario" }));
+    await userEvent.click(numero("viernes, 13 de noviembre"));
+
+    await userEvent.type(campoTitulo(), "Regar las plantas{Enter}");
+    await userEvent.click(await screen.findByRole("button", { name: "Reintentar" }));
+
+    await waitFor(() => expect(llamadas(fetchFalso, "POST")).toHaveLength(2));
+    expect(JSON.parse(llamadas(fetchFalso, "POST")[1][1]?.body as string)).toEqual({
+      lista_id: "casa",
+      titulo: "Regar las plantas",
+      fecha: "2026-11-13",
+    });
+  });
+
+  it("sin listas visibles, pide que muestres alguna", async () => {
+    backendFalso((_metodo, url) =>
+      url === "/api/lists"
+        ? respuestaJson([listaDePrueba("casa", "Casa", 0, "manual", { visible: false })])
+        : respuestaJson([]),
+    );
+    pintarConProveedores(<PantallaTareas />);
+    const pantallas = within(await screen.findByRole("navigation", { name: "Pantallas" }));
+    await userEvent.click(pantallas.getByRole("button", { name: "Calendario" }));
+    await userEvent.click(numero("viernes, 13 de noviembre"));
+
+    expect(
+      within(panel()).getByText("Muestra alguna lista para crear tareas aquí."),
+    ).toBeInTheDocument();
+    expect(within(panel()).queryByRole("textbox")).not.toBeInTheDocument();
   });
 });

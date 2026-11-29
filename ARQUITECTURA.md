@@ -312,6 +312,14 @@ Los 5 segundos del aviso son cosa de la pantalla. El backend no pone límite de 
 - **El buscador** también lo filtra, salvo la tarea desplegada, que se sigue viendo mientras la editas (como en Favoritas). Sin tareas, «Nada para este día»; si es el buscador el que las esconde, «Ninguna tarea contiene «…»».
 - Al abrir otro día, el panel empieza de cero (`key={dia}`): ninguna tarea desplegada.
 
+**Crear tareas desde el día (11C):**
+
+- **La caja «Nueva tarea para este día»** (`componentes/NuevaTareaDia.tsx`) va arriba del panel: el título, el desplegable **Lista** y **Añadir**. Se crea con Enter o con el botón.
+- **Solo listas visibles** (decisión 30), para que la tarea salga en la casilla, en el panel y en su columna. Por defecto, la primera; la última elegida se guarda en `EstadoCalendario.lista` y se recuerda al abrir otros días, hasta recargar. Si esa lista deja de estar visible, se vuelve a la primera. Sin ninguna visible, la caja pide que muestres alguna.
+- **`useCrearTarea`** (`api/tareas.ts`) acepta `fecha` en `NuevaTarea` y la envía en el `POST /api/tasks` (11A). La tarea nace con esa fecha y sin hora. No es optimista, como en las columnas: aparece cuando el servidor responde y se recargan las tareas de su lista.
+- **Título vacío** (o solo espacios): no se envía nada. **Si el servidor falla**, el aviso de siempre con Reintentar.
+- Tras añadirla, el campo se vacía y el cursor vuelve a él (`useRef` + `focus()`), para escribir otra seguida.
+
 ### Sin conexión (fase 14)
 
 - El **service worker** guarda en el móvil los archivos de la app, para que abra aunque no haya red.

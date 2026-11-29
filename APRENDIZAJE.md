@@ -805,3 +805,12 @@ Lo que voy aprendiendo en cada fase, explicado con palabras sencillas.
 - **`<aside>` es «complementary».** El panel izquierdo también es un `<aside>`, así que `getByRole("complementary")` encontraba dos. La prueba busca el del día por su nombre (el título que empieza por «Viernes, …»), que sale de `aria-labelledby`.
 - **El formato del código.** El proyecto no tiene Prettier instalado; con `npx prettier` se descarga y formatea a 80 columnas, distinto del resto del código. Con `--print-width 100` queda como lo demás.
 
+## Fase 11C — Crear tareas desde el día
+
+- **Un campo opcional que se envía solo si hace falta.** `...(fecha ? { fecha } : {})` mete `fecha` en el cuerpo de la petición solo si hay fecha. Así las columnas, que crean tareas sin fecha, envían exactamente lo mismo que antes.
+- **`useRef`: una referencia a un elemento de la página.** `useRef` guarda un objeto que no cambia entre pintadas; al ponerlo en `ref={campo}`, React deja dentro el `<input>` de verdad. Con `campo.current.focus()` el cursor vuelve al campo después de pulsar Añadir, para escribir otra tarea seguida.
+- **Los hooks, siempre y en el mismo orden.** React reconoce cada hook por su orden, así que no pueden ir dentro de un `if`. `useCrearTarea` se llama siempre, aunque no haya ninguna lista visible (con `""`, y entonces no se usa); el `if` que pinta el aviso va después.
+- **Elegir con un valor por defecto.** `visibles.find(...) ?? visibles[0]`: la lista elegida si sigue visible; si no (o si aún no has elegido), la primera. `??` significa «si lo de la izquierda no existe, usa lo de la derecha».
+- **`<label htmlFor>`.** Une un texto con su campo por el `id`: al pulsar «Lista» se abre el desplegable, y el lector de pantalla dice «Lista» al llegar a él. Las pruebas encuentran el campo por ese mismo nombre (`getByRole("combobox", { name: "Lista" })`).
+- **Probar lo que se envía.** El backend de mentira guarda cada petición (`llamadas(fetchFalso, "POST")`), y la prueba comprueba el cuerpo exacto: `{ lista_id, titulo, fecha }`. Así se vigila que el título llegue sin los espacios de los lados y que la fecha sea la del día abierto.
+

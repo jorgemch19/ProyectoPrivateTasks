@@ -20,6 +20,8 @@
 // Fase 11B: al pulsar un día se abre su vista de día, un panel a la derecha
 // de la rejilla (PanelDia). Qué día está abierto también va en el estado
 // (`abierto`), y cambiar de mes o de semana no lo cierra: se cierra con la X.
+// 11C: desde el panel se crean tareas para ese día. La lista elegida también
+// va en el estado (`lista`), para recordar la última mientras no recargues.
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
@@ -47,13 +49,15 @@ import { PanelDia } from "./PanelDia";
 export type ModoCalendario = "mes" | "semana";
 
 /**
- * Lo que se ve en el calendario: el modo, el día de referencia (null = hoy)
- * y el día abierto en el panel de la derecha (null = ninguno; 11B).
+ * Lo que se ve en el calendario: el modo, el día de referencia (null = hoy),
+ * el día abierto en el panel de la derecha (null = ninguno; 11B) y la última
+ * lista elegida para crear tareas (null = la primera visible; 11C).
  */
 export type EstadoCalendario = {
   modo: ModoCalendario;
   dia: string | null;
   abierto: string | null;
+  lista: string | null;
 };
 
 /** Cómo empieza el calendario: el mes de hoy, sin ningún día abierto. */
@@ -61,6 +65,7 @@ export const CALENDARIO_INICIAL: EstadoCalendario = {
   modo: "mes",
   dia: null,
   abierto: null,
+  lista: null,
 };
 
 /** El día de referencia: el elegido o, si no hay ninguno, hoy. */
@@ -229,6 +234,8 @@ export function VistaCalendario({ estado, onCambiar, listas, buscado }: PropsVis
           visibles={visibles}
           listas={listas}
           buscado={buscado}
+          elegida={estado.lista}
+          onElegir={(lista) => onCambiar({ ...estado, lista })}
           onCerrar={() => onCambiar({ ...estado, abierto: null })}
         />
       )}

@@ -11,6 +11,9 @@
 // - El buscador también lo filtra. La tarea desplegada se sigue viendo
 //   aunque no coincida, para que no desaparezca mientras la editas.
 // - Se cierra con la X.
+//
+// 11C: debajo del título, la caja «Nueva tarea para este día»
+// (NuevaTareaDia).
 import { X } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -20,6 +23,7 @@ import type { Tarea } from "../api/tareas";
 import { tareasPorDia } from "../utilidades/calendario";
 import { textoHoy } from "../utilidades/fechas";
 import { coincide } from "../utilidades/filtro";
+import { NuevaTareaDia } from "./NuevaTareaDia";
 import { TareaSuelta } from "./TareaSuelta";
 
 type Props = {
@@ -33,10 +37,22 @@ type Props = {
   listas: Lista[];
   /** Lo escrito en el buscador ("" si nada). */
   buscado: string;
+  /** La última lista elegida para crear tareas (null = la primera visible). */
+  elegida: string | null;
+  onElegir: (lista: string) => void;
   onCerrar: () => void;
 };
 
-export function PanelDia({ dia, tareas, visibles, listas, buscado, onCerrar }: Props) {
+export function PanelDia({
+  dia,
+  tareas,
+  visibles,
+  listas,
+  buscado,
+  elegida,
+  onElegir,
+  onCerrar,
+}: Props) {
   const { t } = useTranslation();
   // Qué tarea está desplegada (solo una a la vez, como en una columna).
   const [abierta, setAbierta] = useState<string | null>(null);
@@ -78,6 +94,8 @@ export function PanelDia({ dia, tareas, visibles, listas, buscado, onCerrar }: P
           <X size={18} aria-hidden="true" />
         </button>
       </header>
+
+      <NuevaTareaDia dia={dia} visibles={visibles} elegida={elegida} onElegir={onElegir} />
 
       {vacio ? (
         <p className="panel-dia__vacio">{vacio}</p>

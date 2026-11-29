@@ -201,24 +201,31 @@ export function useTareasDeListas(listas: readonly Lista[]): Tarea[] {
   });
 }
 
-/** Lo que hace falta para crear una tarea, o una subtarea si lleva tareaPadreId. */
-export type NuevaTarea = { titulo: string; tareaPadreId?: string };
+/**
+ * Lo que hace falta para crear una tarea, o una subtarea si lleva tareaPadreId.
+ * Con `fecha` ("2026-11-13"), la tarea nace con esa fecha, sin hora (fase 11C:
+ * crear desde un día del calendario).
+ */
+export type NuevaTarea = { titulo: string; tareaPadreId?: string; fecha?: string };
 
 /**
  * Crea una tarea. Uso: crear.mutate({ titulo })
  * o, para una subtarea: crear.mutate({ titulo, tareaPadreId })
+ * o, con fecha: crear.mutate({ titulo, fecha: "2026-11-13" })
  */
 export function useCrearTarea(listaId: string) {
   const clienteQuery = useQueryClient();
   const { avisarError } = useAvisos();
 
   const mutacion = useMutation({
-    mutationFn: ({ titulo, tareaPadreId }: NuevaTarea) =>
+    mutationFn: ({ titulo, tareaPadreId, fecha }: NuevaTarea) =>
       peticion<Tarea>("POST", "/tasks", {
         lista_id: listaId,
         titulo,
         // Solo se envía si es una subtarea.
         ...(tareaPadreId ? { tarea_padre_id: tareaPadreId } : {}),
+        // Solo se envía si se crea desde un día.
+        ...(fecha ? { fecha } : {}),
       }),
     onError: (_error, nueva) => avisarError(() => mutacion.mutate(nueva)),
     // También las vistas: una tarea nueva puede salir en una búsqueda (9C).
