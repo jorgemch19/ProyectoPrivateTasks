@@ -132,6 +132,7 @@ export function useDeshacerBorrarLista() {
   const mutacion = useMutation({
     mutationFn: (borrada: Lista) =>
       peticion<Lista>("POST", `/lists/${borrada.id}/undo`, {
+        accion: "eliminar",
         version: borrada.actualizada_en,
       }),
     onError: (error, borrada) => {

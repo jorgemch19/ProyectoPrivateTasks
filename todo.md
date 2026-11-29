@@ -156,11 +156,32 @@ Los mismos archivos sirven para EasyPanel (ahora) y para un Ubuntu limpio (más 
 
 ## Fase 7 — Ordenar arrastrando
 
-- [ ] Guardar el orden de tareas y listas
-- [ ] Arrastrar tareas y subtareas
-- [ ] Arrastrar columnas de listas
-- [ ] Orden manual o por fecha en cada lista
-- [ ] Paso automático a orden manual con aviso
+Decisiones: deshacer «Cambiado a orden manual» recupera también el orden manual de antes; las subtareas van siempre en orden manual dentro de su tarea.
+
+### 7A — Backend
+
+- [x] Columna `modo_orden` en `listas`: `manual` o `fecha` (migración 0005)
+- [x] Orden por fecha (`servicios/orden.py`); las subtareas, siempre en orden manual
+- [x] Cambiar el modo de orden (`PATCH /api/lists/{id}` con `modo_orden`) sin perder el orden manual
+- [x] Reordenar tareas y subtareas entre sus hermanas (`POST /api/tasks/{id}/reorder`)
+- [x] Al arrastrar en una lista por fecha, pasa a manual partiendo del orden por fecha
+- [x] Reordenar listas (`POST /api/lists/{id}/reorder`)
+- [x] Deshacer el paso a orden manual (`POST /api/lists/{id}/undo` con `accion: "orden_manual"`), con 409 si algo ha cambiado
+- [x] Pruebas automáticas (backend: 185 con pytest, 51 de ellas nuevas)
+- [ ] Probarlo en `/api/docs` y hacer commit
+
+### 7B — Frontend: arrastrar tareas y orden por fecha
+
+- [ ] Instalar dnd-kit
+- [ ] Arrastrar tareas y subtareas (cambio optimista)
+- [ ] Botón ⇅: «Mi orden» o «Fecha», y subtítulo con el modo
+- [ ] Aviso «Cambiado a orden manual» con Deshacer
+- [ ] Pruebas automáticas
+- [ ] Probarlo y hacer commit
+
+### 7C — Frontend: arrastrar columnas
+
+- [ ] Arrastrar las columnas de las listas (cambio optimista)
 - [ ] Pruebas automáticas
 - [ ] Probarlo, hacer commit y actualizar el VPS
 

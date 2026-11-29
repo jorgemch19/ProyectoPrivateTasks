@@ -191,3 +191,45 @@ def deshacer_borrar_lista(
     lista.borrada_en = None
     sesion.commit()
     return lista
+
+
+def deshacer_orden_manual(
+    sesion: Session,
+    lista_id: uuid.UUID,
+    version: datetime,
+    posiciones: dict[uuid.UUID, int],
+) -> Lista:
+    """Deshace "Cambiado a orden manual" (fase 7).
+
+    La lista vuelve a "por fecha" y sus tareas recuperan las posiciones de
+    antes, que envía el frontend (como al deshacer Mover: el backend no guarda
+    un historial). Así, si después eliges "Mi orden", vuelve tu orden manual
+    de siempre, no el que se creó al arrastrar.
+
+    `version` es la `actualizada_en` de la lista que devolvió el reordenar. Las
+    tareas que se renumeraron cambiaron en el mismo commit y tienen esa misma
+    versión. Si la lista o CUALQUIERA de sus tareas (también una borrada o una
+    nueva) tiene una versión posterior, algo ha cambiado: 409, sin tocar nada.
+    """
+    lista = sesion.get(Lista, lista_id)
+    if lista is None:
+        raise NoEncontrada("La lista no existe")
+    if lista.borrada_en is not None or lista.modo_orden != "manual":
+        raise Conflicto(HA_CAMBIADO)
+    _comprobar_version([lista], version)
+
+    tareas = {
+        tarea.id: tarea
+        for tarea in sesion.scalars(select(Tarea).where(Tarea.lista_id == lista.id))
+    }
+    if any(tarea.actualizada_en > version for tarea in tareas.values()):
+        raise Conflicto(HA_CAMBIADO)
+    # Una tarea que ya no está en la lista (por ejemplo, movida a otra).
+    if any(tarea_id not in tareas for tarea_id in posiciones):
+        raise Conflicto(HA_CAMBIADO)
+
+    lista.modo_orden = "fecha"
+    for tarea_id, posicion in posiciones.items():
+        tareas[tarea_id].posicion = posicion
+    sesion.commit()
+    return lista

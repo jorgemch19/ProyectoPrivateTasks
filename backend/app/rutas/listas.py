@@ -7,7 +7,15 @@ from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
 from app.basedatos import obtener_sesion
-from app.esquemas.lista import ListaCambiar, ListaCrear, ListaDeshacer, ListaLeer
+from app.esquemas.lista import (
+    DeshacerBorrarLista,
+    DeshacerOrdenManual,
+    ListaCambiar,
+    ListaCrear,
+    ListaDeshacer,
+    ListaLeer,
+    ListaReordenar,
+)
 from app.esquemas.tarea import TareaLeer
 from app.servicios import deshacer, listas, tareas
 
@@ -29,7 +37,15 @@ def crear_lista(datos: ListaCrear, sesion: SesionBD):
 
 @router.patch("/{lista_id}", response_model=ListaLeer)
 def cambiar_lista(lista_id: uuid.UUID, datos: ListaCambiar, sesion: SesionBD):
-    return listas.cambiar_nombre(sesion, lista_id, datos.nombre)
+    """Cambia el nombre y/o el modo de orden. Solo se cambia lo que se envía."""
+    cambios = datos.model_dump(exclude_unset=True)
+    return listas.cambiar_lista(sesion, lista_id, cambios)
+
+
+@router.post("/{lista_id}/reorder", response_model=ListaLeer)
+def reordenar_lista(lista_id: uuid.UUID, datos: ListaReordenar, sesion: SesionBD):
+    """Coloca la columna a la derecha de `despues_de` (null = la primera)."""
+    return listas.reordenar_lista(sesion, lista_id, datos.despues_de)
 
 
 @router.delete("/{lista_id}", response_model=ListaLeer)
@@ -39,9 +55,15 @@ def borrar_lista(lista_id: uuid.UUID, sesion: SesionBD):
 
 
 @router.post("/{lista_id}/undo", response_model=ListaLeer)
-def deshacer_borrar_lista(lista_id: uuid.UUID, datos: ListaDeshacer, sesion: SesionBD):
-    """Recupera una lista borrada y sus tareas. 409 si ha cambiado después."""
-    return deshacer.deshacer_borrar_lista(sesion, lista_id, datos.version)
+def deshacer_lista(lista_id: uuid.UUID, datos: ListaDeshacer, sesion: SesionBD):
+    """Deshace borrar la lista o "Cambiado a orden manual". 409 si ha cambiado."""
+    match datos:
+        case DeshacerBorrarLista():
+            return deshacer.deshacer_borrar_lista(sesion, lista_id, datos.version)
+        case DeshacerOrdenManual():
+            return deshacer.deshacer_orden_manual(
+                sesion, lista_id, datos.version, datos.posiciones
+            )
 
 
 @router.get("/{lista_id}/tasks", response_model=list[TareaLeer])

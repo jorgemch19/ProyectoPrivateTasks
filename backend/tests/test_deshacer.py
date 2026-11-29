@@ -336,7 +336,8 @@ def test_no_se_deshace_mover_si_se_borro_la_lista_de_origen(cliente, examen):
 
 
 def deshacer_lista(cliente, lista_id: str, version: str):
-    return cliente.post(f"/api/lists/{lista_id}/undo", json={"version": version})
+    cuerpo = {"accion": "eliminar", "version": version}
+    return cliente.post(f"/api/lists/{lista_id}/undo", json=cuerpo)
 
 
 def test_deshacer_borrar_una_lista(cliente, examen):
@@ -401,5 +402,5 @@ def test_deshacer_sin_sesion(cliente_sin_sesion):
         f"/api/tasks/{id_cualquiera}/undo", json=cuerpo
     ).status_code == 401
     assert cliente_sin_sesion.post(
-        f"/api/lists/{id_cualquiera}/undo", json={"version": cuerpo["version"]}
+        f"/api/lists/{id_cualquiera}/undo", json=cuerpo
     ).status_code == 401

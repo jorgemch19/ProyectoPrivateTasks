@@ -5,9 +5,10 @@ from typing import Any
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.modelos import Tarea
+from app.modelos import Lista, Tarea
 from app.servicios import DatosNoValidos, NoEncontrada
 from app.servicios.listas import obtener_lista
+from app.servicios.orden import clave_fecha, clave_manual, ordenar_tareas, recolocar
 
 
 def listar_tareas(sesion: Session, lista_id: uuid.UUID) -> list[Tarea]:
@@ -16,20 +17,15 @@ def listar_tareas(sesion: Session, lista_id: uuid.UUID) -> list[Tarea]:
     Es una lista "plana": las subtareas van mezcladas con las tareas, y cada
     una dice de quién cuelga con `tarea_padre_id`. El frontend las agrupa.
 
-    Orden: primero las pendientes, por posición (orden manual).
-    Después las completadas, la completada más recientemente primero.
+    Orden (ver `servicios/orden.py`): primero las pendientes, en orden manual
+    o por fecha según la lista, cada tarea seguida de sus subtareas. Después
+    las completadas, la completada más recientemente primero.
     """
-    obtener_lista(sesion, lista_id)  # 404 si la lista no existe
-    consulta = (
-        select(Tarea)
-        .where(Tarea.lista_id == lista_id, Tarea.borrada_en.is_(None))
-        .order_by(
-            Tarea.completada,  # False (pendientes) antes que True
-            Tarea.completada_en.desc(),
-            Tarea.posicion,
-        )
+    lista = obtener_lista(sesion, lista_id)  # 404 si la lista no existe
+    consulta = select(Tarea).where(
+        Tarea.lista_id == lista_id, Tarea.borrada_en.is_(None)
     )
-    return list(sesion.scalars(consulta))
+    return ordenar_tareas(list(sesion.scalars(consulta)), lista.modo_orden)
 
 
 def obtener_tarea(sesion: Session, tarea_id: uuid.UUID) -> Tarea:
@@ -230,3 +226,52 @@ def mover_tarea(sesion: Session, tarea_id: uuid.UUID, lista_id: uuid.UUID) -> Ta
         subtarea.lista_id = lista_id
     sesion.commit()
     return tarea
+
+
+def reordenar_tarea(
+    sesion: Session, tarea_id: uuid.UUID, despues_de: uuid.UUID | None
+) -> Lista:
+    """Coloca una tarea pendiente justo detrás de otra (o la primera).
+
+    - Solo entre hermanas: tareas pendientes de la misma lista y con la misma
+      tarea padre. Una tarea no sale de su lista y una subtarea no sale de su
+      tarea (para eso está Mover a otra lista).
+    - Spec: si se arrastra una tarea en una lista ordenada por fecha, la lista
+      pasa a orden manual partiendo del orden que se estaba viendo, y solo se
+      mueve la tarea arrastrada.
+    - Las subtareas siempre están en orden manual: arrastrarlas no cambia el
+      modo de la lista.
+
+    Devuelve la lista: el frontend necesita su modo y su versión para el
+    aviso "Cambiado a orden manual" con Deshacer.
+    """
+    tarea = obtener_tarea(sesion, tarea_id)
+    if tarea.completada:
+        raise DatosNoValidos("Las tareas completadas no se reordenan")
+    lista = obtener_lista(sesion, tarea.lista_id)
+
+    hermanas = list(
+        sesion.scalars(
+            select(Tarea).where(
+                Tarea.lista_id == tarea.lista_id,
+                Tarea.borrada_en.is_(None),
+                Tarea.completada.is_(False),
+                # "is_not_distinct_from" es "==" que también vale para NULL:
+                # las tareas principales tienen tarea_padre_id vacío.
+                Tarea.tarea_padre_id.is_not_distinct_from(tarea.tarea_padre_id),
+            )
+        )
+    )
+
+    if tarea.tarea_padre_id is None and lista.modo_orden == "fecha":
+        # Se parte del orden por fecha que se estaba viendo...
+        hermanas.sort(key=clave_fecha)
+        lista.modo_orden = "manual"
+    else:
+        hermanas.sort(key=clave_manual)
+    # ...y solo se mueve la tarea arrastrada.
+    recolocar(hermanas, tarea, despues_de)
+
+    # Un solo commit: el cambio de modo y las posiciones, o nada.
+    sesion.commit()
+    return lista

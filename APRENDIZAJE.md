@@ -380,3 +380,34 @@ Lo que voy aprendiendo en cada fase, explicado con palabras sencillas.
 - **Probar la pantalla entera.** Para borrar y deshacer, la columna tiene que desaparecer y volver. Eso solo se ve probando `PantallaTareas`, con un backend falso que recuerda listas y tareas.
 - **Escribir como una persona.** `userEvent.type()` hace primero un clic en el campo, y el clic quita la selección. Para comprobar que lo que escribes sustituye al nombre seleccionado, la prueba usa `userEvent.keyboard()`, que escribe sin hacer clic.
 - **`toHaveAccessibleDescription`.** Comprueba el texto que un lector de pantalla leería como descripción de la ventana. Así la prueba mira también que `aria-describedby` está bien enlazado.
+
+## Fase 7A — Ordenar (backend)
+
+### Base de datos
+
+- **Restricción CHECK.** `ck_listas_modo_orden` hace que PostgreSQL solo acepte `'manual'` o `'fecha'` en `modo_orden`. Es una segunda red de seguridad, como la clave foránea de las subtareas: Pydantic ya lo rechaza con un 422, pero si algún día otro programa escribiera en la tabla, tampoco podría guardar un valor raro.
+- **`server_default` otra vez.** Las listas que ya había reciben `'manual'`, que es como se veían hasta ahora. Sin eso, la migración fallaría, porque la columna no admite vacío.
+- **`alembic check`.** Compara los modelos con las tablas después de migrar. "No new upgrade operations detected" significa que el modelo y la migración dicen lo mismo.
+
+### Reglas de orden
+
+- **Funciones puras.** `ordenar_tareas` y `recolocar` (en `servicios/orden.py`) no hablan con la base de datos: reciben filas y deciden su orden. Por eso las pueden usar a la vez las tareas y las listas, sin que los archivos se importen el uno al otro.
+- **Ordenar por varias cosas a la vez: una tupla como clave.** `clave_fecha` devuelve `(sin fecha?, fecha, sin hora?, hora, posición)`. Python compara las tuplas elemento a elemento: si empatan en el primero, mira el segundo, y así. Como `False` va antes que `True`, "sin fecha?" manda al final las tareas sin fecha, y "sin hora?" pone las de todo el día después de las que tienen hora.
+- **Ordenación estable.** `sorted` no cambia el orden de los que empatan. Por eso, para ordenar las completadas por momento y, si empatan, por posición, se ordena dos veces: primero por posición y después por momento.
+- **"Ponla detrás de esta" en vez de números.** Al arrastrar, el frontend envía `despues_de` (un `id`) y no una posición. El backend, que ve todas las hermanas, calcula los números. Así el frontend no tiene que saber cómo se numeran ni puede dejar dos tareas con el mismo número.
+- **Renumerar solo lo que cambia.** Tras recolocar, las hermanas se numeran 0, 1, 2…, pero solo se escriben las filas cuyo número cambia. Las demás conservan su `actualizada_en`, y su aviso de Deshacer sigue funcionando.
+- **`is_not_distinct_from`.** En SQL, `NULL = NULL` no da "verdadero". Para buscar "las tareas con la misma tarea padre", también cuando no tienen (`NULL`), hace falta `IS NOT DISTINCT FROM`, que trata dos vacíos como iguales.
+- **Protocol.** `ConPosicion` dice "cualquier cosa que tenga `id` y `posicion`". Así `recolocar` acepta tareas y listas, y el editor sabe qué campos puede usar.
+
+### API
+
+- **Responder con lo que necesita quien pregunta.** `POST /api/tasks/{id}/reorder` responde con la **lista**, no con la tarea: lo que el frontend necesita para el aviso con Deshacer es la versión de la lista, que puede haber pasado a manual.
+- **Un campo obligatorio que puede ser null.** `despues_de: uuid.UUID | None` sin valor por defecto obliga a enviarlo. `{"despues_de": null}` (la primera) es válido, pero `{}` da 422. Así un olvido no se confunde con "ponla la primera".
+- **Ampliar una unión discriminada.** `POST /api/lists/{id}/undo` tenía una sola forma. Ahora tiene dos (`"eliminar"` y `"orden_manual"`), y por eso el frontend envía ya `accion: "eliminar"`. Se cambió en el mismo paso para que la app no se rompa entre commits.
+- **Deshacer sin historial, otra vez.** La lista y las tareas renumeradas cambian en el mismo commit y comparten `actualizada_en`. Si después algo de la lista tiene una versión **posterior**, ha cambiado y se responde 409.
+
+### Pruebas
+
+- **`despues_de and abcd[despues_de]`.** En Python, `x and y` devuelve `x` si es "falso" (`None`) y, si no, `y`. Así una sola línea traduce `None` → `None` y `"C"` → el `id` de C.
+- **Un `match` dentro de una prueba con `parametrize`.** `test_no_se_deshace_si_algo_ha_cambiado_despues` prueba cinco cambios distintos con el mismo cuerpo: cada caso hace su cambio y después todos comprueban lo mismo (409 y nada cambia).
+- **Comprobar lo que NO cambia.** `test_solo_cambian_las_tareas_cuyo_sitio_cambia` mira que A y B conservan su versión tras mover D. Si un día se renumerara todo, esta prueba avisaría.

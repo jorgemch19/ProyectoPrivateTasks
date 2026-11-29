@@ -112,7 +112,9 @@ El frontend y el backend se hablan con **peticiones HTTP**. Cada petición es un
 | `POST /api/tasks/{id}/undo` | Deshace completar, eliminar o mover (fase 6) |
 | `PATCH /api/lists/{id}` | Cambia el nombre de una lista (fase 6) |
 | `DELETE /api/lists/{id}` | Borra una lista con sus tareas y la devuelve (fase 6) |
-| `POST /api/lists/{id}/undo` | Deshace el borrado de una lista (fase 6) |
+| `POST /api/lists/{id}/undo` | Deshace el borrado de una lista (fase 6) o el paso a orden manual (fase 7) |
+| `POST /api/tasks/{id}/reorder` | Coloca la tarea debajo de otra al arrastrarla (fase 7) |
+| `POST /api/lists/{id}/reorder` | Coloca la columna a la derecha de otra al arrastrarla (fase 7) |
 
 (La lista completa se irá definiendo fase a fase. FastAPI genera sola una página de documentación en `/api/docs` donde se pueden probar todas.)
 
@@ -161,7 +163,7 @@ FastAPI usa SQLAlchemy para traducir operaciones de Python a SQL (`SELECT`, `INS
 
 1. Cada respuesta de la API trae `actualizada_en`, la **versión** de la tarea o la lista: cambia cada vez que se guarda algo en esa fila. Por eso `DELETE` responde con lo borrado (y no con un 204 vacío): el frontend necesita su versión.
 2. Tras completar, borrar o mover, el frontend guarda esa versión. Para mover guarda también de dónde venía la tarea (lista, tarea padre y posición), porque el backend no guarda un historial.
-3. Si pulsas **Deshacer**, envía `POST /api/tasks/{id}/undo` con `{"accion": "completar" | "eliminar" | "mover", "version": ...}`: "deshazlo, **si sigue siendo la versión que yo conozco**". (Para una lista, `POST /api/lists/{id}/undo` con `{"version": ...}`.)
+3. Si pulsas **Deshacer**, envía `POST /api/tasks/{id}/undo` con `{"accion": "completar" | "eliminar" | "mover", "version": ...}`: "deshazlo, **si sigue siendo la versión que yo conozco**". (Para una lista, `POST /api/lists/{id}/undo` con `{"accion": "eliminar", "version": ...}`; desde la fase 7 también `"orden_manual"`, ver «Orden».)
 4. El backend comprueba la versión de **todas** las filas que va a tocar. Si coinciden, lo devuelve todo a como estaba, en una transacción. Si alguna ha cambiado (por ejemplo, desde el móvil), responde **409 Conflicto** y no toca nada; el frontend muestra el aviso del spec.
 
 **Cómo sabe el backend qué filas cambió una acción**, sin guardar un historial:
@@ -181,6 +183,27 @@ Los 5 segundos del aviso son cosa de la pantalla. El backend no pone límite de 
 - Deshacer **no es optimista**: espera la respuesta, porque el servidor puede negarse. Con un 409 (o un 404) sale "No se ha podido deshacer" sin **Reintentar**, porque volver a intentarlo daría lo mismo.
 - Los menús ⋮ comparten `componentes/Menu.tsx`: abrir y cerrar, teclado y posición. `MenuTarea` (Eliminar y Mover a) y `MenuLista` (Cambiar nombre y Eliminar lista) solo dicen qué opciones tienen. El menú se pinta con `position: fixed` para que la columna, que recorta lo que se sale de ella, no lo corte.
 - **Borrar una lista** pasa por `componentes/Confirmacion.tsx`, que dice cuántas tareas principales tiene (sin contar las subtareas, como los contadores). El borrado lo hace `PantallaTareas` (`useBorrarLista`) y no la columna: la columna desaparece al borrar su lista, y el aviso con Deshacer tiene que seguir funcionando.
+
+### Orden (fase 7)
+
+**Dónde se guarda.** Cada tarea y cada lista tiene una `posicion`: el número más pequeño va primero. Cada lista tiene además un `modo_orden`: `"manual"` o `"fecha"`. Pasar a `"fecha"` no toca las posiciones, así que al volver a «Mi orden» las tareas siguen en el orden en que las dejaste.
+
+**Quién ordena.** El backend devuelve las tareas ya ordenadas. Las reglas están en `backend/app/servicios/orden.py`, en funciones puras (no hablan con la base de datos):
+
+- `ordenar_tareas(tareas, modo)`: las tareas principales pendientes, en orden manual (`clave_manual`) o por fecha (`clave_fecha`: día, después hora, las de todo el día detrás y las que no tienen fecha al final; si empatan, decide el orden manual). Cada una va seguida de sus subtareas pendientes, **siempre en orden manual** (decisión de la fase 7). Al final, las completadas, la completada más recientemente primero.
+- `recolocar(filas, fila, despues_de)`: pone `fila` justo detrás de otra (o la primera) y numera 0, 1, 2… Sirve igual para tareas y para listas.
+
+**Arrastrar = "ponla detrás de esta".** El frontend no envía números: envía `{"despues_de": id}` (o `null` = la primera), y el backend renumera las **hermanas**: las tareas pendientes de la misma lista con la misma tarea padre (o las listas no borradas). Así una tarea no sale de su lista y una subtarea no sale de su tarea; para eso está **Mover a**. Solo se guardan las filas cuyo número cambia: las demás conservan su versión, y su aviso de Deshacer sigue funcionando.
+
+**Arrastrar en una lista por fecha** (`reordenar_tarea` en `servicios/tareas.py`), en una sola transacción:
+
+1. Las hermanas se ponen en el orden por fecha que se estaba viendo.
+2. La lista pasa a `"manual"`.
+3. Solo se mueve la tarea arrastrada, y se renumera.
+
+`POST /api/tasks/{id}/reorder` responde con la **lista**, no con la tarea: el frontend necesita su modo y su versión para el aviso «Cambiado a orden manual».
+
+**Deshacer el paso a orden manual.** El backend no guarda las posiciones de antes, así que las envía el frontend, como al deshacer **Mover**: `POST /api/lists/{id}/undo` con `{"accion": "orden_manual", "version": ..., "posiciones": {id: posición}}`. Como la lista y las tareas renumeradas cambiaron en el mismo commit, todas tienen la misma `actualizada_en`. Si la lista o **cualquiera** de sus tareas tiene una versión posterior (se ha renombrado, editado, creado, borrado o vuelto a arrastrar algo), responde **409** sin tocar nada. Si no, la lista vuelve a `"fecha"` y las tareas, a sus posiciones. Está en `deshacer_orden_manual` (`servicios/deshacer.py`).
 
 ### Sin conexión (fase 14)
 
@@ -299,3 +322,8 @@ Aprobadas el 22 de noviembre de 2026, con el plan de la Fase 4:
 
 7. **Primero EasyPanel y más adelante un Ubuntu limpio, con los mismos archivos.** Solo cambia el `.env` (y `compose.puertos.yml` en Ubuntu). La mudanza se hace con una copia de seguridad.
 8. **Las copias, en un contenedor propio** en lugar del cron del servidor: una diaria a las 4:00, y se guardan 14 días. También hay copias manuales, que siguen la misma regla de los 14 días.
+
+Aprobadas el 28 de noviembre de 2026, con el plan de la Fase 7:
+
+9. **Deshacer «Cambiado a orden manual» recupera también el orden manual de antes.** El frontend envía las posiciones anteriores, como al deshacer Mover. Así se cumple «Deshacer devuelve todo exactamente a como estaba».
+10. **Las subtareas, siempre en orden manual** dentro de su tarea, también en una lista por fecha. Arrastrar una subtarea no cambia el modo de la lista.

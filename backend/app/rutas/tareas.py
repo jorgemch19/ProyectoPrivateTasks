@@ -16,7 +16,9 @@ from app.esquemas.tarea import (
     TareaDeshacer,
     TareaLeer,
     TareaMover,
+    TareaReordenar,
 )
+from app.esquemas.lista import ListaLeer
 from app.servicios import deshacer, tareas
 
 router = APIRouter(prefix="/tasks", tags=["tareas"])
@@ -48,6 +50,16 @@ def borrar_tarea(tarea_id: uuid.UUID, sesion: SesionBD):
 @router.post("/{tarea_id}/move", response_model=TareaLeer)
 def mover_tarea(tarea_id: uuid.UUID, datos: TareaMover, sesion: SesionBD):
     return tareas.mover_tarea(sesion, tarea_id, datos.lista_id)
+
+
+@router.post("/{tarea_id}/reorder", response_model=ListaLeer)
+def reordenar_tarea(tarea_id: uuid.UUID, datos: TareaReordenar, sesion: SesionBD):
+    """Coloca la tarea debajo de `despues_de` (null = la primera).
+
+    Responde con la LISTA: si estaba por fecha, ha pasado a orden manual, y el
+    frontend necesita su versión para el aviso con Deshacer.
+    """
+    return tareas.reordenar_tarea(sesion, tarea_id, datos.despues_de)
 
 
 @router.post("/{tarea_id}/undo", response_model=TareaLeer)

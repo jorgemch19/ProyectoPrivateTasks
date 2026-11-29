@@ -209,7 +209,10 @@ describe("Menú de la lista", () => {
     await waitFor(() => expect(llamadas(fetchFalso, "POST")).toHaveLength(1));
     const [url, opciones] = llamadas(fetchFalso, "POST")[0];
     expect(url).toBe("/api/lists/lista-1/undo");
-    expect(JSON.parse(opciones?.body as string)).toEqual({ version: "v1" });
+    expect(JSON.parse(opciones?.body as string)).toEqual({
+      accion: "eliminar",
+      version: "v1",
+    });
     // Vuelve, en su sitio y con sus tareas.
     await waitFor(() => expect(columnas()).toEqual(["Trabajo", "Casa"]));
     expect(await screen.findByText("Informe")).toBeInTheDocument();

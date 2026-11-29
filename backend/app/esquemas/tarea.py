@@ -73,6 +73,17 @@ class TareaMover(BaseModel):
     lista_id: uuid.UUID
 
 
+class TareaReordenar(BaseModel):
+    """Arrastrar una tarea: "ponla justo debajo de esta otra".
+
+    `despues_de: null` la pone la primera. Tiene que ser una hermana: otra
+    tarea pendiente de la misma lista (o, para una subtarea, de la misma
+    tarea padre). Es obligatorio enviarlo, también cuando es null.
+    """
+
+    despues_de: uuid.UUID | None
+
+
 # --- Deshacer ---
 #
 # Un mismo cuerpo de petición con tres formas, según `accion`. Pydantic mira

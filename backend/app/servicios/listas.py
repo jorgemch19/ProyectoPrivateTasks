@@ -1,11 +1,13 @@
 import uuid
 from datetime import UTC, datetime
+from typing import Any
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.modelos import Lista, Tarea
 from app.servicios import NoEncontrada
+from app.servicios.orden import recolocar
 
 
 def listar_listas(sesion: Session) -> list[Lista]:
@@ -41,10 +43,30 @@ def crear_lista(sesion: Session, nombre: str) -> Lista:
     return lista
 
 
-def cambiar_nombre(sesion: Session, lista_id: uuid.UUID, nombre: str) -> Lista:
-    """Cambia el nombre de una lista. (El nombre vacío ya lo rechaza el esquema.)"""
+def cambiar_lista(
+    sesion: Session, lista_id: uuid.UUID, cambios: dict[str, Any]
+) -> Lista:
+    """Cambia solo lo que viene en `cambios`: el nombre y/o el modo de orden.
+
+    (El nombre vacío o un modo desconocido ya los rechaza el esquema.)
+    Pasar a "fecha" no toca las posiciones: al volver a "manual", las tareas
+    siguen en el orden en que las dejaste.
+    """
     lista = obtener_lista(sesion, lista_id)
-    lista.nombre = nombre
+    if "nombre" in cambios:
+        lista.nombre = cambios["nombre"]
+    if "modo_orden" in cambios:
+        lista.modo_orden = cambios["modo_orden"]
+    sesion.commit()
+    return lista
+
+
+def reordenar_lista(
+    sesion: Session, lista_id: uuid.UUID, despues_de: uuid.UUID | None
+) -> Lista:
+    """Coloca una columna justo a la derecha de otra (o la primera)."""
+    lista = obtener_lista(sesion, lista_id)
+    recolocar(listar_listas(sesion), lista, despues_de)
     sesion.commit()
     return lista
 
