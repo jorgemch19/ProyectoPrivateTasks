@@ -219,7 +219,7 @@ Decisiones: una selección de unos 200 iconos de Lucide con palabras de búsqued
 - [x] Diseño final: letra Google Sans Flex con Fontsource, casilla redonda, iconos de Lucide (estrella, ⋮, ⇅, fecha, Completadas), «Añadir tarea» en verde, columnas como tarjetas
 - [x] Las subtareas de una favorita, también en amarillo (sin ser favoritas)
 - [x] Pruebas automáticas (frontend: 210 con Vitest, 18 de ellas nuevas)
-- [ ] Probarlo, hacer commit y actualizar el VPS
+- [x] Probarlo, hacer commit y actualizar el VPS (junto con la 8D)
 
 ### 8D — Ajustes del diseño tras probarlo
 
@@ -227,7 +227,7 @@ Decisiones: una selección de unos 200 iconos de Lucide con palabras de búsqued
 - [x] Paso 2: fechas (vencida si es de hoy y la hora ya ha pasado; colores e iconos como en el boceto; pastillas «Hoy» y «10:00» en la tarea desplegada); reloj de la app que se actualiza solo
 - [x] Paso 3: títulos y descripción más legibles (títulos con más grosor; descripción hasta 2 líneas en la fila; caja de la descripción a todo el ancho)
 - [x] Pruebas automáticas (frontend: 223 con Vitest, 13 de ellas nuevas en la 8D)
-- [ ] Probarlo, hacer commit y actualizar el VPS
+- [x] Probarlo, hacer commit y actualizar el VPS
 
 ## Fase 9 — Favoritas y búsqueda
 
