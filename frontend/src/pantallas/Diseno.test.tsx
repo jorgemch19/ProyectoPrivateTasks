@@ -1,7 +1,7 @@
 // Pruebas del diseño final (fase 8C): la primera vez sin listas, la cabecera
 // con la fecha de hoy, los estados vacíos de las columnas y la animación al
 // completar una tarea.
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -10,6 +10,7 @@ import type { Tarea } from "../api/tareas";
 import { backendFalso, llamadas, respuestaJson } from "../pruebas/backendFalso";
 import { listaDePrueba, tareaDePrueba } from "../pruebas/datos";
 import { pintarConProveedores } from "../pruebas/pintar";
+import { horaEn, hoyEn, zonaHoraria } from "../utilidades/fechas";
 import { PantallaTareas } from "./PantallaTareas";
 
 /**
@@ -207,5 +208,123 @@ describe("Animación al completar", () => {
     // Sin esperar: ya está en Completadas y enviada.
     expect(screen.getByRole("button", { name: "Completadas (1)" })).toBeInTheDocument();
     await waitFor(() => expect(llamadas(fetchFalso, "PATCH")).toHaveLength(1));
+  });
+});
+
+describe("Fechas (fase 8D)", () => {
+  // Las 12:00 UTC del 22 de noviembre. Las horas de las tareas se calculan
+  // con las mismas funciones de la app, para que las pruebas funcionen en
+  // cualquier zona horaria (en Docker es UTC; en Windows, la de Madrid).
+  const INSTANTE = new Date("2026-11-22T12:00:00Z");
+  const hoy = () => hoyEn(zonaHoraria(), INSTANTE);
+  /** La hora local ("HH:MM:00") de un instante. */
+  const horaLocal = (instante: string) => `${horaEn(zonaHoraria(), new Date(instante))}:00`;
+
+  /** La fila de una tarea, por su título. */
+  const fila = (titulo: string) => screen.getByText(titulo).closest(".tarea");
+
+  it("hoy, en verde; de hoy con la hora pasada, en rojo; las demás, en gris", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(INSTANTE);
+    backendCon([listaDePrueba("casa", "Casa")], {
+      casa: [
+        tareaDePrueba("Esta mañana", { fecha: hoy(), hora: horaLocal("2026-11-22T09:00:00Z") }),
+        tareaDePrueba("Esta noche", { fecha: hoy(), hora: horaLocal("2026-11-22T20:00:00Z") }),
+        tareaDePrueba("Otro día", { fecha: "2026-12-15" }),
+      ],
+    });
+    pintarConProveedores(<PantallaTareas />);
+    await screen.findByText("Esta mañana");
+
+    // Su hora ya ha pasado: vencida (rojo), aunque sea de hoy.
+    expect(fila("Esta mañana")).toHaveClass("tarea--vencida");
+    expect(fila("Esta mañana")!.querySelector(".tarea__fecha")).not.toHaveClass(
+      "tarea__fecha--hoy",
+    );
+    // Hoy y aún no ha llegado: en verde.
+    expect(fila("Esta noche")).not.toHaveClass("tarea--vencida");
+    expect(fila("Esta noche")!.querySelector(".tarea__fecha")).toHaveClass("tarea__fecha--hoy");
+    // Otro día: ni verde ni rojo.
+    expect(fila("Otro día")!.querySelector(".tarea__fecha")).not.toHaveClass(
+      "tarea__fecha--hoy",
+    );
+    expect(fila("Otro día")).not.toHaveClass("tarea--vencida");
+  });
+
+  it("al pasar la hora de una tarea, se pone en rojo sola, sin recargar", async () => {
+    // Se falsean también los temporizadores: el reloj de la app mira la hora
+    // cada 15 segundos, y aquí se adelanta el tiempo sin esperar.
+    vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
+    vi.setSystemTime(INSTANTE);
+    backendCon([listaDePrueba("casa", "Casa")], {
+      casa: [
+        // Hoy, un minuto después de "ahora".
+        tareaDePrueba("Llamar", { fecha: hoy(), hora: horaLocal("2026-11-22T12:01:00Z") }),
+      ],
+    });
+    pintarConProveedores(<PantallaTareas />);
+    await screen.findByText("Llamar");
+    expect(fila("Llamar")).not.toHaveClass("tarea--vencida");
+
+    // Pasan dos minutos.
+    act(() => {
+      vi.advanceTimersByTime(2 * 60 * 1000);
+    });
+
+    expect(fila("Llamar")).toHaveClass("tarea--vencida");
+  });
+
+  it("en la tarea desplegada, la fecha y la hora son pastillas: «Hoy» y la hora", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(INSTANTE);
+    const hora = horaLocal("2026-11-22T20:00:00Z"); // esta noche
+    backendCon([listaDePrueba("casa", "Casa")], {
+      casa: [tareaDePrueba("Cena", { fecha: hoy(), hora })],
+    });
+    pintarConProveedores(<PantallaTareas />);
+
+    await userEvent.click(await screen.findByRole("button", { name: "Abrir «Cena»" }));
+
+    const desplegada = within(document.querySelector<HTMLElement>(".tarea--abierta")!);
+    const pastillaFecha = desplegada.getByLabelText("Fecha").closest(".pastilla");
+    const pastillaHora = desplegada.getByLabelText("Hora").closest(".pastilla");
+    expect(pastillaFecha).toHaveTextContent("Hoy");
+    expect(pastillaHora).toHaveTextContent(hora.slice(0, 5).replace(/^0/, ""));
+    expect(pastillaFecha).not.toHaveClass("pastilla--vencida");
+    // La ✕ quita la fecha.
+    expect(desplegada.getByRole("button", { name: "Quitar fecha" })).toBeInTheDocument();
+  });
+
+  it("sin fecha, las pastillas invitan a añadirla, y la de la hora está apagada", async () => {
+    backendCon([listaDePrueba("casa", "Casa")], { casa: [tareaDePrueba("Sin fecha")] });
+    pintarConProveedores(<PantallaTareas />);
+
+    await userEvent.click(await screen.findByRole("button", { name: "Abrir «Sin fecha»" }));
+
+    const desplegada = within(document.querySelector<HTMLElement>(".tarea--abierta")!);
+    expect(desplegada.getByLabelText("Fecha").closest(".pastilla")).toHaveTextContent(
+      "Añadir fecha",
+    );
+    expect(desplegada.getByLabelText("Hora")).toBeDisabled();
+    expect(desplegada.getByLabelText("Hora").closest(".pastilla")).toHaveTextContent(
+      "Añadir hora",
+    );
+    expect(desplegada.queryByRole("button", { name: "Quitar fecha" })).not.toBeInTheDocument();
+  });
+
+  it("una tarea vencida lleva la pastilla de la fecha en rojo", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(INSTANTE);
+    backendCon([listaDePrueba("casa", "Casa")], {
+      casa: [tareaDePrueba("Alquiler", { fecha: "2026-11-01" })],
+    });
+    pintarConProveedores(<PantallaTareas />);
+
+    await userEvent.click(await screen.findByRole("button", { name: "Abrir «Alquiler»" }));
+
+    const desplegada = within(document.querySelector<HTMLElement>(".tarea--abierta")!);
+    expect(desplegada.getByLabelText("Fecha").closest(".pastilla")).toHaveClass(
+      "pastilla--vencida",
+    );
   });
 });

@@ -289,6 +289,8 @@ Los 5 segundos del aviso son cosa de la pantalla. El backend no pone límite de 
 - **`borrada_en`:** borrar no elimina la fila, solo la marca. Esto permite **Deshacer** y la futura sincronización con Android.
 - **Fecha y hora "de reloj":** se guardan tal cual las escribes (`2026-11-27` y `18:00`), sin convertir a UTC, para que una tarea del viernes nunca aparezca el jueves. La zona horaria de Ajustes se usa para saber qué día es "hoy" (y con eso, qué está vencido y qué es "Mañana") y para convertir las fechas al importar desde Google.
 - **Dónde se calcula "hoy":** las fechas relativas y el color de vencida se calculan en el frontend (`frontend/src/utilidades/fechas.ts`), porque son cosas de *cómo se ve*. Hasta la fase 12, la zona horaria es la del navegador: sale de una sola función, `zonaHoraria()`, que en la fase 12 leerá la de Ajustes.
+- **El reloj de la app** (`utilidades/reloj.ts`, fase 8D): `useAhora()` da el día y la hora de ahora ("2026-11-22", "09:05") y redibuja a quien lo usa cuando cambian. Un único temporizador para toda la app mira la hora cada 15 segundos (con `useSyncExternalStore`). Así, una tarea de hoy se pone en rojo en cuanto pasa su hora, y a medianoche "Mañana" pasa a ser "Hoy", sin recargar.
+- **Vencida** (`estaVencida`): pendiente y con fecha anterior a hoy, o de hoy con una hora que ya ha pasado.
 - **Solo hay hora si hay fecha:** el backend rechaza una hora sin fecha (422) y, al quitar la fecha, quita también la hora.
 
 ## 6. Desarrollo y producción

@@ -11,8 +11,21 @@
 // tarea completada (el backend no lo permite).
 // Fase 8: las subtareas se ven aquí dentro, bajo el título "Subtareas" y
 // encima de "Añadir subtarea", como en el boceto (las pinta GrupoTareas).
-import { Plus } from "lucide-react";
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+//
+// Fase 8D: la fecha y la hora son "pastillas" como en el boceto ("Hoy",
+// "10:00"). Debajo de cada una sigue el campo de fecha (u hora) del
+// navegador, invisible y del mismo tamaño: al pulsar la pastilla se pulsa el
+// campo, y se abre el selector del navegador.
+import { CalendarDays, Clock, Plus, X } from "lucide-react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type FormEvent,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
 import { useTranslation } from "react-i18next";
 
 import {
@@ -21,6 +34,22 @@ import {
   type CambiosTarea,
   type Tarea,
 } from "../api/tareas";
+import { estaVencida, formatearHora, textoFecha } from "../utilidades/fechas";
+import { useAhora } from "../utilidades/reloj";
+
+/**
+ * Al pulsar el campo de fecha u hora, abre el selector del navegador
+ * (el calendario o el reloj). Sin esto, en Chrome solo se abre al pulsar su
+ * iconito, que aquí no se ve. Si el navegador no sabe (o no deja), no pasa
+ * nada: el campo sigue funcionando con el teclado.
+ */
+function abrirSelector(evento: MouseEvent<HTMLInputElement>) {
+  try {
+    evento.currentTarget.showPicker?.();
+  } catch {
+    // Por ejemplo, si el navegador no lo permite en ese momento.
+  }
+}
 
 /** Cuánto se espera desde la última tecla para guardar (milisegundos). */
 export const PAUSA_GUARDADO = 1000;
@@ -35,6 +64,8 @@ type Props = {
 export function DetalleTarea({ tarea, onPlegar, subtareas }: Props) {
   const { t } = useTranslation();
   const idSubtareas = useId();
+  const { hoy, hora: horaActual } = useAhora();
+  const vencida = estaVencida(tarea, hoy, horaActual);
   // Una mutación propia: así "Guardando…" y "Cambios guardados" se refieren
   // solo a lo que se escribe aquí, no a la casilla o la estrella.
   const cambiar = useCambiarTarea(tarea.lista_id);
@@ -149,35 +180,73 @@ export function DetalleTarea({ tarea, onPlegar, subtareas }: Props) {
       {/* Fecha y hora se guardan al momento (sin esperar): se eligen de una
           vez, no letra a letra. Sus valores salen de la tarea (la caché). */}
       <div className="detalle__fecha">
-        <input
-          type="date"
-          className="pastilla"
-          value={tarea.fecha ?? ""}
-          onChange={(evento) => {
-            // Mientras se escribe la fecha a medias, el campo vale "": eso no
-            // es "quitar la fecha" (para eso está el botón), así que se ignora.
-            if (evento.target.value) {
-              cambiarAlMomento({ fecha: evento.target.value });
-            }
-          }}
-          aria-label={t("tareas.fecha")}
-        />
-        <input
-          type="time"
-          className="pastilla"
-          // "18:00:00" → "18:00", que es lo que entiende el campo.
-          value={tarea.hora?.slice(0, 5) ?? ""}
-          onChange={(evento) => cambiarAlMomento({ hora: evento.target.value || null })}
-          disabled={!tarea.fecha} // solo puede haber hora si hay fecha
-          aria-label={t("tareas.hora")}
-        />
+        {/* La pastilla de la fecha: "Hoy", "Mañana", "Viernes"... o, sin
+            fecha, "Añadir fecha". En rojo si la tarea está vencida. */}
+        <label
+          className={[
+            "pastilla",
+            !tarea.fecha && "pastilla--vacia",
+            vencida && "pastilla--vencida",
+          ]
+            .filter(Boolean)
+            .join(" ")}
+        >
+          <CalendarDays size={14} aria-hidden="true" />
+          <span aria-hidden="true">
+            {tarea.fecha ? textoFecha(tarea.fecha, null, hoy) : t("tareas.anadirFecha")}
+          </span>
+          <input
+            type="date"
+            className="pastilla__campo"
+            value={tarea.fecha ?? ""}
+            onClick={abrirSelector}
+            onChange={(evento) => {
+              // Mientras se escribe la fecha a medias, el campo vale "": eso no
+              // es "quitar la fecha" (para eso está la ✕), así que se ignora.
+              if (evento.target.value) {
+                cambiarAlMomento({ fecha: evento.target.value });
+              }
+            }}
+            aria-label={t("tareas.fecha")}
+          />
+        </label>
+
+        {/* La pastilla de la hora. Solo puede haber hora si hay fecha: sin
+            fecha, se ve apagada y no se puede usar. */}
+        <label
+          className={[
+            "pastilla",
+            !tarea.hora && "pastilla--vacia",
+            vencida && tarea.hora && "pastilla--vencida",
+          ]
+            .filter(Boolean)
+            .join(" ")}
+        >
+          <Clock size={14} aria-hidden="true" />
+          <span aria-hidden="true">
+            {tarea.hora ? formatearHora(tarea.hora) : t("tareas.anadirHora")}
+          </span>
+          <input
+            type="time"
+            className="pastilla__campo"
+            // "18:00:00" → "18:00", que es lo que entiende el campo.
+            value={tarea.hora?.slice(0, 5) ?? ""}
+            onClick={abrirSelector}
+            onChange={(evento) => cambiarAlMomento({ hora: evento.target.value || null })}
+            disabled={!tarea.fecha}
+            aria-label={t("tareas.hora")}
+          />
+        </label>
+
         {tarea.fecha && (
           <button
             type="button"
             className="detalle__quitar"
             onClick={() => cambiarAlMomento({ fecha: null })}
+            aria-label={t("tareas.quitarFecha")}
+            title={t("tareas.quitarFecha")}
           >
-            {t("tareas.quitarFecha")}
+            <X size={14} aria-hidden="true" />
           </button>
         )}
       </div>

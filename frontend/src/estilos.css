@@ -786,6 +786,13 @@ input {
   font-weight: 600;
 }
 
+/* La fecha de hoy, en verde (como "Hoy, 18:00" en el boceto). El icono del
+   calendario usa currentColor, así que toma el mismo color que el texto. */
+.tarea__fecha--hoy {
+  color: var(--verde-oscuro);
+  font-weight: 600;
+}
+
 .tarea--hecha .tarea__titulo {
   color: var(--texto-suave);
   text-decoration: line-through;
@@ -944,37 +951,77 @@ input {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
 }
 
-/* Fecha y hora con aspecto de "pastilla", como en el boceto. */
+/* Fecha y hora con aspecto de "pastilla", como en el boceto: "📅 Hoy" y
+   "🕙 10:00". El campo del navegador va encima, invisible y del mismo
+   tamaño (.pastilla__campo): lo que pulsas es el campo. */
 .pastilla {
-  padding: 4px 10px;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
   border: 1px solid transparent;
   border-radius: 999px;
   background: var(--verde-claro);
   color: var(--verde-oscuro);
   font-size: 0.85rem;
+  font-weight: 600;
   cursor: pointer;
 }
 
-.pastilla:focus {
-  border-color: var(--verde);
-  outline: none;
+.pastilla__campo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: none;
+  opacity: 0;
+  cursor: pointer;
 }
 
-.pastilla:disabled {
-  background: var(--fondo);
+/* El foco está en el campo invisible: se marca la pastilla entera. */
+.pastilla:focus-within {
+  border-color: var(--verde);
+}
+
+/* Sin fecha (o sin hora): "Añadir fecha", más discreta. */
+.pastilla--vacia {
+  background: none;
+  border-color: var(--borde);
   color: var(--texto-suave);
+  font-weight: 400;
+}
+
+/* La tarea está vencida: la pastilla en rojo, como la fecha en la fila. */
+.pastilla--vencida {
+  background: var(--vencida-fondo);
+  color: var(--error);
+}
+
+/* La hora sin fecha: apagada (solo puede haber hora si hay fecha). */
+.pastilla:has(.pastilla__campo:disabled) {
+  opacity: 0.5;
   cursor: default;
 }
 
+.pastilla:has(.pastilla__campo:disabled) .pastilla__campo {
+  cursor: default;
+}
+
+/* La ✕ que quita la fecha (y con ella la hora). */
 .detalle__quitar {
-  padding: 2px 6px;
+  display: grid;
+  place-items: center;
+  padding: 4px;
   border: none;
+  border-radius: 50%;
   background: none;
   color: var(--texto-suave);
-  font-size: 0.8rem;
   cursor: pointer;
 }
 

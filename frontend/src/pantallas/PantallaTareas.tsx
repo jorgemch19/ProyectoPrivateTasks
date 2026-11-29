@@ -21,8 +21,9 @@ import {
   useAccesibilidadArrastre,
   useSensoresArrastre,
 } from "../utilidades/arrastre";
-import { contarParaHoy, hoyEn, textoHoy, zonaHoraria } from "../utilidades/fechas";
+import { contarParaHoy, textoHoy } from "../utilidades/fechas";
 import { colocarDespues, reordenar } from "../utilidades/reordenar";
+import { useAhora } from "../utilidades/reloj";
 
 export function PantallaTareas() {
   const { t } = useTranslation();
@@ -123,7 +124,8 @@ export function PantallaTareas() {
  */
 function Subtitulo({ visibles }: { visibles: Lista[] }) {
   const { t } = useTranslation();
-  const hoy = hoyEn(zonaHoraria());
+  // El reloj de la app: a medianoche, la cabecera pasa sola al día siguiente.
+  const { hoy } = useAhora();
   const consultas = useQueries({
     queries: visibles.map((lista) => consultaTareas(lista.id)),
   });

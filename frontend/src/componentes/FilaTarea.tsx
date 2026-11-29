@@ -17,8 +17,9 @@ import { useTranslation } from "react-i18next";
 import type { Lista } from "../api/listas";
 import type { CambiosTarea, Tarea } from "../api/tareas";
 import type { ControlesArrastre } from "../utilidades/arrastre";
-import { estaVencida, hoyEn, textoFecha, zonaHoraria } from "../utilidades/fechas";
+import { estaVencida, textoFecha } from "../utilidades/fechas";
 import { prefiereMenosMovimiento } from "../utilidades/movimiento";
+import { useAhora } from "../utilidades/reloj";
 import { DetalleTarea } from "./DetalleTarea";
 import { MenuTarea } from "./MenuTarea";
 
@@ -67,8 +68,14 @@ export function FilaTarea({
 }: Props) {
   const { t } = useTranslation();
   const { titulo, descripcion, fecha, hora, completada, favorita } = tarea;
-  const hoy = hoyEn(zonaHoraria());
-  const vencida = estaVencida(tarea, hoy);
+  // El reloj de la app: al pasar la hora de una tarea de hoy, la fila se
+  // redibuja sola y se pone en rojo (fase 8D).
+  const { hoy, hora: horaActual } = useAhora();
+  const vencida = estaVencida(tarea, hoy, horaActual);
+  // Como en el boceto: la fecha de hoy, en verde; la vencida, en rojo (por
+  // .tarea--vencida); las demás, en gris.
+  const clasesFecha =
+    fecha === hoy && !completada && !vencida ? "tarea__fecha tarea__fecha--hoy" : "tarea__fecha";
 
   // Mientras dura la animación de completar: la casilla ya sale marcada,
   // pero la tarea todavía no ha pasado a Completadas.
@@ -147,7 +154,7 @@ export function FilaTarea({
               <span className="tarea__descripcion">{descripcion.split("\n")[0]}</span>
             )}
             {fecha && (
-              <span className="tarea__fecha">
+              <span className={clasesFecha}>
                 <CalendarDays size={13} aria-hidden="true" />
                 {textoFecha(fecha, hora, hoy)}
               </span>

@@ -3,7 +3,15 @@
 import { describe, expect, it } from "vitest";
 
 import { tareaDePrueba } from "../pruebas/datos";
-import { contarParaHoy, diasEntre, estaVencida, hoyEn, textoFecha, textoHoy } from "./fechas";
+import {
+  contarParaHoy,
+  diasEntre,
+  estaVencida,
+  horaEn,
+  hoyEn,
+  textoFecha,
+  textoHoy,
+} from "./fechas";
 
 const HOY = "2026-11-22"; // domingo
 
@@ -58,22 +66,47 @@ describe("textoFecha", () => {
 });
 
 describe("estaVencida", () => {
+  // Son las 12:00 del día HOY.
+  const AHORA = "12:00";
+
   it("pendiente con fecha anterior a hoy: vencida", () => {
-    expect(estaVencida(tareaDePrueba("Ayer", { fecha: "2026-11-21" }), HOY)).toBe(true);
+    expect(estaVencida(tareaDePrueba("Ayer", { fecha: "2026-11-21" }), HOY, AHORA)).toBe(true);
   });
 
-  it("hoy no está vencida, aunque su hora ya haya pasado", () => {
-    const tarea = tareaDePrueba("Esta mañana", { fecha: HOY, hora: "08:00:00" });
-    expect(estaVencida(tarea, HOY)).toBe(false);
+  it.each([
+    // [hora de la tarea, ¿vencida a las 12:00?]
+    ["08:00:00", true], // ya ha pasado
+    ["11:59:00", true],
+    ["12:00:00", false], // es justo ahora: todavía no
+    ["18:00:00", false], // aún no ha llegado
+  ])("hoy a las %s: vencida = %s (fase 8D)", (hora, vencida) => {
+    const tarea = tareaDePrueba("Hoy", { fecha: HOY, hora });
+    expect(estaVencida(tarea, HOY, AHORA)).toBe(vencida);
+  });
+
+  it("hoy sin hora no está vencida en todo el día", () => {
+    const tarea = tareaDePrueba("Hoy", { fecha: HOY });
+    expect(estaVencida(tarea, HOY, "23:59")).toBe(false);
   });
 
   it("una completada nunca está vencida", () => {
     const tarea = tareaDePrueba("Hecha", { fecha: "2026-11-01", completada: true });
-    expect(estaVencida(tarea, HOY)).toBe(false);
+    expect(estaVencida(tarea, HOY, AHORA)).toBe(false);
+    const deHoy = tareaDePrueba("Hecha hoy", { fecha: HOY, hora: "08:00:00", completada: true });
+    expect(estaVencida(deHoy, HOY, AHORA)).toBe(false);
   });
 
   it("sin fecha no está vencida", () => {
-    expect(estaVencida(tareaDePrueba("Algún día"), HOY)).toBe(false);
+    expect(estaVencida(tareaDePrueba("Algún día"), HOY, AHORA)).toBe(false);
+  });
+});
+
+describe("horaEn", () => {
+  it("la hora de ahora en una zona horaria, en 24 horas", () => {
+    const instante = new Date("2026-11-22T08:05:00Z");
+    expect(horaEn("UTC", instante)).toBe("08:05");
+    expect(horaEn("Europe/Madrid", instante)).toBe("09:05"); // UTC+1 en invierno
+    expect(horaEn("UTC", new Date("2026-11-22T00:30:00Z"))).toBe("00:30"); // no "24:30"
   });
 });
 

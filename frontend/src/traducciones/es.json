@@ -83,6 +83,8 @@
     "completadas": "Completadas ({{n}})",
     "fecha": "Fecha",
     "hora": "Hora",
+    "anadirFecha": "Añadir fecha",
+    "anadirHora": "Añadir hora",
     "quitarFecha": "Quitar fecha"
   },
   "orden": {

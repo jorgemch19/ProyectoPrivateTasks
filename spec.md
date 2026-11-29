@@ -100,7 +100,7 @@ Private Tasks es un gestor de tareas y calendario para sustituir a Google Tasks 
 | Desmarcar una subtarea de una tarea completada | Vuelven a pendientes la subtarea y la tarea padre; las demás subtareas siguen completadas |
 | Completar todas las subtareas | La tarea padre no se completa sola |
 | Deshacer | Devuelve todo exactamente a como estaba antes de esa acción |
-| Tarea vencida | Pendiente y con fecha anterior a hoy |
+| Tarea vencida | Pendiente y con fecha anterior a hoy, o de hoy con una hora que ya ha pasado (una tarea de hoy a las 10:00 está vencida desde las 10:01; una de hoy sin hora, no) |
 
 **Orden**
 
@@ -140,6 +140,7 @@ Private Tasks es un gestor de tareas y calendario para sustituir a Google Tasks 
 **Diseño**
 
 - Limpio y profesional como Google Tasks, pero con personalidad: verde como color principal, letra normal, iconos y colores por lista, una animación breve al completar e ilustraciones en los estados vacíos.
+- Fecha de cada tarea, con el icono del calendario: la de hoy en verde, la vencida en rojo y las demás en gris. En la tarea desplegada, la fecha y la hora son pastillas («Hoy», «10:00»).
 - Tarea vencida: fondo rojo semitransparente. Favorita: fondo amarillo semitransparente y estrella. Vencida y favorita: fondo rojo con la estrella visible.
 - Las subtareas de una tarea favorita también llevan el fondo amarillo, sean favoritas o no (solo cambia el color: no pasan a ser favoritas). Si una de ellas está vencida, manda el rojo.
 - Sin atajos de teclado.

@@ -59,7 +59,7 @@ function formatearDia(dia: string, opciones: Intl.DateTimeFormatOptions): string
 }
 
 /** "18:00:00" → "18:00"; "09:30:00" → "9:30". */
-function formatearHora(hora: string): string {
+export function formatearHora(hora: string): string {
   const [horas, minutos] = hora.split(":").map(Number);
   return new Intl.DateTimeFormat(i18n.language, {
     hour: "numeric",
@@ -118,10 +118,36 @@ export function textoFecha(fecha: string, hora: string | null, hoy: string): str
   return i18n.t("fechas.conHora", { dia, hora: formatearHora(hora) });
 }
 
-/** Spec: una tarea está vencida si está pendiente y su fecha es anterior a hoy. */
-export function estaVencida(tarea: Tarea, hoy: string): boolean {
-  // Los días "AAAA-MM-DD" se pueden comparar como texto: el orden es el mismo.
-  return !tarea.completada && tarea.fecha !== null && tarea.fecha < hoy;
+/**
+ * Qué hora es ahora en una zona horaria, como "09:05" (24 horas). Junto con
+ * hoyEn, sirve para saber si una tarea de hoy ya ha pasado su hora.
+ */
+export function horaEn(zona: string, ahora: Date = new Date()): string {
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: zona,
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23", // de 00 a 23 (sin "24:00" a medianoche)
+  }).format(ahora);
+}
+
+/**
+ * Spec: una tarea está vencida si está pendiente y su fecha es anterior a
+ * hoy, o si es de hoy y su hora ya ha pasado (fase 8D). Una tarea de hoy a
+ * las 10:00 está vencida desde las 10:01; una de hoy sin hora, no.
+ *
+ * `hoy` es "AAAA-MM-DD" y `hora`, "HH:MM": los dos se pueden comparar como
+ * texto, porque el orden alfabético es el mismo que el del tiempo.
+ */
+export function estaVencida(tarea: Tarea, hoy: string, hora: string): boolean {
+  if (tarea.completada || tarea.fecha === null) {
+    return false;
+  }
+  if (tarea.fecha < hoy) {
+    return true;
+  }
+  // La hora de la tarea viene como "10:00:00": se comparan "HH:MM".
+  return tarea.fecha === hoy && tarea.hora !== null && tarea.hora.slice(0, 5) < hora;
 }
 
 /**
