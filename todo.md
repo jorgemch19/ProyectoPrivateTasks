@@ -381,10 +381,11 @@ Decisiones: «cerrar todas» cierra las demás, menos este dispositivo; al empez
 
 ### 12E — Dispositivos conectados
 
-- [ ] Backend: ver las sesiones, cerrar una y cerrar las demás
-- [ ] Frontend: lista de dispositivos con nombre legible y último uso; «Este dispositivo»; cerrar una o las demás
-- [ ] Pruebas automáticas
-- [ ] Probarlo (con el móvil o una ventana de incógnito), hacer commit y actualizar el VPS
+- [x] Backend: `GET /api/sessions`, `DELETE /api/sessions/{id}` y `DELETE /api/sessions/others`
+- [x] Frontend: lista de dispositivos con nombre legible («Chrome en Windows») y último uso; «Este dispositivo», sin botón; cerrar una o las demás (con confirmación)
+- [x] Pruebas automáticas (backend: 271 con pytest, 11 de ellas nuevas; frontend: 482 con Vitest, 19 de ellas nuevas)
+- [x] Probarlo con peticiones HTTP reales (dos sesiones temporales: cerrar una, la otra sigue; borradas al acabar)
+- [ ] Probarlo con el móvil o una ventana de incógnito, hacer commit y actualizar el VPS
 
 ## Fase 13 — Importar y exportar
 

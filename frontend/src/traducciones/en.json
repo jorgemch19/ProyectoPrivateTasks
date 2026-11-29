@@ -32,6 +32,23 @@
     "zonaAhora": "Time there now: {{dia}}, {{hora}}.",
     "zonaPista": "It tells the app which day is today and which tasks are overdue. The dates of your tasks do not change."
   },
+  "dispositivos": {
+    "titulo": "Connected devices",
+    "pista": "Where you are signed in. If you sign a device out, it will have to sign in again.",
+    "nombre": "{{navegador}} on {{sistema}}",
+    "desconocido": "Unknown device",
+    "este": "This device",
+    "activoAhora": "Active now",
+    "ultimoUso": "Last used: {{cuando}}",
+    "cerrar": "Sign out",
+    "cerrarUno": "Sign out {{nombre}}",
+    "cerrarOtras": "Sign out all other devices",
+    "cerrarOtrasTitulo": "Sign out all other devices?",
+    "cerrarOtrasTexto_one": "{{count}} device will be signed out. To use it again, you will have to sign in.",
+    "cerrarOtrasTexto_other": "{{count}} devices will be signed out. To use them again, you will have to sign in.",
+    "cerrarOtrasConfirmar": "Sign out",
+    "soloEste": "You are only signed in on this device."
+  },
   "cabecera": {
     "paraHoy_zero": "nothing for today",
     "paraHoy_one": "{{count}} task for today",

@@ -1,5 +1,8 @@
 """La forma de los datos del inicio de sesión que entran y salen por la API."""
 
+import uuid
+from datetime import datetime
+
 from pydantic import BaseModel, Field
 
 
@@ -18,3 +21,19 @@ class SesionLeer(BaseModel):
     """Lo que devuelve GET /api/session cuando la sesión está iniciada."""
 
     usuario: str
+
+
+class DispositivoLeer(BaseModel):
+    """Un dispositivo con la sesión iniciada (fase 12E, "Dispositivos conectados").
+
+    Nunca lleva el código de la cookie ni su huella: solo lo necesario para
+    reconocer el dispositivo y cerrarlo.
+    """
+
+    id: uuid.UUID
+    # El User-Agent tal cual: el frontend lo convierte en "Chrome en Windows".
+    dispositivo: str
+    creada_en: datetime
+    ultimo_uso: datetime
+    # ¿Es el dispositivo desde el que se pregunta?
+    actual: bool

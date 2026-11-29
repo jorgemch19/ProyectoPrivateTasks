@@ -32,6 +32,23 @@
     "zonaAhora": "Ahora allí: {{dia}}, {{hora}}.",
     "zonaPista": "Con ella se sabe qué día es hoy y qué tareas están vencidas. Las fechas de tus tareas no cambian."
   },
+  "dispositivos": {
+    "titulo": "Dispositivos conectados",
+    "pista": "Donde tienes la sesión iniciada. Si cierras la de un dispositivo, tendrá que volver a entrar.",
+    "nombre": "{{navegador}} en {{sistema}}",
+    "desconocido": "Dispositivo desconocido",
+    "este": "Este dispositivo",
+    "activoAhora": "Activo ahora",
+    "ultimoUso": "Último uso: {{cuando}}",
+    "cerrar": "Cerrar sesión",
+    "cerrarUno": "Cerrar la sesión de {{nombre}}",
+    "cerrarOtras": "Cerrar las demás sesiones",
+    "cerrarOtrasTitulo": "¿Cerrar las demás sesiones?",
+    "cerrarOtrasTexto_one": "Se cerrará la sesión en {{count}} dispositivo. Para volver a usarlo, habrá que iniciar sesión otra vez.",
+    "cerrarOtrasTexto_other": "Se cerrará la sesión en {{count}} dispositivos. Para volver a usarlos, habrá que iniciar sesión otra vez.",
+    "cerrarOtrasConfirmar": "Cerrar sesiones",
+    "soloEste": "Solo tienes la sesión iniciada en este dispositivo."
+  },
   "cabecera": {
     "paraHoy_zero": "nada para hoy",
     "paraHoy_one": "{{count}} tarea para hoy",

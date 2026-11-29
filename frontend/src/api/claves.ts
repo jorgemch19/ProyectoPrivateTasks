@@ -24,3 +24,6 @@ export const claveFavoritas = [...claveVistas, "favoritas"] as const;
 
 /** Los ajustes: tema, idioma y zona horaria (fase 12). */
 export const claveAjustes = ["ajustes"] as const;
+
+/** Los dispositivos con la sesión iniciada (fase 12E). */
+export const claveDispositivos = ["dispositivos"] as const;

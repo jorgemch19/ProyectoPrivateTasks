@@ -1,8 +1,9 @@
 // La pantalla Ajustes (fase 12), con #ajustes en la dirección.
 //
 // 12B: Apariencia (tema claro, oscuro o automático). 12C: Idioma (español o
-// inglés). 12D: Zona horaria. Llegarán Dispositivos conectados (12E);
-// Importar y Exportar, en la fase 13.
+// inglés). 12D: Zona horaria. 12E: Dispositivos conectados
+// (componentes/DispositivosConectados.tsx). Importar y Exportar llegarán en
+// la fase 13.
 //
 // Cada elección se guarda al momento en el servidor (useCambiarAjustes, con
 // cambio optimista), sin botón de guardar, como las tareas.
@@ -12,6 +13,7 @@ import { useTranslation } from "react-i18next";
 
 import { TEMAS, useAjustes, useCambiarAjustes, type Tema } from "../api/ajustes";
 import { formatearHora, textoHoy } from "../utilidades/fechas";
+import { DispositivosConectados } from "./DispositivosConectados";
 import { IDIOMAS, NOMBRES_IDIOMA, type Idioma } from "../utilidades/idioma";
 import { useAhora } from "../utilidades/reloj";
 import { listaDeZonas, nombreDeZona, zonaDelNavegador } from "../utilidades/zona";
@@ -94,6 +96,11 @@ export function VistaAjustes() {
           elegida={ajustes.data.zona_horaria ?? zonaDelNavegador()}
           onElegir={(zona) => cambiar.mutate({ zona_horaria: zona })}
         />
+      </Seccion>
+
+      <Seccion titulo={t("dispositivos.titulo")}>
+        <p className="ajustes__pista ajustes__pista--arriba">{t("dispositivos.pista")}</p>
+        <DispositivosConectados />
       </Seccion>
     </div>
   );

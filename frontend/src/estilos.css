@@ -2489,3 +2489,73 @@ input {
   outline: 2px solid var(--verde);
   outline-offset: -1px;
 }
+
+/* Dispositivos conectados (12E): una fila por dispositivo, con su icono,
+   su nombre y último uso y, a la derecha, «Cerrar sesión». */
+.ajustes__pista--arriba {
+  margin: -8px 0 12px;
+}
+
+.dispositivos {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dispositivo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--borde);
+}
+
+.dispositivo:first-child {
+  border-top: none;
+}
+
+.dispositivo__icono {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--fondo);
+  color: var(--texto-suave);
+}
+
+.dispositivo__texto {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dispositivo__nombre {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+/* «Este dispositivo»: una pastilla verde, como la fecha de hoy. */
+.dispositivo__actual {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--verde-claro);
+  color: var(--verde-oscuro);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.dispositivo__uso {
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+}
+
+.dispositivos__otras {
+  margin-top: 12px;
+}

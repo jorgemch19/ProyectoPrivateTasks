@@ -8,6 +8,7 @@
 import hashlib
 import hmac
 import secrets
+import uuid
 from datetime import UTC, datetime, timedelta
 
 from argon2 import PasswordHasher
@@ -17,7 +18,7 @@ from sqlalchemy.orm import Session
 
 from app.config import config
 from app.modelos import IntentoFallido, SesionAcceso
-from app.servicios import CredencialesIncorrectas, DemasiadosIntentos
+from app.servicios import CredencialesIncorrectas, DemasiadosIntentos, NoEncontrada
 
 DURACION_SESION = timedelta(days=30)
 MAX_FALLOS = 5
@@ -126,4 +127,47 @@ def renovar_sesion(sesion: Session, sesion_acceso: SesionAcceso) -> None:
 def cerrar_sesion(sesion: Session, token: str) -> None:
     """Borra la sesión de ese código (si existe). Ese código deja de valer."""
     sesion.execute(delete(SesionAcceso).where(SesionAcceso.token_hash == huella(token)))
+    sesion.commit()
+
+
+# --- Dispositivos conectados (fase 12E) ---
+
+
+def listar_sesiones(sesion: Session) -> list[SesionAcceso]:
+    """Las sesiones que siguen valiendo, la usada más recientemente primero.
+
+    Las caducadas no salen: ya no sirven para entrar, aunque su fila siga
+    en la tabla.
+    """
+    return list(
+        sesion.scalars(
+            select(SesionAcceso)
+            .where(SesionAcceso.caduca_en > ahora())
+            .order_by(SesionAcceso.ultimo_uso.desc(), SesionAcceso.creada_en.desc())
+        )
+    )
+
+
+def cerrar_sesion_por_id(sesion: Session, sesion_id: uuid.UUID) -> None:
+    """Cierra la sesión de un dispositivo. NoEncontrada si no existe o ya caducó.
+
+    Ese dispositivo, en su siguiente petición, recibirá un 401 y volverá a
+    la pantalla de inicio de sesión.
+    """
+    resultado = sesion.execute(
+        delete(SesionAcceso).where(
+            SesionAcceso.id == sesion_id, SesionAcceso.caduca_en > ahora()
+        )
+    )
+    if resultado.rowcount == 0:
+        raise NoEncontrada("La sesión no existe")
+    sesion.commit()
+
+
+def cerrar_otras_sesiones(sesion: Session, actual_id: uuid.UUID) -> None:
+    """Cierra todas las sesiones menos la de este dispositivo (decisión 32).
+
+    Se borran también las caducadas: ya no servían para nada.
+    """
+    sesion.execute(delete(SesionAcceso).where(SesionAcceso.id != actual_id))
     sesion.commit()

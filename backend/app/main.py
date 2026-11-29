@@ -9,7 +9,7 @@ from fastapi.responses import JSONResponse
 from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
 from app.dependencias import requerir_sesion
-from app.rutas import acceso, ajustes, listas, tareas
+from app.rutas import acceso, ajustes, listas, sesiones, tareas
 from app.servicios import (
     Conflicto,
     CredencialesIncorrectas,
@@ -38,6 +38,9 @@ app.include_router(acceso.router, prefix="/api")
 app.include_router(listas.router, prefix="/api", dependencies=solo_con_sesion)
 app.include_router(tareas.router, prefix="/api", dependencies=solo_con_sesion)
 app.include_router(ajustes.router, prefix="/api", dependencies=solo_con_sesion)
+# Dispositivos conectados (12E): sus rutas ya piden la sesión ellas mismas
+# (necesitan saber cuál es la de este dispositivo).
+app.include_router(sesiones.router, prefix="/api")
 
 
 @app.exception_handler(NoEncontrada)

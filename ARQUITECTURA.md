@@ -118,6 +118,9 @@ El frontend y el backend se hablan con **peticiones HTTP**. Cada petición es un
 | `GET /api/tasks/favorites` | Las favoritas de todas las listas, también de las ocultas (fase 9) |
 | `GET /api/settings` | Los ajustes: tema, idioma y zona horaria (fase 12) |
 | `PATCH /api/settings` | Cambia uno o varios ajustes (fase 12) |
+| `GET /api/sessions` | Los dispositivos con la sesión iniciada, y cuál es este (fase 12) |
+| `DELETE /api/sessions/{id}` | Cierra la sesión de un dispositivo (fase 12) |
+| `DELETE /api/sessions/others` | Cierra la sesión de todos los dispositivos menos este (fase 12) |
 
 (La lista completa se irá definiendo fase a fase. FastAPI genera sola una página de documentación en `/api/docs` donde se pueden probar todas.)
 
@@ -362,6 +365,16 @@ Los 5 segundos del aviso son cosa de la pantalla. El backend no pone límite de 
 - **La primera vez** (zona vacía en el servidor), `useCompletarAjustes` guarda la de este dispositivo, en un `PATCH` aparte del idioma: si el servidor rechazara la zona, el idioma se guarda igual.
 - **El desplegable** (`SelectorZona`, en `VistaAjustes.tsx`) tiene todas las zonas de `Intl.supportedValuesOf("timeZone")`, más «UTC», que Intl no trae, y la elegida y la del dispositivo si faltaran (`listaDeZonas`). Cada una se lee como «America/New York (GMT-05:00)» (`nombreDeZona`); el desfase de ahora, que cambia con el horario de verano, sale de `Intl` con `timeZoneName: "longOffset"`. Al lado, «Usar la de este dispositivo (…)», solo si no es ya esa (decisión 34). Debajo, «Ahora allí: …», del reloj de la app, para comprobar que la zona es la buena.
 - **El servidor conoce todas las del navegador:** las 419 de `Intl` (con «UTC») están en el catálogo de `zoneinfo` del backend, comprobado al construir la 12D.
+
+**Dispositivos conectados (12E):**
+
+- **Cada dispositivo es una fila de `sesiones`** (fase 2), con su User-Agent (`dispositivo`), cuándo entró y su último uso. `/api/sessions` (en plural, `rutas/sesiones.py`) es la lista; `/api/session` (en singular) sigue siendo «mi sesión».
+- **`GET /api/sessions`** (`listar_sesiones`, en `servicios/acceso.py`): las que no han caducado, la usada más recientemente primero. Este dispositivo suele ir el primero, porque el portero acaba de renovarlo. Cada una lleva `actual` (¿es la de quien pregunta?), y nunca el código de la cookie ni su huella. Las rutas reciben la sesión del portero (`requerir_sesion`) para saber cuál es la actual.
+- **`DELETE /api/sessions/{id}`** borra esa fila (**404** si no existe o ya caducó). Si es la de este mismo dispositivo, también borra la cookie, como «Cerrar sesión». **`DELETE /api/sessions/others`** borra todas menos esta (decisión 32), también las caducadas, que ya no servían. `/others` va antes que `/{id}` en el código, porque FastAPI prueba las direcciones en orden.
+- **El dispositivo cerrado se entera solo:** su cookie ya no corresponde a ninguna fila, así que en su siguiente petición recibe un **401** y vuelve al inicio de sesión con «Tu sesión ha caducado» (fase 2).
+- **En el frontend** (`componentes/DispositivosConectados.tsx`, `api/dispositivos.ts`): cada dispositivo, con su nombre, su último uso y «Cerrar sesión». Este lleva la pastilla «Este dispositivo» y no tiene botón: para salir de él ya está el del panel. «Cerrar las demás sesiones» pide confirmación (`Confirmacion`) diciendo cuántas son. Los dos cierres son optimistas, con Reintentar si fallan y sin Deshacer, porque una sesión cerrada no se puede recuperar.
+- **El nombre** («Chrome en Windows», `utilidades/dispositivo.ts`) sale del User-Agent buscando unas palabras clave, sin librería. El orden importa: Edge, Opera y Samsung Internet dicen también «Chrome», Android dice «Linux» y el iPhone dice «Mac OS X». El texto completo se ve al pasar el ratón sobre el nombre.
+- **El último uso**: «Activo ahora» si fue hace menos de 5 minutos; si no, «Último uso: 27 nov 2026, 10:00», en la zona horaria de la app. Es un instante en UTC, no una fecha «de reloj» como las de las tareas, así que sí se convierte a la zona.
 
 ### Sin conexión (fase 14)
 
