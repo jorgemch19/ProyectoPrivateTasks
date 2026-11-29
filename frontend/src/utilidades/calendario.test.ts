@@ -1,6 +1,8 @@
 // Pruebas de las cuentas del calendario.
 import { describe, expect, it } from "vitest";
 
+import { listaDePrueba, tareaDePrueba } from "../pruebas/datos";
+
 import {
   diaDeLaSemana,
   diasDeLaSemana,
@@ -10,9 +12,11 @@ import {
   primeroDelMes,
   proximoLunes,
   rejillaDelMes,
+  repartirDia,
   semanasDelMes,
   sumarDias,
   sumarMeses,
+  tareasPorDia,
   tituloMes,
 } from "./calendario";
 
@@ -188,4 +192,82 @@ describe("leerHora", () => {
       expect(leerHora(texto)).toBeNull();
     },
   );
+});
+
+describe("tareasPorDia (fase 10)", () => {
+  const universidad = listaDePrueba("universidad", "Universidad", 0);
+  const trabajo = listaDePrueba("trabajo", "Trabajo", 1);
+  const conFecha = (titulo: string, fecha: string, otros = {}) =>
+    tareaDePrueba(titulo, { lista_id: "universidad", fecha, ...otros });
+
+  it("solo pendientes, con fecha, de las listas dadas y dentro de los días", () => {
+    const tareas = [
+      conFecha("Examen", "2026-11-13"),
+      conFecha("Hecha", "2026-11-13", { completada: true }),
+      tareaDePrueba("Sin fecha", { lista_id: "universidad" }),
+      conFecha("De una lista oculta", "2026-11-13", { lista_id: "compras" }),
+      conFecha("Antes", "2026-10-25"),
+      conFecha("Primer día", "2026-10-26"),
+      conFecha("Último día", "2026-12-06"),
+      conFecha("Después", "2026-12-07"),
+      // Una subtarea con fecha también sale (decisión 22).
+      conFecha("Ejercicios", "2026-11-13", { tarea_padre_id: "Examen" }),
+    ];
+
+    const porDia = tareasPorDia(tareas, [universidad], "2026-10-26", "2026-12-06");
+
+    expect([...porDia.keys()].sort()).toEqual(["2026-10-26", "2026-11-13", "2026-12-06"]);
+    expect(porDia.get("2026-11-13")!.map((tarea) => tarea.titulo)).toEqual([
+      "Examen",
+      "Ejercicios",
+    ]);
+  });
+
+  it("en un día: primero por hora, las de todo el día al final; si empatan, por lista y posición", () => {
+    const tareas = [
+      conFecha("Todo el día, Trabajo", "2026-11-13", { lista_id: "trabajo" }),
+      conFecha("Todo el día, segunda", "2026-11-13", { posicion: 1 }),
+      conFecha("Todo el día, primera", "2026-11-13", { posicion: 0 }),
+      conFecha("A las 12", "2026-11-13", { hora: "12:00:00" }),
+      conFecha("A las 9", "2026-11-13", { hora: "09:00:00", lista_id: "trabajo" }),
+    ];
+
+    const porDia = tareasPorDia(tareas, [universidad, trabajo], "2026-11-01", "2026-11-30");
+
+    expect(porDia.get("2026-11-13")!.map((tarea) => tarea.titulo)).toEqual([
+      "A las 9",
+      "A las 12",
+      "Todo el día, primera",
+      "Todo el día, segunda",
+      "Todo el día, Trabajo",
+    ]);
+  });
+
+  it("con algo buscado, solo las que lo contienen (sin mayúsculas ni tildes)", () => {
+    const tareas = [conFecha("Ética", "2026-11-13"), conFecha("Redes", "2026-11-13")];
+
+    const porDia = tareasPorDia(tareas, [universidad], "2026-11-01", "2026-11-30", "etica");
+
+    expect(porDia.get("2026-11-13")!.map((tarea) => tarea.titulo)).toEqual(["Ética"]);
+  });
+});
+
+describe("repartirDia (fase 10)", () => {
+  it.each([
+    [0, 0, 0],
+    [3, 3, 0],
+    // Como el 13 del boceto: 5 tareas → 2 etiquetas y «+3».
+    [4, 2, 2],
+    [5, 2, 3],
+    [9, 2, 7],
+  ])("%i tareas con sitio para 3: %i etiquetas y %i en el resto", (cuantas, etiquetas, resto) => {
+    const reparto = repartirDia(Array.from({ length: cuantas }, (_, n) => n), 3);
+
+    expect(reparto.etiquetas).toHaveLength(etiquetas);
+    expect(reparto.resto).toHaveLength(resto);
+    // Ninguna se pierde ni se repite, y el orden se mantiene.
+    expect([...reparto.etiquetas, ...reparto.resto]).toEqual(
+      Array.from({ length: cuantas }, (_, n) => n),
+    );
+  });
 });

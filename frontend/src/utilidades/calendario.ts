@@ -9,8 +9,11 @@
 // siguiente fallaría.
 //
 // La semana empieza en lunes, como en España.
+import type { Lista } from "../api/listas";
+import type { Tarea } from "../api/tareas";
 import i18n from "../traducciones/i18n";
 import { comoFechaUtc } from "./fechas";
+import { coincide } from "./filtro";
 import { conMayuscula } from "./texto";
 
 const MILISEGUNDOS_DIA = 24 * 60 * 60 * 1000;
@@ -99,6 +102,80 @@ export function rejillaDelMes(dia: string): string[][] {
   return Array.from({ length: cuantas }, (_, semana) =>
     Array.from({ length: 7 }, (_, diaSemana) => sumarDias(inicio, semana * 7 + diaSemana)),
   );
+}
+
+/**
+ * Las tareas que salen en el calendario (fase 10), agrupadas por día
+ * ("2026-11-13" → sus tareas). Spec: solo las pendientes con fecha de las
+ * listas visibles; también las subtareas (decisión 22). Solo los días de
+ * `desde` a `hasta` (los de la rejilla), y solo las que contienen `buscado`
+ * (decisión 23; sin texto, todas).
+ *
+ * `listas` son las listas visibles, de izquierda a derecha: una tarea de
+ * otra lista (oculta, o que ya no existe) no sale.
+ *
+ * Dentro de un día, como en la vista de día del spec: primero las que tienen
+ * hora, de menor a mayor, y las de todo el día al final. Si empatan, en el
+ * orden de las listas y, dentro de una lista, por su posición.
+ */
+export function tareasPorDia(
+  tareas: readonly Tarea[],
+  listas: readonly Lista[],
+  desde: string,
+  hasta: string,
+  buscado = "",
+): Map<string, Tarea[]> {
+  // El sitio de cada lista (0, 1, 2…), para desempatar.
+  const sitio = new Map(listas.map((lista, n) => [lista.id, n]));
+
+  const salen = tareas.filter(
+    (tarea) =>
+      !tarea.completada &&
+      tarea.fecha !== null &&
+      // Los días se comparan como texto: "2026-10-26" <= "2026-11-13".
+      tarea.fecha >= desde &&
+      tarea.fecha <= hasta &&
+      sitio.has(tarea.lista_id) &&
+      coincide(tarea.titulo, buscado),
+  );
+
+  salen.sort((a, b) => {
+    if (a.hora !== b.hora) {
+      if (a.hora === null) return 1; // sin hora, al final
+      if (b.hora === null) return -1;
+      return a.hora < b.hora ? -1 : 1; // "09:00:00" < "18:00:00"
+    }
+    return sitio.get(a.lista_id)! - sitio.get(b.lista_id)! || a.posicion - b.posicion;
+  });
+
+  const porDia = new Map<string, Tarea[]>();
+  for (const tarea of salen) {
+    const delDia = porDia.get(tarea.fecha!) ?? [];
+    delDia.push(tarea);
+    porDia.set(tarea.fecha!, delDia);
+  }
+  return porDia;
+}
+
+/**
+ * Cuántas tareas caben como etiqueta en la casilla de un día. Con más, se
+ * ven las que caben menos una, y el resto como iconos de colores con "+N"
+ * (spec): así la casilla nunca crece.
+ */
+export const ETIQUETAS_MES = 3;
+
+/**
+ * Reparte las tareas de un día entre etiquetas y "el resto" (spec: "si en
+ * un día no caben todas, se ven las que caben y el resto como iconos de
+ * colores con un indicador +N"). Con 5 tareas y sitio para 3, como el 13 del
+ * boceto: 2 etiquetas y 3 en el resto ("+3"). Si caben todas, no hay resto.
+ */
+export function repartirDia<T>(tareas: readonly T[], caben: number) {
+  if (tareas.length <= caben) {
+    return { etiquetas: [...tareas], resto: [] as T[] };
+  }
+  // Una etiqueta menos: su sitio es para la fila de iconos y "+N".
+  return { etiquetas: tareas.slice(0, caben - 1), resto: tareas.slice(caben - 1) };
 }
 
 /** Formatea un día con Intl, en el idioma de la app. */

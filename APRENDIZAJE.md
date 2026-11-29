@@ -739,3 +739,23 @@ Lo que voy aprendiendo en cada fase, explicado con palabras sencillas.
 - **Fijar el día.** `vi.useFakeTimers({ toFake: ["Date"] })` y `vi.setSystemTime(...)` hacen creer a la app que es el 13 de noviembre de 2026. Solo se finge la fecha: los temporizadores siguen siendo de verdad, porque los clics de `userEvent` los necesitan.
 - **Buscar por lo que oye el lector de pantalla.** `getAllByRole("cell")` da las casillas, y `toHaveAccessibleName("lunes, 26 de octubre de 2026")` comprueba el nombre que se oye. Así la prueba vigila a la vez la rejilla y que sea accesible.
 - **Las pruebas, dentro del contenedor.** `node_modules` vive dentro del contenedor del frontend (las librerías de Linux no sirven en Windows), así que las pruebas se lanzan con `docker compose exec frontend npx vitest run`.
+
+## Fase 10B — Las tareas en el mes
+
+### Datos
+
+- **Juntar varias consultas (`useQueries` con `combine`).** `useQueries` lanza una consulta por lista, y `combine` decide qué devuelve el hook: aquí, todas las tareas en una sola lista. Como las claves son las mismas que las de las columnas, no hay peticiones nuevas: se lee lo que ya está en la caché.
+- **Lo calculado no se guarda.** Las tareas de cada día no se guardan en ningún sitio: se calculan cada vez que se pinta, a partir de la caché. Por eso, al completar una tarea o al ocultar una lista, el calendario cambia solo, sin código para "avisarle".
+- **Un `Map` para buscar rápido.** `tareasPorDia` devuelve un `Map` de día → tareas, y la casilla de cada día pide solo las suyas (`porDia.get(dia)`). Lo mismo para las listas por su id. Así no hace falta recorrer todas las tareas en cada una de las 42 casillas.
+- **Ordenar con varios criterios.** Una función de comparación devuelve un número negativo (va antes), positivo (va después) o 0 (empate). Con `||` se encadenan criterios: si el primero da 0, decide el siguiente.
+
+### Componentes
+
+- **Funciones genéricas (`repartirDia<T>`).** El reparto entre etiquetas y «+N» no necesita saber qué es una tarea: funciona con cualquier lista. Por eso la prueba lo comprueba con números (`[0, 1, 2…]`), que es más fácil de leer.
+- **Cortar un texto con «…».** Hacen falta tres cosas a la vez: `white-space: nowrap` (una sola línea), `overflow: hidden` (esconder lo que sobra) y `text-overflow: ellipsis` (los puntos). Dentro de un `flex`, el texto necesita además `min-width: 0`, porque si no, no se deja encoger.
+- **Lo que no se ve, también para el lector de pantalla.** El «+3» solo enseña un número; escondido va «3 tareas más: Tres, Cuatro, Cinco». Al pasar el ratón, los mismos títulos (`title`).
+
+### Pruebas
+
+- **`toHaveStyle` y las variables CSS.** jsdom, el navegador de mentira de las pruebas, no sabe comparar colores escritos con `var(--lista-morado-fondo)`, y `toHaveStyle` fallaba aunque el color estaba bien. La prueba mira directamente el atributo `style`.
+- **Un backend de mentira que cambia.** El de estas pruebas guarda lo que le envías (completar una tarea, ocultar una lista) y lo devuelve en la siguiente petición, como el de verdad. Así se prueba el recorrido entero: completar en Tareas y ver que ya no está en el calendario.

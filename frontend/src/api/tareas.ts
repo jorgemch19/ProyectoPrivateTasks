@@ -6,7 +6,7 @@
 //
 // Completar, eliminar y mover muestran además el aviso con "Deshacer" durante
 // 5 segundos (fase 6).
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 
 import { useAvisos } from "../componentes/Aviso";
@@ -166,8 +166,7 @@ function moverEnVista(id: string, destino: string): CambioVistas {
 
 /**
  * La consulta de las tareas de una lista: su clave en la caché y cómo se
- * piden. La usan useTareas y la cabecera de la pantalla (que pide las de
- * todas las columnas a la vez con useQueries).
+ * piden. La usan useTareas y useTareasDeListas.
  */
 export function consultaTareas(listaId: string) {
   return {
@@ -183,6 +182,23 @@ export function consultaTareas(listaId: string) {
  */
 export function useTareas(listaId: string, activa = true) {
   return useQuery({ ...consultaTareas(listaId), enabled: activa });
+}
+
+/**
+ * Las tareas de varias listas, todas juntas (las de la primera lista, luego
+ * las de la segunda…). Las usan la cabecera de Tareas («2 tareas para hoy»)
+ * y el calendario (fase 10).
+ *
+ * useQueries pide las de todas a la vez, con las mismas claves que cada
+ * columna: comparten la caché, así que no hay peticiones de más, y cualquier
+ * cambio en una tarea (completarla, moverla…) se ve aquí al momento. Las
+ * listas que aún no han llegado no aportan nada.
+ */
+export function useTareasDeListas(listas: readonly Lista[]): Tarea[] {
+  return useQueries({
+    queries: listas.map((lista) => consultaTareas(lista.id)),
+    combine: (consultas) => consultas.flatMap((consulta) => consulta.data ?? []),
+  });
 }
 
 /** Lo que hace falta para crear una tarea, o una subtarea si lleva tareaPadreId. */

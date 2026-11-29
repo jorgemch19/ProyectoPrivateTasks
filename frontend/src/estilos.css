@@ -1977,7 +1977,7 @@ input {
    y la primera fila, también el de fuera. Así no hay bordes dobles. */
 .dia {
   position: relative; /* para el .solo-lector de dentro */
-  height: 112px;
+  height: 120px;
   padding: 8px;
   vertical-align: top;
   background: var(--superficie);
@@ -2032,4 +2032,68 @@ input {
   background: var(--verde);
   color: #fff;
   font-weight: 700;
+}
+
+/* --- Tareas en el calendario (10B) --- */
+
+.dia__tareas {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Una etiqueta: fondo del color de su lista (estiloColor pone el fondo y el
+   color del icono); la hora y el título, en el color del texto. Una sola
+   línea: lo que no cabe se corta con "…". */
+.etiqueta {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 3px 6px;
+  border-radius: 6px;
+  font-size: 0.78rem;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.etiqueta__icono {
+  flex: none;
+}
+
+.etiqueta__hora {
+  flex: none;
+  color: var(--texto);
+}
+
+.etiqueta__titulo {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--texto);
+}
+
+/* Vencida: el texto en rojo, como el 28 y el 29 del boceto. */
+.etiqueta--vencida .etiqueta__hora,
+.etiqueta--vencida .etiqueta__titulo {
+  color: var(--error);
+}
+
+/* La fila de iconos de colores y "+N" de un día lleno. */
+.dia__mas {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 5px;
+  padding: 0 6px;
+  font-size: 0.78rem;
+  cursor: default;
+}
+
+.dia__contador {
+  color: var(--texto-suave);
+  font-weight: 600;
 }

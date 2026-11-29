@@ -14,13 +14,12 @@
 // VistaCalendario.tsx), con ‹ Hoy › en la cabecera.
 import { DndContext, type DragEndEvent } from "@dnd-kit/core";
 import { horizontalListSortingStrategy, SortableContext } from "@dnd-kit/sortable";
-import { useQueries } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useBorrarLista, useListas, type Lista } from "../api/listas";
 import { useReordenarLista } from "../api/orden";
-import { consultaTareas } from "../api/tareas";
+import { useTareasDeListas } from "../api/tareas";
 import { Buscador } from "../componentes/Buscador";
 import { Columna } from "../componentes/Columna";
 import { PanelIzquierdo } from "../componentes/PanelIzquierdo";
@@ -128,7 +127,9 @@ export function PantallaTareas() {
     contenido = (
       <main className="calendario">
         {estadoListas}
-        {listas.data && <VistaCalendario mesVisto={mesVisto} />}
+        {listas.data && (
+          <VistaCalendario mesVisto={mesVisto} listas={todas} buscado={buscado} />
+        )}
       </main>
     );
   } else if (vista === "favoritas") {
@@ -207,21 +208,14 @@ export function PantallaTareas() {
 
 /**
  * "Viernes, 30 de octubre · 2 tareas para hoy". Cuenta las tareas de las
- * listas visibles, las mismas que se ven en las columnas: useQueries pide
- * las de todas a la vez, con las mismas claves que cada columna, así que
- * comparten la caché y no hay más peticiones.
+ * listas visibles, las mismas que se ven en las columnas (useTareasDeListas
+ * comparte la caché con ellas, así que no hay más peticiones).
  */
 function Subtitulo({ visibles }: { visibles: Lista[] }) {
   const { t } = useTranslation();
   // El reloj de la app: a medianoche, la cabecera pasa sola al día siguiente.
   const { hoy } = useAhora();
-  const consultas = useQueries({
-    queries: visibles.map((lista) => consultaTareas(lista.id)),
-  });
-  const paraHoy = consultas.reduce(
-    (suma, consulta) => suma + contarParaHoy(consulta.data ?? [], hoy),
-    0,
-  );
+  const paraHoy = contarParaHoy(useTareasDeListas(visibles), hoy);
 
   return (
     <p className="cabecera__subtitulo">

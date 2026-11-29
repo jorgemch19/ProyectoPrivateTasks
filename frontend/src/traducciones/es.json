@@ -20,7 +20,10 @@
   "calendario": {
     "hoy": "Hoy",
     "mesAnterior": "Mes anterior",
-    "mesSiguiente": "Mes siguiente"
+    "mesSiguiente": "Mes siguiente",
+    "vencida": "vencida",
+    "mas_one": "{{count}} tarea más: {{titulos}}",
+    "mas_other": "{{count}} tareas más: {{titulos}}"
   },
   "favoritas": {
     "subtitulo": "Las tareas con estrella de todas tus listas",

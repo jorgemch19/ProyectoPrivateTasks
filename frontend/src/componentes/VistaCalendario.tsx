@@ -1,6 +1,6 @@
 // La pantalla Calendario (fase 10), como en el boceto: el título del mes
 // ("Noviembre de 2026"), los botones ‹ Hoy › y la rejilla del mes, de lunes
-// a domingo. En la 10B llegan las tareas; en la 10C, la vista de semana.
+// a domingo, con las tareas de cada día (10B). En la 10C, la vista de semana.
 //
 // Qué mes se ve lo guarda PantallaTareas (`mesVisto`), porque lo necesitan
 // dos partes de la pantalla: la cabecera (el título y los botones) y la
@@ -13,12 +13,15 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
+import type { Lista } from "../api/listas";
+import { useTareasDeListas } from "../api/tareas";
 import {
   diasDeLaSemana,
   nombreMes,
   primeroDelMes,
   rejillaDelMes,
   sumarMeses,
+  tareasPorDia,
   tituloMes,
 } from "../utilidades/calendario";
 import { useAhora } from "../utilidades/reloj";
@@ -73,14 +76,35 @@ export function BotonesCalendario({ mesVisto, onCambiar }: PropsBotones) {
   );
 }
 
+type PropsVista = {
+  mesVisto: string | null;
+  /** Todas las listas, visibles y ocultas, de izquierda a derecha. */
+  listas: Lista[];
+  /** Lo escrito en el buscador: solo salen las tareas que lo contienen. */
+  buscado: string;
+};
+
 /**
  * La rejilla del mes: una tabla, con los días de la semana como columnas.
  * Una tabla de verdad (<table>) y no un montón de <div>: el lector de
  * pantalla sabe así que cada casilla es "lunes", "martes"…
+ *
+ * Las tareas (10B) salen de la caché, las mismas que las columnas
+ * (useTareasDeListas): solo se piden las de las listas visibles. Por eso,
+ * al ocultar una lista sus tareas desaparecen al momento, y al completar una
+ * tarea en cualquier pantalla, también.
  */
-export function VistaCalendario({ mesVisto }: { mesVisto: string | null }) {
-  const { hoy } = useAhora();
+export function VistaCalendario({ mesVisto, listas, buscado }: PropsVista) {
+  const { hoy, hora } = useAhora();
   const mes = mesVisto ?? primeroDelMes(hoy);
+  const semanas = rejillaDelMes(mes);
+
+  const visibles = listas.filter((lista) => lista.visible);
+  const tareas = useTareasDeListas(visibles);
+  // Del primer lunes al último domingo de la rejilla: también salen las
+  // tareas de los días de los meses de al lado, como en el boceto.
+  const porDia = tareasPorDia(tareas, visibles, semanas[0][0], semanas.at(-1)![6], buscado);
+  const porId = new Map(visibles.map((lista) => [lista.id, lista]));
 
   return (
     <table className="mes" aria-label={nombreMes(mes)}>
@@ -96,15 +120,18 @@ export function VistaCalendario({ mesVisto }: { mesVisto: string | null }) {
         </tr>
       </thead>
       <tbody>
-        {rejillaDelMes(mes).map((semana) => (
+        {semanas.map((semana) => (
           <tr key={semana[0]}>
             {semana.map((dia) => (
               <DiaCalendario
                 key={dia}
                 dia={dia}
                 hoy={hoy}
+                hora={hora}
                 // Los días se comparan como texto: "2026-11" es el mes.
                 delMes={dia.slice(0, 7) === mes.slice(0, 7)}
+                tareas={porDia.get(dia) ?? []}
+                listas={porId}
               />
             ))}
           </tr>

@@ -293,15 +293,16 @@ Decisiones: las tareas salen de la caché del navegador, sin dirección nueva en
 - [x] Cabecera con «Noviembre de 2026», ‹ Hoy › y el buscador
 - [x] Rejilla del mes (`rejillaDelMes` en `utilidades/calendario.ts`): empieza en lunes, días de los meses de al lado en gris, hoy en un círculo verde
 - [x] Pruebas automáticas (frontend: 355 con Vitest, 13 de ellas nuevas)
-- [ ] Probarlo y hacer commit
+- [x] Probarlo y hacer commit
 
 ### 10B — Las tareas en el mes
 
-- [ ] Tareas pendientes con fecha de las listas visibles, desde la caché (también subtareas)
-- [ ] Etiquetas con el icono y el color de su lista, hora y título; vencidas en rojo
-- [ ] Días llenos: 2 etiquetas, iconos de colores y «+N»
-- [ ] El buscador filtra las etiquetas
-- [ ] Pruebas automáticas
+- [x] Tareas pendientes con fecha de las listas visibles, desde la caché, también subtareas (`useTareasDeListas`, `tareasPorDia`)
+- [x] Orden en cada día: por hora, las de todo el día al final
+- [x] Etiquetas con el icono y el color de su lista, hora y título; vencidas en rojo
+- [x] Días llenos (más de 3): 2 etiquetas, iconos de colores y «+N» (`repartirDia`)
+- [x] El buscador filtra las etiquetas
+- [x] Pruebas automáticas (frontend: 371 con Vitest, 16 de ellas nuevas)
 - [ ] Probarlo y hacer commit
 
 ### 10C — Vista de semana

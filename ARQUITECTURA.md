@@ -290,6 +290,13 @@ Los 5 segundos del aviso son cosa de la pantalla. El backend no pone límite de 
 - **La rejilla** es una `<table>`: `rejillaDelMes` (`utilidades/calendario.ts`) da las semanas de lunes a domingo, rellenas con los días de los meses de al lado (noviembre de 2026: del 26 de octubre al 6 de diciembre). Cada casilla (`componentes/DiaCalendario.tsx`) enseña el número y lleva escondido el día entero para el lector de pantalla. Hoy, con el número en un círculo verde y `aria-current="date"`.
 - **La cabecera** es la de siempre: en el calendario, los botones ‹ Hoy › van a la izquierda del buscador (`cabecera__acciones`).
 
+**Las tareas en el mes (10B):**
+
+- **`useTareasDeListas(visibles)`** (`api/tareas.ts`) junta las tareas de las listas visibles con `useQueries`, con las mismas claves que las columnas. La usa también la cabecera de Tareas («2 tareas para hoy»).
+- **`tareasPorDia`** (`utilidades/calendario.ts`) se queda con las pendientes con fecha (también subtareas) de los días de la rejilla, también los de los meses de al lado, y de las que contienen lo buscado (`coincide`, de `utilidades/filtro.ts`). Las agrupa por día y, en cada día, las ordena como la vista de día del spec: por hora y las de todo el día al final; si empatan, por el orden de las listas y su posición.
+- **Cada tarea es una etiqueta** (`componentes/EtiquetaCalendario.tsx`): fondo del color de su lista (`estiloColor`), su icono, la hora y el título cortado con «…». El título entero, al pasar el ratón. Vencida (`estaVencida`), con el texto en rojo.
+- **Días llenos** (`repartirDia`): caben 3 etiquetas (`ETIQUETAS_MES`). Con más, se ven 2, y el resto como iconos de colores (como mucho 4) y «+N», que cuenta todas las que no se ven. El lector de pantalla oye «3 tareas más: …» con sus títulos.
+
 ### Sin conexión (fase 14)
 
 - El **service worker** guarda en el móvil los archivos de la app, para que abra aunque no haya red.

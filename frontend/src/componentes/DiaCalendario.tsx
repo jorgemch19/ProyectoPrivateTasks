@@ -1,26 +1,52 @@
-// Una casilla del calendario (fase 10): el número del día. Hoy, en un círculo
-// verde, como en el boceto; los días de los meses de al lado, en gris.
-// En la 10B llevará también las tareas de ese día.
+// Una casilla del calendario (fase 10): el número del día y sus tareas. Hoy,
+// con el número en un círculo verde, como en el boceto; los días de los
+// meses de al lado, en gris.
+//
+// Las tareas van como etiquetas (EtiquetaCalendario). Si no caben todas, se
+// ven las que caben y el resto como iconos de colores con "+N", como el 13
+// del boceto (repartirDia, en utilidades/calendario.ts).
 //
 // Se ve solo el número ("13"); el lector de pantalla oye el día entero
 // ("viernes, 13 de noviembre de 2026") y, si es hoy, "fecha actual"
 // (aria-current="date").
-import { nombreDia } from "../utilidades/calendario";
+import { useTranslation } from "react-i18next";
+
+import type { Lista } from "../api/listas";
+import type { Tarea } from "../api/tareas";
+import { ETIQUETAS_MES, nombreDia, repartirDia } from "../utilidades/calendario";
+import { estaVencida } from "../utilidades/fechas";
+import { iconoDe } from "../utilidades/iconos";
+import { estiloColor } from "../utilidades/paleta";
+import { EtiquetaCalendario } from "./EtiquetaCalendario";
+
+/**
+ * Cuántos iconos se ven, como mucho, en la fila del "+N". Con más, no
+ * cabrían en la casilla; el "+N" sigue contándolas todas.
+ */
+const MAXIMO_ICONOS = 4;
 
 type Props = {
   /** El día de esta casilla, como "2026-11-13". */
   dia: string;
-  /** Qué día es hoy (del reloj de la app). */
+  /** Qué día y qué hora es ahora (del reloj de la app), para las vencidas. */
   hoy: string;
+  hora: string;
   /** false si es de un mes de al lado (en noviembre, el 30 de octubre). */
   delMes: boolean;
+  /** Las tareas de este día, ya ordenadas (tareasPorDia). */
+  tareas: Tarea[];
+  /** Las listas por su id, para el icono y el color de cada tarea. */
+  listas: Map<string, Lista>;
 };
 
-export function DiaCalendario({ dia, hoy, delMes }: Props) {
+export function DiaCalendario({ dia, hoy, hora, delMes, tareas, listas }: Props) {
+  const { t } = useTranslation();
   const esHoy = dia === hoy;
   let clases = "dia";
   if (!delMes) clases += " dia--otro-mes";
   if (esHoy) clases += " dia--hoy";
+
+  const { etiquetas, resto } = repartirDia(tareas, ETIQUETAS_MES);
 
   return (
     <td className={clases} aria-current={esHoy ? "date" : undefined}>
@@ -29,6 +55,48 @@ export function DiaCalendario({ dia, hoy, delMes }: Props) {
         {Number(dia.slice(8))}
       </span>
       <span className="solo-lector">{nombreDia(dia)}</span>
+
+      {etiquetas.length > 0 && (
+        <ul className="dia__tareas">
+          {etiquetas.map((tarea) => (
+            <EtiquetaCalendario
+              key={tarea.id}
+              tarea={tarea}
+              lista={listas.get(tarea.lista_id)!}
+              vencida={estaVencida(tarea, hoy, hora)}
+            />
+          ))}
+        </ul>
+      )}
+
+      {resto.length > 0 && (
+        // Al pasar el ratón, los títulos de las que no se ven. El lector de
+        // pantalla los oye también: «3 tareas más: Recoger el paquete, …».
+        <div className="dia__mas" title={resto.map((tarea) => tarea.titulo).join("\n")}>
+          {resto.slice(0, MAXIMO_ICONOS).map((tarea) => {
+            const lista = listas.get(tarea.lista_id)!;
+            const { Componente } = iconoDe(lista.icono);
+            return (
+              <Componente
+                key={tarea.id}
+                size={13}
+                strokeWidth={2.5}
+                aria-hidden="true"
+                style={{ color: estiloColor(lista.color).color }}
+              />
+            );
+          })}
+          <span className="dia__contador" aria-hidden="true">
+            +{resto.length}
+          </span>
+          <span className="solo-lector">
+            {t("calendario.mas", {
+              count: resto.length,
+              titulos: resto.map((tarea) => tarea.titulo).join(", "),
+            })}
+          </span>
+        </div>
+      )}
     </td>
   );
 }
