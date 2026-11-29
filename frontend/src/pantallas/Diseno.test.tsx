@@ -286,8 +286,8 @@ describe("Fechas (fase 8D)", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Abrir «Cena»" }));
 
     const desplegada = within(document.querySelector<HTMLElement>(".tarea--abierta")!);
-    const pastillaFecha = desplegada.getByLabelText("Fecha").closest(".pastilla");
-    const pastillaHora = desplegada.getByLabelText("Hora").closest(".pastilla");
+    const pastillaFecha = desplegada.getByRole("button", { name: /^Fecha: / });
+    const pastillaHora = desplegada.getByRole("button", { name: /^Hora: / });
     expect(pastillaFecha).toHaveTextContent("Hoy");
     expect(pastillaHora).toHaveTextContent(hora.slice(0, 5).replace(/^0/, ""));
     expect(pastillaFecha).not.toHaveClass("pastilla--vencida");
@@ -302,13 +302,10 @@ describe("Fechas (fase 8D)", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Abrir «Sin fecha»" }));
 
     const desplegada = within(document.querySelector<HTMLElement>(".tarea--abierta")!);
-    expect(desplegada.getByLabelText("Fecha").closest(".pastilla")).toHaveTextContent(
-      "Añadir fecha",
+    expect(desplegada.getByRole("button", { name: "Añadir fecha" })).toHaveClass(
+      "pastilla--vacia",
     );
-    expect(desplegada.getByLabelText("Hora")).toBeDisabled();
-    expect(desplegada.getByLabelText("Hora").closest(".pastilla")).toHaveTextContent(
-      "Añadir hora",
-    );
+    expect(desplegada.getByRole("button", { name: "Añadir hora" })).toBeDisabled();
     expect(desplegada.queryByRole("button", { name: "Quitar fecha" })).not.toBeInTheDocument();
   });
 
@@ -323,7 +320,7 @@ describe("Fechas (fase 8D)", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Abrir «Alquiler»" }));
 
     const desplegada = within(document.querySelector<HTMLElement>(".tarea--abierta")!);
-    expect(desplegada.getByLabelText("Fecha").closest(".pastilla")).toHaveClass(
+    expect(desplegada.getByRole("button", { name: /^Fecha: / })).toHaveClass(
       "pastilla--vencida",
     );
   });

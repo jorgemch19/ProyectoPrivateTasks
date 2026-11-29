@@ -692,3 +692,26 @@ Lo que voy aprendiendo en cada fase, explicado con palabras sencillas.
 ### Pruebas
 
 - **Comprobar que una prueba de verdad vigila.** Se quitó un momento la regla de "la desplegada no se esconde" para ver que su prueba fallaba, y después se volvió a poner. Una prueba que pasa siempre, haga lo que haga el código, no protege de nada.
+
+## Extra — Elegir fecha y hora
+
+### Un calendario hecho a mano
+
+- **Las cuentas, en UTC.** Para ir al día siguiente no se suman "24 horas" en la hora local: el día del cambio de hora (último domingo de octubre) dura 25 horas en Madrid, y te quedarías en el mismo día. En UTC todos los días duran 24 horas, así que `sumarDias` pasa el día a las 00:00 UTC, suma y vuelve a texto.
+- **Un mes en semanas.** `semanasDelMes` mira qué día de la semana es el día 1, pone huecos (`null`) delante hasta el lunes, añade todos los días y rellena con huecos hasta completar la última semana. Siempre salen filas de 7.
+- **Meses que no encajan.** Un mes después del 31 de enero no hay 31 de febrero: `sumarMeses` se queda con el último día del mes. El truco del "día 0" (`Date.UTC(año, mes + 1, 0)`) da el último día de un mes, también en años bisiestos.
+- **Los nombres, de Intl.** «noviembre de 2026», «L M X J V S D» o «domingo, 29 de noviembre de 2026» los da `Intl.DateTimeFormat`, que ya sabe español (y sabrá inglés en la fase 12). Así no hay que escribir los nombres de los meses a mano.
+
+### La ventana
+
+- **Un portal (`createPortal`).** La ventana se pinta directamente en `<body>`, aunque el componente esté dentro de una tarea de una columna. Así ninguna columna puede quedar encima, y lo que hagan las columnas (desplazarse, moverse al arrastrar) no le afecta. Los eventos de React siguen subiendo por los componentes padre, por eso Escape lleva `stopPropagation`.
+- **El fondo borroso (`backdrop-filter: blur(4px)`).** Desenfoca lo que hay detrás de un elemento. Junto con un poco de oscuro, hace que la vista vaya a la ventana.
+- **Un `fieldset` desactivado** desactiva todo lo que lleva dentro: sin fecha, toda la parte de la hora queda apagada con una sola propiedad.
+- **Devolver el foco.** Al cerrar la ventana, el foco vuelve a la pastilla que la abrió. Si no, quien usa el teclado se quedaría "perdido" al principio de la página.
+
+### Teclado y lector de pantalla
+
+- **Una rejilla con una sola parada del Tab ("roving tabindex"),** como la de los iconos. Solo el día con el foco tiene `tabIndex={0}`; los demás, `-1`. Las flechas mueven el foco y, si pasas del último día, el mes cambia solo, porque el mes que se ve es el del día con el foco.
+- **`aria-current="date"`** marca el día de hoy, y **`aria-pressed`** el elegido. Cada día lleva su nombre entero («viernes, 20 de noviembre de 2026»), porque un «20» suelto no dice nada a quien no ve la tabla.
+- **El espacio para el lector de pantalla, otra vez.** «Fecha:» oculto + «Hoy» salía «Fecha:Hoy». Un espacio dentro de un `span` oculto se pierde al juntar los textos; fuera (`{" "}`), no. Lo detectó una prueba, como en la 9B.
+

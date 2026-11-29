@@ -268,6 +268,18 @@ Decisiones: el buscador filtra, en la misma pantalla, las columnas visibles o la
 - [x] Favoritas filtrada
 - [x] Quitar la pantalla de resultados, la espera de 300 ms y `GET /api/tasks/search`
 - [x] Pruebas automáticas (backend: 224 con pytest; frontend: 280 con Vitest, 29 de ellas nuevas)
+- [x] Probarlo y hacer commit
+- [ ] Actualizar el VPS
+
+## Extra — Elegir fecha y hora
+
+Decisiones: una ventana propia en el centro de la pantalla, con el fondo borroso, en lugar de los selectores del navegador; fecha y hora en la misma ventana; atajos Hoy, Mañana y Próxima semana; cada elección se guarda al momento y cierra la ventana; el fondo borroso también en las otras ventanas.
+
+- [x] Cuentas del calendario (`utilidades/calendario.ts`): semanas del mes empezando en lunes, sumar días y meses, el lunes que viene, leer una hora escrita
+- [x] Ventana «Fecha y hora» (`SelectorFecha.tsx`): atajos, calendario con teclado, horas rápidas y «Otra hora»
+- [x] Las pastillas de fecha y hora la abren; el foco vuelve a la pastilla al cerrarla
+- [x] Fondo borroso en todas las ventanas
+- [x] Pruebas automáticas (frontend: 342 con Vitest, 62 de ellas nuevas)
 - [ ] Probarlo, hacer commit y actualizar el VPS
 
 ## Fase 10 — Calendario: mes y semana

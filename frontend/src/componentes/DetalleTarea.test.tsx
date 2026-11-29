@@ -1,10 +1,11 @@
 // Pruebas de la tarea desplegada: editar y guardado automático.
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import { backendFalso, llamadas, respuestaJson } from "../pruebas/backendFalso";
 import { tareaDePrueba } from "../pruebas/datos";
+import { hoyEn, zonaHoraria } from "../utilidades/fechas";
 import { pintarConProveedores } from "../pruebas/pintar";
 import { DetalleTarea, PAUSA_GUARDADO } from "./DetalleTarea";
 
@@ -109,38 +110,46 @@ describe("DetalleTarea", () => {
 
   // --- Fase 3C: fecha y hora ---
 
-  it("elegir una fecha la guarda al momento", async () => {
+  it("elegir una fecha la guarda al momento y cierra la ventana", async () => {
     const fetchFalso = backendQueAcepta();
     pintarDetalle();
 
-    // Los campos de fecha se rellenan de una vez, como al elegir en el calendario.
-    fireEvent.change(screen.getByLabelText("Fecha"), { target: { value: "2026-11-27" } });
+    await userEvent.click(screen.getByRole("button", { name: "Añadir fecha" }));
+    await userEvent.click(
+      within(screen.getByRole("dialog", { name: "Fecha y hora" })).getByRole("button", {
+        name: /^Hoy /,
+      }),
+    );
 
     await waitFor(() =>
-      expect(cambiosEnviados(fetchFalso)).toEqual([{ fecha: "2026-11-27" }]),
+      expect(cambiosEnviados(fetchFalso)).toEqual([{ fecha: hoyEn(zonaHoraria()) }]),
     );
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    // El foco vuelve a la pastilla que abrió la ventana.
+    expect(screen.getByRole("button", { name: "Añadir fecha" })).toHaveFocus();
   });
 
   it("sin fecha no se puede poner hora", () => {
     backendQueAcepta();
     pintarDetalle();
 
-    expect(screen.getByLabelText("Hora")).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Añadir hora" })).toBeDisabled();
     expect(screen.queryByRole("button", { name: "Quitar fecha" })).not.toBeInTheDocument();
   });
 
   it("con fecha se puede poner y quitar la hora", async () => {
     const fetchFalso = backendQueAcepta();
     pintarDetalle(vi.fn(), { ...tarea, fecha: "2026-11-27", hora: "18:00:00" });
-    const hora = screen.getByLabelText("Hora");
+    const hora = screen.getByRole("button", { name: "Hora: 18:00" });
     expect(hora).toBeEnabled();
-    expect(hora).toHaveValue("18:00");
 
-    fireEvent.change(hora, { target: { value: "09:30" } });
-    fireEvent.change(hora, { target: { value: "" } });
+    await userEvent.click(hora);
+    await userEvent.click(screen.getByRole("button", { name: "9:00" }));
+    await userEvent.click(hora);
+    await userEvent.click(screen.getByRole("button", { name: "Sin hora" }));
 
     await waitFor(() =>
-      expect(cambiosEnviados(fetchFalso)).toEqual([{ hora: "09:30" }, { hora: null }]),
+      expect(cambiosEnviados(fetchFalso)).toEqual([{ hora: "09:00" }, { hora: null }]),
     );
   });
 
@@ -153,12 +162,18 @@ describe("DetalleTarea", () => {
     await waitFor(() => expect(cambiosEnviados(fetchFalso)).toEqual([{ fecha: null }]));
   });
 
-  it("una fecha a medio escribir no borra la fecha", () => {
+  it("Escape cierra la ventana sin cambiar nada y la tarea sigue desplegada", async () => {
     const fetchFalso = backendQueAcepta();
-    pintarDetalle(vi.fn(), { ...tarea, fecha: "2026-11-27" });
+    const onPlegar = vi.fn();
+    pintarDetalle(onPlegar, { ...tarea, fecha: "2026-11-27" });
+    const pastilla = screen.getByRole("button", { name: /^Fecha: / });
 
-    fireEvent.change(screen.getByLabelText("Fecha"), { target: { value: "" } });
+    await userEvent.click(pastilla);
+    await userEvent.keyboard("{Escape}");
 
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(pastilla).toHaveFocus();
+    expect(onPlegar).not.toHaveBeenCalled();
     expect(cambiosEnviados(fetchFalso)).toEqual([]);
   });
 

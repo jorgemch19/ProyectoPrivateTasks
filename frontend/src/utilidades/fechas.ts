@@ -38,7 +38,7 @@ export function hoyEn(zona: string, ahora: Date = new Date()): string {
 }
 
 /** Un día "de reloj" ("2026-11-27") como fecha a las 00:00 UTC. */
-function comoFechaUtc(dia: string): Date {
+export function comoFechaUtc(dia: string): Date {
   const [anio, mes, diaMes] = dia.split("-").map(Number);
   return new Date(Date.UTC(anio, mes - 1, diaMes));
 }

@@ -13,9 +13,8 @@
 // encima de "Añadir subtarea", como en el boceto (las pinta GrupoTareas).
 //
 // Fase 8D: la fecha y la hora son "pastillas" como en el boceto ("Hoy",
-// "10:00"). Debajo de cada una sigue el campo de fecha (u hora) del
-// navegador, invisible y del mismo tamaño: al pulsar la pastilla se pulsa el
-// campo, y se abre el selector del navegador.
+// "10:00"). Al pulsar una, se abre la ventana "Fecha y hora" (SelectorFecha),
+// en el centro de la pantalla, en lugar del selector del navegador.
 import { CalendarDays, Clock, Plus, X } from "lucide-react";
 import {
   useEffect,
@@ -23,7 +22,6 @@ import {
   useRef,
   useState,
   type FormEvent,
-  type MouseEvent,
   type ReactNode,
 } from "react";
 import { useTranslation } from "react-i18next";
@@ -36,20 +34,7 @@ import {
 } from "../api/tareas";
 import { estaVencida, formatearHora, textoFecha } from "../utilidades/fechas";
 import { useAhora } from "../utilidades/reloj";
-
-/**
- * Al pulsar el campo de fecha u hora, abre el selector del navegador
- * (el calendario o el reloj). Sin esto, en Chrome solo se abre al pulsar su
- * iconito, que aquí no se ve. Si el navegador no sabe (o no deja), no pasa
- * nada: el campo sigue funcionando con el teclado.
- */
-function abrirSelector(evento: MouseEvent<HTMLInputElement>) {
-  try {
-    evento.currentTarget.showPicker?.();
-  } catch {
-    // Por ejemplo, si el navegador no lo permite en ese momento.
-  }
-}
+import { SelectorFecha } from "./SelectorFecha";
 
 /** Cuánto se espera desde la última tecla para guardar (milisegundos). */
 export const PAUSA_GUARDADO = 1000;
@@ -125,6 +110,18 @@ export function DetalleTarea({ tarea, onPlegar, subtareas }: Props) {
     cambiar.mutate({ id: tarea.id, cambios });
   }
 
+  // La ventana "Fecha y hora": cerrada (null) o abierta desde una pastilla.
+  const [eligiendo, setEligiendo] = useState<"fecha" | "hora" | null>(null);
+  const pastillaFecha = useRef<HTMLButtonElement>(null);
+  const pastillaHora = useRef<HTMLButtonElement>(null);
+
+  /** Cierra la ventana y devuelve el foco a la pastilla que la abrió. */
+  function cerrarSelector() {
+    const pastilla = eligiendo === "hora" ? pastillaHora : pastillaFecha;
+    setEligiendo(null);
+    pastilla.current?.focus();
+  }
+
   function anadirSubtarea(evento: FormEvent) {
     evento.preventDefault(); // que el formulario no recargue la página
     const titulo = subtarea.trim();
@@ -181,8 +178,11 @@ export function DetalleTarea({ tarea, onPlegar, subtareas }: Props) {
           vez, no letra a letra. Sus valores salen de la tarea (la caché). */}
       <div className="detalle__fecha">
         {/* La pastilla de la fecha: "Hoy", "Mañana", "Viernes"... o, sin
-            fecha, "Añadir fecha". En rojo si la tarea está vencida. */}
-        <label
+            fecha, "Añadir fecha". En rojo si la tarea está vencida. Abre la
+            ventana "Fecha y hora". */}
+        <button
+          ref={pastillaFecha}
+          type="button"
           className={[
             "pastilla",
             !tarea.fecha && "pastilla--vacia",
@@ -190,30 +190,27 @@ export function DetalleTarea({ tarea, onPlegar, subtareas }: Props) {
           ]
             .filter(Boolean)
             .join(" ")}
+          aria-haspopup="dialog"
+          onClick={() => setEligiendo("fecha")}
         >
           <CalendarDays size={14} aria-hidden="true" />
-          <span aria-hidden="true">
-            {tarea.fecha ? textoFecha(tarea.fecha, null, hoy) : t("tareas.anadirFecha")}
-          </span>
-          <input
-            type="date"
-            className="pastilla__campo"
-            value={tarea.fecha ?? ""}
-            onClick={abrirSelector}
-            onChange={(evento) => {
-              // Mientras se escribe la fecha a medias, el campo vale "": eso no
-              // es "quitar la fecha" (para eso está la ✕), así que se ignora.
-              if (evento.target.value) {
-                cambiarAlMomento({ fecha: evento.target.value });
-              }
-            }}
-            aria-label={t("tareas.fecha")}
-          />
-        </label>
+          {tarea.fecha ? (
+            <>
+              {/* El lector de pantalla oye "Fecha: Hoy". El espacio va fuera
+                  del span: dentro, al juntar los textos, se perdería. */}
+              <span className="solo-lector">{t("tareas.fecha")}:</span>{" "}
+              {textoFecha(tarea.fecha, null, hoy)}
+            </>
+          ) : (
+            t("tareas.anadirFecha")
+          )}
+        </button>
 
         {/* La pastilla de la hora. Solo puede haber hora si hay fecha: sin
             fecha, se ve apagada y no se puede usar. */}
-        <label
+        <button
+          ref={pastillaHora}
+          type="button"
           className={[
             "pastilla",
             !tarea.hora && "pastilla--vacia",
@@ -221,22 +218,20 @@ export function DetalleTarea({ tarea, onPlegar, subtareas }: Props) {
           ]
             .filter(Boolean)
             .join(" ")}
+          aria-haspopup="dialog"
+          onClick={() => setEligiendo("hora")}
+          disabled={!tarea.fecha}
         >
           <Clock size={14} aria-hidden="true" />
-          <span aria-hidden="true">
-            {tarea.hora ? formatearHora(tarea.hora) : t("tareas.anadirHora")}
-          </span>
-          <input
-            type="time"
-            className="pastilla__campo"
-            // "18:00:00" → "18:00", que es lo que entiende el campo.
-            value={tarea.hora?.slice(0, 5) ?? ""}
-            onClick={abrirSelector}
-            onChange={(evento) => cambiarAlMomento({ hora: evento.target.value || null })}
-            disabled={!tarea.fecha}
-            aria-label={t("tareas.hora")}
-          />
-        </label>
+          {tarea.hora ? (
+            <>
+              <span className="solo-lector">{t("tareas.hora")}:</span>{" "}
+              {formatearHora(tarea.hora)}
+            </>
+          ) : (
+            t("tareas.anadirHora")
+          )}
+        </button>
 
         {tarea.fecha && (
           <button
@@ -250,6 +245,20 @@ export function DetalleTarea({ tarea, onPlegar, subtareas }: Props) {
           </button>
         )}
       </div>
+
+      {eligiendo && (
+        <SelectorFecha
+          fecha={tarea.fecha}
+          hora={tarea.hora}
+          hoy={hoy}
+          desde={eligiendo}
+          onElegir={(cambios) => {
+            cambiarAlMomento(cambios);
+            cerrarSelector();
+          }}
+          onCerrar={cerrarSelector}
+        />
+      )}
 
       {(subtareas || puedeTenerSubtareas) && (
         <section className="detalle__subtareas" aria-labelledby={idSubtareas}>

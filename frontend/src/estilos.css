@@ -1128,10 +1128,8 @@ input {
 }
 
 /* Fecha y hora con aspecto de "pastilla", como en el boceto: "📅 Hoy" y
-   "🕙 10:00". El campo del navegador va encima, invisible y del mismo
-   tamaño (.pastilla__campo): lo que pulsas es el campo. */
+   "🕙 10:00". Son botones: abren la ventana "Fecha y hora". */
 .pastilla {
-  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -1145,21 +1143,9 @@ input {
   cursor: pointer;
 }
 
-.pastilla__campo {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  padding: 0;
-  border: none;
-  opacity: 0;
-  cursor: pointer;
-}
-
-/* El foco está en el campo invisible: se marca la pastilla entera. */
-.pastilla:focus-within {
-  border-color: var(--verde);
+.pastilla:focus-visible {
+  outline: 2px solid var(--verde);
+  outline-offset: 1px;
 }
 
 /* Sin fecha (o sin hora): "Añadir fecha", más discreta. */
@@ -1177,12 +1163,8 @@ input {
 }
 
 /* La hora sin fecha: apagada (solo puede haber hora si hay fecha). */
-.pastilla:has(.pastilla__campo:disabled) {
+.pastilla:disabled {
   opacity: 0.5;
-  cursor: default;
-}
-
-.pastilla:has(.pastilla__campo:disabled) .pastilla__campo {
   cursor: default;
 }
 
@@ -1365,7 +1347,9 @@ input {
   align-items: center;
   justify-content: center;
   padding: 16px;
-  background: rgb(0 0 0 / 0.4);
+  background: rgb(0 0 0 / 0.3);
+  /* Lo de detrás, borroso: la atención va a la ventana. */
+  backdrop-filter: blur(4px);
 }
 
 .confirmacion__ventana {
@@ -1396,7 +1380,7 @@ input {
 
 /* --- Selector de icono y color --- */
 
-/* El fondo oscuro de una ventana modal (como .confirmacion). */
+/* El fondo de una ventana modal (como .confirmacion): oscuro y borroso. */
 .ventana-fondo {
   position: fixed;
   inset: 0;
@@ -1405,7 +1389,8 @@ input {
   align-items: center;
   justify-content: center;
   padding: 16px;
-  background: rgb(0 0 0 / 0.4);
+  background: rgb(0 0 0 / 0.3);
+  backdrop-filter: blur(4px);
 }
 
 .selector {
@@ -1664,4 +1649,229 @@ input {
 .primera-vez__formulario input:focus {
   outline: 2px solid var(--verde);
   outline-offset: -1px;
+}
+
+/* --- Ventana "Fecha y hora" (SelectorFecha.tsx) --- */
+
+.fecha-hora {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  max-width: 360px;
+  max-height: 100%;
+  overflow-y: auto;
+  padding: 20px;
+  border-radius: 16px;
+  background: var(--superficie);
+  box-shadow: 0 12px 40px rgb(0 0 0 / 0.25);
+}
+
+.fecha-hora__cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.fecha-hora__titulo {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.fecha-hora__cerrar,
+.calendario__flecha {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: var(--texto-suave);
+  cursor: pointer;
+}
+
+.fecha-hora__cerrar:hover,
+.calendario__flecha:hover {
+  background: var(--fondo);
+  color: var(--texto);
+}
+
+/* Los atajos (Hoy, Mañana, Próxima semana) y las horas rápidas. */
+.fecha-hora__atajos {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.atajo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 6px;
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+  background: var(--superficie);
+  color: var(--texto);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.atajo:hover {
+  border-color: var(--verde);
+}
+
+.atajo[aria-pressed="true"] {
+  border-color: var(--verde);
+  background: var(--verde-claro);
+  color: var(--verde-oscuro);
+}
+
+.atajo__dia {
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--texto-suave);
+}
+
+/* El calendario del mes. */
+.calendario__cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+
+.calendario__mes {
+  margin: 0;
+  font-weight: 600;
+}
+
+/* La primera letra del mes en mayúscula: "Noviembre de 2026". */
+.calendario__mes::first-letter {
+  text-transform: uppercase;
+}
+
+.calendario__tabla {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.calendario__tabla th {
+  padding: 4px 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--texto-suave);
+}
+
+.calendario__tabla td {
+  padding: 2px;
+  text-align: center;
+}
+
+.calendario__dia {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: none;
+  color: var(--texto);
+  cursor: pointer;
+}
+
+.calendario__dia:hover {
+  background: var(--fondo);
+}
+
+.calendario__dia:focus-visible {
+  outline: 2px solid var(--verde);
+  outline-offset: 1px;
+}
+
+/* Hoy: con un aro verde. */
+.calendario__dia--hoy {
+  border-color: var(--verde);
+  color: var(--verde-oscuro);
+  font-weight: 700;
+}
+
+/* El día elegido: relleno de verde. */
+.calendario__dia--elegido,
+.calendario__dia--elegido:hover {
+  background: var(--verde);
+  border-color: var(--verde);
+  color: #fff;
+  font-weight: 700;
+}
+
+/* La hora. */
+.fecha-hora__hora {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 12px 0 0;
+  border: none;
+  border-top: 1px solid var(--borde);
+}
+
+.fecha-hora__hora:disabled {
+  opacity: 0.5;
+}
+
+.fecha-hora__etiqueta {
+  padding: 0;
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+
+.fecha-hora__pista {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--texto-suave);
+}
+
+.fecha-hora__horas {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.fecha-hora__horas .atajo {
+  padding: 6px 4px;
+}
+
+.fecha-hora__hora:disabled .atajo {
+  cursor: default;
+}
+
+.fecha-hora__otra {
+  display: flex;
+  gap: 8px;
+}
+
+.fecha-hora__campo {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+}
+
+.fecha-hora__campo:focus {
+  outline: 2px solid var(--verde);
+  outline-offset: -1px;
+}
+
+.fecha-hora__campo[aria-invalid="true"] {
+  border-color: var(--error);
+}
+
+.fecha-hora__error {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--error);
 }

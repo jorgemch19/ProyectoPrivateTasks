@@ -27,6 +27,21 @@
     "ninguna": "Ninguna tarea contiene «{{texto}}»",
     "ningunaPista": "Se busca en el título. Prueba con otra palabra."
   },
+  "selectorFecha": {
+    "titulo": "Fecha y hora",
+    "cerrar": "Cerrar",
+    "hoy": "Hoy",
+    "manana": "Mañana",
+    "proximaSemana": "Próxima semana",
+    "mesAnterior": "Mes anterior",
+    "mesSiguiente": "Mes siguiente",
+    "hora": "Hora",
+    "primeroFecha": "Primero elige un día.",
+    "sinHora": "Sin hora",
+    "otraHora": "Otra hora",
+    "poner": "Poner",
+    "horaNoValida": "Escribe una hora como 17:30."
+  },
   "primeraVez": {
     "titulo": "Te damos la bienvenida a Private Tasks",
     "texto": "Organiza tus tareas en listas: Universidad, Trabajo, Casa… Empieza creando la primera.",
