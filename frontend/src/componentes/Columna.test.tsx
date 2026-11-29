@@ -277,7 +277,7 @@ describe("Columna", () => {
     expect(screen.getByRole("button", { name: "Abrir «Preparar examen»" })).toBeInTheDocument();
   });
 
-  it("muestra la primera línea de la descripción bajo el título", async () => {
+  it("muestra la descripción bajo el título, cortada a dos líneas", async () => {
     backendConTareas([
       tareaDePrueba("Apuntarme al taller", {
         descripcion: ["Plazas limitadas", "Preguntar en secretaría"].join("\n"),
@@ -285,8 +285,13 @@ describe("Columna", () => {
     ]);
     pintarColumna();
 
-    expect(await screen.findByText("Plazas limitadas")).toBeInTheDocument();
-    expect(screen.queryByText(/Preguntar en secretaría/)).not.toBeInTheDocument();
+    // Va entera, con sus saltos de línea; el CSS (.tarea__descripcion) la
+    // corta a dos líneas con "…". jsdom no pinta, así que eso no se puede
+    // comprobar aquí: se mira en el navegador.
+    const descripcion = (await screen.findByText(/Plazas limitadas/)).closest(
+      ".tarea__descripcion",
+    );
+    expect(descripcion?.textContent).toBe("Plazas limitadas\nPreguntar en secretaría");
   });
 
   // --- Fase 5: subtareas ---

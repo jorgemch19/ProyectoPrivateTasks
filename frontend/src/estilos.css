@@ -747,16 +747,28 @@ input {
   cursor: pointer;
 }
 
+/* El título de tareas y subtareas: algo más de grosor que el texto normal
+   para que se lea bien (fase 8D). */
 .tarea__titulo {
   overflow-wrap: anywhere;
+  color: var(--texto);
+  font-weight: 500;
+  line-height: 1.35;
 }
 
+/* La descripción bajo el título: hasta dos líneas, con "…" si no cabe.
+   pre-line respeta los saltos de línea que escribiste. */
 .tarea__descripcion {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   overflow: hidden;
   font-size: 0.85rem;
+  line-height: 1.35;
   color: var(--texto-suave);
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
 }
 
 /* La fecha, con el icono del calendario delante. */
@@ -915,31 +927,45 @@ input {
   border: none;
   background: transparent;
   color: var(--texto);
+  font-size: 1.05rem;
   font-weight: 600;
   outline: none;
 }
 
+/* "Descripción" y "Subtareas": pequeñas, pero claras (como en el boceto). */
 .detalle__etiqueta {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
   font-size: 0.8rem;
+  font-weight: 600;
   color: var(--texto-suave);
 }
 
 .detalle__descripcion {
   width: 100%;
+  /* field-sizing (abajo) hace que el cuadro crezca con el texto, pero en
+     Chrome también lo estrecharía al ancho del texto: así ocupa siempre
+     todo el ancho. */
+  min-width: 100%;
+  max-width: 100%;
   min-height: 3lh;
-  padding: 8px 10px;
+  padding: 10px 12px;
   border: 1px solid var(--borde);
-  border-radius: 8px;
+  border-radius: 10px;
   background: var(--superficie);
   color: var(--texto);
   font: inherit;
   font-size: 0.9rem;
+  font-weight: 400;
+  line-height: 1.45;
   resize: vertical;
   /* El cuadro crece solo con el texto (en Chrome). */
   field-sizing: content;
+}
+
+.detalle__descripcion::placeholder {
+  color: var(--texto-suave);
 }
 
 .detalle__descripcion:focus {

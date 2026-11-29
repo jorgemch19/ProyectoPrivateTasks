@@ -577,3 +577,11 @@ Lo que voy aprendiendo en cada fase, explicado con palabras sencillas.
 - **`:has()` en CSS.** `.pastilla:has(.pastilla__campo:disabled)` es "la pastilla que tiene dentro un campo desactivado": así se apaga la de la hora sin fecha sin tocar el código.
 - **Pruebas que no dependen de la zona horaria.** En Docker las pruebas van en UTC; en Windows, en la hora de Madrid. Las pruebas nuevas no escriben horas a mano: las calculan con `horaEn(zonaHoraria(), instante)`, igual que la app. Se comprobaron en las dos zonas.
 - **Adelantar el tiempo en una prueba.** `vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] })` y `vi.advanceTimersByTime(2 * 60 * 1000)`: pasan dos minutos al instante, el reloj de la app salta y la tarea se pone en rojo. `act()` le dice a React que lo que pasa dentro cambia la pantalla.
+
+### Paso 3: títulos y descripción
+
+- **Una propiedad con un efecto que no esperas.** `field-sizing: content` hace que la caja de la descripción crezca con lo que escribes, pero en Chrome también la estrechaba al ancho del texto (se veía en tu captura). `min-width: 100%` y `max-width: 100%` la obligan a ocupar todo el ancho y siguen dejándola crecer hacia abajo.
+- **Cortar un texto a varias líneas (`line-clamp`).** `-webkit-line-clamp: 2` (con `display: -webkit-box` y `overflow: hidden`) enseña dos líneas y pone "…" en la última si no cabe. Con `text-overflow: ellipsis` solo se puede cortar en una línea.
+- **`white-space: pre-line`.** Respeta los saltos de línea que escribiste en la descripción, pero sigue juntando los espacios repetidos.
+- **El grosor de la letra.** Una letra variable admite cualquier grosor entre 1 y 1000: 400 es el normal, 500 un poco más marcado (los títulos) y 600 seminegrita (el título de la tarea desplegada y las etiquetas).
+- **Lo que una prueba no puede ver.** jsdom no pinta, así que no sabe si el texto ocupa dos líneas. La prueba comprueba lo que sí se puede (que la descripción va entera) y el corte se mira en el navegador.

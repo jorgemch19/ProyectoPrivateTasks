@@ -150,8 +150,8 @@ export function FilaTarea({
               <span className="tarea__de">{t("tareas.de", { titulo: padreTitulo })}</span>
             )}
             {descripcion && (
-              // Solo la primera línea, como en el boceto.
-              <span className="tarea__descripcion">{descripcion.split("\n")[0]}</span>
+              // Entera: el CSS la corta a dos líneas, con "…" (fase 8D).
+              <span className="tarea__descripcion">{descripcion}</span>
             )}
             {fecha && (
               <span className={clasesFecha}>

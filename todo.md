@@ -225,8 +225,8 @@ Decisiones: una selección de unos 200 iconos de Lucide con palabras de búsqued
 
 - [x] Paso 1: las subtareas, dentro de la tarea desplegada (bajo «Subtareas»), como en el boceto; se siguen pudiendo arrastrar
 - [x] Paso 2: fechas (vencida si es de hoy y la hora ya ha pasado; colores e iconos como en el boceto; pastillas «Hoy» y «10:00» en la tarea desplegada); reloj de la app que se actualiza solo
-- [ ] Paso 3: títulos y descripción más legibles
-- [ ] Pruebas automáticas (frontend: 213 con Vitest tras el paso 1; 223 tras el paso 2)
+- [x] Paso 3: títulos y descripción más legibles (títulos con más grosor; descripción hasta 2 líneas en la fila; caja de la descripción a todo el ancho)
+- [x] Pruebas automáticas (frontend: 223 con Vitest, 13 de ellas nuevas en la 8D)
 - [ ] Probarlo, hacer commit y actualizar el VPS
 
 ## Fase 9 — Favoritas y búsqueda
