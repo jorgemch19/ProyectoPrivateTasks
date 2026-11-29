@@ -16,6 +16,10 @@
 // Al cambiar de Mes a Semana, el día de referencia no cambia: se ve la
 // semana de hoy (si estabas en el mes de hoy) o la que contiene el día 1 del
 // mes que veías. Y al volver a Mes, el mes de esa semana.
+//
+// Fase 11B: al pulsar un día se abre su vista de día, un panel a la derecha
+// de la rejilla (PanelDia). Qué día está abierto también va en el estado
+// (`abierto`), y cambiar de mes o de semana no lo cierra: se cierra con la X.
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
@@ -38,14 +42,26 @@ import {
 } from "../utilidades/calendario";
 import { useAhora } from "../utilidades/reloj";
 import { DiaCalendario } from "./DiaCalendario";
+import { PanelDia } from "./PanelDia";
 
 export type ModoCalendario = "mes" | "semana";
 
-/** Lo que se ve en el calendario: el modo y el día de referencia (null = hoy). */
-export type EstadoCalendario = { modo: ModoCalendario; dia: string | null };
+/**
+ * Lo que se ve en el calendario: el modo, el día de referencia (null = hoy)
+ * y el día abierto en el panel de la derecha (null = ninguno; 11B).
+ */
+export type EstadoCalendario = {
+  modo: ModoCalendario;
+  dia: string | null;
+  abierto: string | null;
+};
 
-/** Cómo empieza el calendario: el mes de hoy. */
-export const CALENDARIO_INICIAL: EstadoCalendario = { modo: "mes", dia: null };
+/** Cómo empieza el calendario: el mes de hoy, sin ningún día abierto. */
+export const CALENDARIO_INICIAL: EstadoCalendario = {
+  modo: "mes",
+  dia: null,
+  abierto: null,
+};
 
 /** El día de referencia: el elegido o, si no hay ninguno, hoy. */
 function useDia(estado: EstadoCalendario): string {
@@ -74,7 +90,8 @@ export function BotonesCalendario({ estado, onCambiar }: PropsBotones) {
   function mover(n: number) {
     // En el mes, el día 1 del mes de al lado; en la semana, 7 días más allá.
     const nuevo = modo === "mes" ? sumarMeses(primeroDelMes(dia), n) : sumarDias(dia, 7 * n);
-    onCambiar({ modo, dia: nuevo });
+    // "...estado": lo demás (el día abierto) se queda como estaba.
+    onCambiar({ ...estado, dia: nuevo });
   }
 
   const anterior = t(modo === "mes" ? "calendario.mesAnterior" : "calendario.semanaAnterior");
@@ -91,7 +108,7 @@ export function BotonesCalendario({ estado, onCambiar }: PropsBotones) {
       >
         <ChevronLeft size={18} aria-hidden="true" />
       </button>
-      <button type="button" onClick={() => onCambiar({ modo, dia: null })}>
+      <button type="button" onClick={() => onCambiar({ ...estado, dia: null })}>
         {t("calendario.hoy")}
       </button>
       <button
@@ -112,7 +129,7 @@ export function BotonesCalendario({ estado, onCambiar }: PropsBotones) {
             key={otro}
             type="button"
             aria-pressed={modo === otro}
-            onClick={() => onCambiar({ modo: otro, dia: estado.dia })}
+            onClick={() => onCambiar({ ...estado, modo: otro })}
           >
             {t(otro === "mes" ? "calendario.mes" : "calendario.semana")}
           </button>
@@ -124,6 +141,8 @@ export function BotonesCalendario({ estado, onCambiar }: PropsBotones) {
 
 type PropsVista = {
   estado: EstadoCalendario;
+  /** Para abrir y cerrar un día (11B). */
+  onCambiar: (estado: EstadoCalendario) => void;
   /** Todas las listas, visibles y ocultas, de izquierda a derecha. */
   listas: Lista[];
   /** Lo escrito en el buscador: solo salen las tareas que lo contienen. */
@@ -140,8 +159,10 @@ type PropsVista = {
  * (useTareasDeListas): solo se piden las de las listas visibles. Por eso,
  * al ocultar una lista sus tareas desaparecen al momento, y al completar una
  * tarea en cualquier pantalla, también.
+ *
+ * Con un día abierto (11B), su panel va a la derecha de la rejilla.
  */
-export function VistaCalendario({ estado, listas, buscado }: PropsVista) {
+export function VistaCalendario({ estado, onCambiar, listas, buscado }: PropsVista) {
   const { hoy, hora } = useAhora();
   const dia = estado.dia ?? hoy;
   const esMes = estado.modo === "mes";
@@ -155,42 +176,62 @@ export function VistaCalendario({ estado, listas, buscado }: PropsVista) {
   const porId = new Map(visibles.map((lista) => [lista.id, lista]));
 
   return (
-    <table
-      className={esMes ? "mes" : "mes mes--semana"}
-      aria-label={esMes ? nombreMes(dia) : nombreSemana(dia)}
-    >
-      <thead>
-        <tr>
-          {diasDeLaSemana().map((nombre) => (
-            <th key={nombre.nombre} scope="col">
-              {/* Se ve "LUN" (en mayúsculas por CSS); se oye "lunes". */}
-              <span aria-hidden="true">{nombre.corto}</span>
-              <span className="solo-lector">{nombre.nombre}</span>
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {semanas.map((semana) => (
-          <tr key={semana[0]}>
-            {semana.map((otro) => (
-              <DiaCalendario
-                key={otro}
-                dia={otro}
-                hoy={hoy}
-                hora={hora}
-                // En el mes, los días del mes de al lado van en gris. Los
-                // días se comparan como texto: "2026-11" es el mes. En la
-                // semana, todos los días cuentan igual.
-                delMes={!esMes || otro.slice(0, 7) === dia.slice(0, 7)}
-                tareas={porDia.get(otro) ?? []}
-                listas={porId}
-                caben={esMes ? ETIQUETAS_MES : ETIQUETAS_SEMANA}
-              />
+    <div className="calendario__cuerpo">
+      <div className="calendario__rejilla">
+        <table
+          className={esMes ? "mes" : "mes mes--semana"}
+          aria-label={esMes ? nombreMes(dia) : nombreSemana(dia)}
+        >
+          <thead>
+            <tr>
+              {diasDeLaSemana().map((nombre) => (
+                <th key={nombre.nombre} scope="col">
+                  {/* Se ve "LUN" (en mayúsculas por CSS); se oye "lunes". */}
+                  <span aria-hidden="true">{nombre.corto}</span>
+                  <span className="solo-lector">{nombre.nombre}</span>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {semanas.map((semana) => (
+              <tr key={semana[0]}>
+                {semana.map((otro) => (
+                  <DiaCalendario
+                    key={otro}
+                    dia={otro}
+                    hoy={hoy}
+                    hora={hora}
+                    // En el mes, los días del mes de al lado van en gris. Los
+                    // días se comparan como texto: "2026-11" es el mes. En la
+                    // semana, todos los días cuentan igual.
+                    delMes={!esMes || otro.slice(0, 7) === dia.slice(0, 7)}
+                    tareas={porDia.get(otro) ?? []}
+                    listas={porId}
+                    caben={esMes ? ETIQUETAS_MES : ETIQUETAS_SEMANA}
+                    abierto={otro === estado.abierto}
+                    onAbrir={() => onCambiar({ ...estado, abierto: otro })}
+                  />
+                ))}
+              </tr>
             ))}
-          </tr>
-        ))}
-      </tbody>
-    </table>
+          </tbody>
+        </table>
+      </div>
+
+      {estado.abierto && (
+        <PanelDia
+          // "key": al abrir otro día, el panel empieza de cero (sin ninguna
+          // tarea desplegada).
+          key={estado.abierto}
+          dia={estado.abierto}
+          tareas={tareas}
+          visibles={visibles}
+          listas={listas}
+          buscado={buscado}
+          onCerrar={() => onCambiar({ ...estado, abierto: null })}
+        />
+      )}
+    </div>
   );
 }

@@ -9,6 +9,11 @@
 // Se ve solo el número ("13"); el lector de pantalla oye el día entero
 // ("viernes, 13 de noviembre de 2026") y, si es hoy, "fecha actual"
 // (aria-current="date").
+//
+// Fase 11B: al pulsar el día se abre su panel (PanelDia). El número es un
+// botón, para llegar con el teclado (Tab y Enter); con el ratón vale toda
+// la casilla, también las etiquetas y el "+N". El día abierto, con un borde
+// verde.
 import { useTranslation } from "react-i18next";
 
 import type { Lista } from "../api/listas";
@@ -39,24 +44,49 @@ type Props = {
   listas: Map<string, Lista>;
   /** Cuántas etiquetas caben (más en la vista de semana, 10C). */
   caben: number;
+  /** ¿Es el día abierto en el panel? (11B) */
+  abierto: boolean;
+  /** Abre este día en el panel. */
+  onAbrir: () => void;
 };
 
-export function DiaCalendario({ dia, hoy, hora, delMes, tareas, listas, caben }: Props) {
+export function DiaCalendario({
+  dia,
+  hoy,
+  hora,
+  delMes,
+  tareas,
+  listas,
+  caben,
+  abierto,
+  onAbrir,
+}: Props) {
   const { t } = useTranslation();
   const esHoy = dia === hoy;
   let clases = "dia";
   if (!delMes) clases += " dia--otro-mes";
   if (esHoy) clases += " dia--hoy";
+  if (abierto) clases += " dia--abierto";
 
   const { etiquetas, resto } = repartirDia(tareas, caben);
 
   return (
-    <td className={clases} aria-current={esHoy ? "date" : undefined}>
-      {/* "2026-11-03" → 3: sin el cero de delante. */}
-      <span className="dia__numero" aria-hidden="true">
-        {Number(dia.slice(8))}
-      </span>
-      <span className="solo-lector">{nombreDia(dia)}</span>
+    // El clic "sube": un clic en el botón del número, en una etiqueta o en
+    // el "+N" llega también a la casilla (<td>), que es la que abre el día.
+    // Por eso el botón no necesita su propio onClick. Con el teclado, Enter
+    // en el botón también produce un clic, que sube igual.
+    <td className={clases} aria-current={esHoy ? "date" : undefined} onClick={onAbrir}>
+      {/* aria-expanded: el lector de pantalla oye si el día está abierto. */}
+      <button
+        type="button"
+        className="dia__numero"
+        aria-expanded={abierto}
+        aria-controls={abierto ? "panel-dia" : undefined}
+      >
+        {/* "2026-11-03" → 3: sin el cero de delante. */}
+        <span aria-hidden="true">{Number(dia.slice(8))}</span>
+        <span className="solo-lector">{nombreDia(dia)}</span>
+      </button>
 
       {etiquetas.length > 0 && (
         <ul className="dia__tareas">

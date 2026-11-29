@@ -28,7 +28,11 @@
     "semana": "Semana",
     "vencida": "vencida",
     "mas_one": "{{count}} tarea más: {{titulos}}",
-    "mas_other": "{{count}} tareas más: {{titulos}}"
+    "mas_other": "{{count}} tareas más: {{titulos}}",
+    "tareas_one": "{{count}} tarea",
+    "tareas_other": "{{count}} tareas",
+    "nada": "Nada para este día",
+    "cerrarDia": "Cerrar el día"
   },
   "favoritas": {
     "subtitulo": "Las tareas con estrella de todas tus listas",

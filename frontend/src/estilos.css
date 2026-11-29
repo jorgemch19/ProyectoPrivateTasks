@@ -1977,6 +1977,7 @@ input {
    y la primera fila, también el de fuera. Así no hay bordes dobles. */
 .dia {
   position: relative; /* para el .solo-lector de dentro */
+  cursor: pointer; /* toda la casilla abre el día (11B) */
   height: 120px;
   padding: 8px;
   vertical-align: top;
@@ -2010,16 +2011,26 @@ input {
 }
 
 /* El número del día. Tiene tamaño fijo para que el círculo de hoy sea
-   redondo también con dos cifras. */
+   redondo también con dos cifras. Es un botón (11B): sin su borde ni su
+   fondo de botón. */
 .dia__numero {
   display: inline-grid;
   place-items: center;
   min-width: 26px;
   height: 26px;
   padding: 0 4px;
+  border: none;
   border-radius: 13px;
+  background: none;
+  color: inherit;
+  font: inherit;
   font-size: 0.9rem;
   font-weight: 500;
+  cursor: pointer;
+}
+
+.dia__numero:hover {
+  background: var(--fondo);
 }
 
 /* Los días de los meses de al lado (en noviembre, el 30 de octubre). */
@@ -2027,8 +2038,9 @@ input {
   color: var(--texto-suave);
 }
 
-/* Hoy: el número en un círculo verde. */
-.dia--hoy .dia__numero {
+/* Hoy: el número en un círculo verde (también al pasar el ratón). */
+.dia--hoy .dia__numero,
+.dia--hoy .dia__numero:hover {
   background: var(--verde);
   color: #fff;
   font-weight: 700;
@@ -2090,7 +2102,6 @@ input {
   margin-top: 5px;
   padding: 0 6px;
   font-size: 0.78rem;
-  cursor: default;
 }
 
 .dia__contador {
@@ -2133,4 +2144,83 @@ input {
 /* Una sola fila de casillas altas: caben hasta 10 etiquetas. */
 .mes--semana .dia {
   height: 380px;
+}
+
+/* --- Vista de día (11B) ---
+   La rejilla y, a su derecha, el panel del día abierto. */
+
+.calendario__cuerpo {
+  flex: 1;
+  display: flex;
+  gap: 20px;
+  min-height: 0;
+}
+
+/* La rejilla se queda con todo el sitio que deja el panel. */
+.calendario__rejilla {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 640px;
+}
+
+/* El día abierto: un borde verde por dentro (inset), que no mueve nada y
+   sigue las esquinas redondas. */
+.dia--abierto {
+  box-shadow: inset 0 0 0 2px var(--verde);
+}
+
+/* El panel: una tarjeta blanca, como Favoritas. Si tiene muchas tareas, se
+   desplaza por dentro. */
+.panel-dia {
+  flex: none;
+  width: 340px;
+  align-self: stretch;
+  overflow-y: auto;
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: 16px;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.06);
+}
+
+.panel-dia__cabecera {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 16px 16px 8px;
+}
+
+.panel-dia__titulo {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.panel-dia__cuantas {
+  margin: 2px 0 0;
+  font-size: 0.85rem;
+  color: var(--texto-suave);
+}
+
+.panel-dia__cerrar {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: var(--texto-suave);
+  cursor: pointer;
+}
+
+.panel-dia__cerrar:hover {
+  background: var(--fondo);
+  color: var(--texto);
+}
+
+.panel-dia__vacio {
+  margin: 0;
+  padding: 8px 16px 20px;
+  color: var(--texto-suave);
 }

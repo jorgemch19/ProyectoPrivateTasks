@@ -130,7 +130,12 @@ export function PantallaTareas() {
       <main className="calendario">
         {estadoListas}
         {listas.data && (
-          <VistaCalendario estado={calendario} listas={todas} buscado={buscado} />
+          <VistaCalendario
+            estado={calendario}
+            onCambiar={setCalendario}
+            listas={todas}
+            buscado={buscado}
+          />
         )}
       </main>
     );

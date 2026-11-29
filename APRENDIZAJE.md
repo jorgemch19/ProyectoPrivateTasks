@@ -784,3 +784,24 @@ Lo que voy aprendiendo en cada fase, explicado con palabras sencillas.
 - **Lo que el esquema no conoce, se ignora.** Si se envía `"hora"` al crear, Pydantic lo descarta, porque `TareaCrear` no tiene ese campo. Hay una prueba que lo vigila: la tarea se crea sin hora.
 - **En un solo paso.** Crear la tarea y después ponerle la fecha con un `PATCH` serían dos peticiones: si fallara la segunda, quedaría una tarea sin fecha que no saldría en el día donde la creaste. Con la fecha en el `POST`, o se crea entera o no se crea.
 - **Probar contra el servidor de verdad sin la contraseña.** Un script dentro del contenedor del backend (`docker compose exec -T backend python - < script.py`) usa las piezas de la propia app: crea una sesión temporal en la base de datos (como `iniciar_sesion`, pero sin comprobar la contraseña), hace las peticiones a `http://localhost:8000` con su cookie y, en un `finally`, borra la lista de prueba, sus tareas y la sesión. `finally` se ejecuta aunque algo falle por el camino, así que no queda basura en tus datos.
+
+## Fase 11B — Abrir un día
+
+### Componentes
+
+- **El clic «sube» (burbujeo).** Un clic en un botón o en una etiqueta llega primero a ese elemento y después a todos los que lo contienen, hasta arriba. Por eso basta con un `onClick` en la casilla (`<td>`): el clic en el número, en una etiqueta o en el «+N» también la abre. El número no necesita su propio `onClick`.
+- **El teclado también hace clic.** Pulsar Enter (o Espacio) sobre un `<button>` produce un clic, igual que el ratón. Por eso el número es un botón: con Tab llegas a él y con Enter abres el día, sin código extra. Una casilla sola (`<td>`) no se puede alcanzar con Tab.
+- **`aria-expanded`.** Le dice al lector de pantalla si lo que abre ese botón está abierto o cerrado. `aria-controls` dice qué parte de la página abre (el panel, por su `id`).
+- **`key` para empezar de cero.** Si a un componente le cambias la `key`, React lo tira y crea uno nuevo, con su estado vacío. El panel lleva `key={dia}`: al abrir otro día, no se queda desplegada la tarea del día anterior.
+- **Copiar un objeto cambiando solo una parte (`...estado`).** `{ ...estado, abierto: dia }` es «lo mismo que había, pero con otro día abierto». Así ‹ ›, Hoy y Mes | Semana no cierran el panel sin querer: solo tocan su parte.
+- **Reutilizar en vez de repetir.** El panel no tiene código propio para ordenar ni para completar: usa `tareasPorDia` (el mismo orden que la casilla) y `TareaSuelta` (la fila de Favoritas). Lo nuevo es solo el marco.
+
+### Estilos
+
+- **Un borde que no mueve nada.** El día abierto lleva `box-shadow: inset 0 0 0 2px`: una sombra sin difuminar, por dentro. Parece un borde, pero no ocupa sitio, así que la casilla no cambia de tamaño, y sigue las esquinas redondas.
+
+### Pruebas
+
+- **`<aside>` es «complementary».** El panel izquierdo también es un `<aside>`, así que `getByRole("complementary")` encontraba dos. La prueba busca el del día por su nombre (el título que empieza por «Viernes, …»), que sale de `aria-labelledby`.
+- **El formato del código.** El proyecto no tiene Prettier instalado; con `npx prettier` se descarga y formatea a 80 columnas, distinto del resto del código. Con `--print-width 100` queda como lo demás.
+

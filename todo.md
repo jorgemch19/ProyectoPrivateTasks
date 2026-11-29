@@ -327,10 +327,10 @@ Decisiones: la vista de día es un panel a la derecha del calendario, como en el
 
 ### 11B — Frontend: abrir un día
 
-- [ ] Pulsar un día abre el panel a la derecha (Mes y Semana); el día abierto con borde verde; X para cerrar
-- [ ] Título, contador y las tareas pendientes del día (como en Favoritas), por hora y las de todo el día al final
-- [ ] El buscador también filtra el panel
-- [ ] Pruebas automáticas
+- [x] Pulsar un día abre el panel a la derecha (Mes y Semana); el día abierto con borde verde; X para cerrar
+- [x] Título, contador y las tareas pendientes del día (como en Favoritas), por hora y las de todo el día al final
+- [x] El buscador también filtra el panel
+- [x] Pruebas automáticas
 - [ ] Probarlo y hacer commit
 
 ### 11C — Frontend: crear tareas desde el día

@@ -305,6 +305,13 @@ Los 5 segundos del aviso son cosa de la pantalla. El backend no pone límite de 
 - **La rejilla** es la misma tabla con una sola fila: `semanaDe(dia)` da sus siete días y `lunesDe(dia)` su lunes. Las casillas son altas y caben 10 etiquetas (`ETIQUETAS_SEMANA`); con más, el mismo «+N». En la semana no hay días «de otro mes» en gris.
 - **El título** («9–15 nov 2026», «30 nov – 6 dic 2026») sale de `Intl.DateTimeFormat.formatRange`, que junta solo el mes y el año cuando se repiten (`tituloSemana`); el lector de pantalla oye el largo, «9–15 de noviembre de 2026» (`nombreSemana`).
 
+**La vista de día (11B):**
+
+- **Abrir un día.** En cada casilla, el número es un botón (para el teclado, con `aria-expanded`); con el ratón vale toda la casilla, porque el clic «sube» hasta el `<td>`, que es el que lo abre. El día abierto va en `EstadoCalendario.abierto` y se marca con un borde verde (`dia--abierto`). Cambiar de mes, de semana o de modo no lo cierra; se cierra con la X.
+- **El panel** (`componentes/PanelDia.tsx`) va a la derecha de la rejilla (`calendario__cuerpo`): el día («Viernes, 13 de noviembre», `textoHoy`), cuántas tareas tiene y las tareas. Son las mismas que la casilla y en el mismo orden (`tareasPorDia` de ese día solo), cada una como en Favoritas (`TareaSuelta`). Las subtareas llevan «de: …» con el título de su tarea padre, que se busca entre las mismas tareas de la caché.
+- **El buscador** también lo filtra, salvo la tarea desplegada, que se sigue viendo mientras la editas (como en Favoritas). Sin tareas, «Nada para este día»; si es el buscador el que las esconde, «Ninguna tarea contiene «…»».
+- Al abrir otro día, el panel empieza de cero (`key={dia}`): ninguna tarea desplegada.
+
 ### Sin conexión (fase 14)
 
 - El **service worker** guarda en el móvil los archivos de la app, para que abra aunque no haya red.
