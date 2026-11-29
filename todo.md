@@ -185,16 +185,36 @@ Decisiones: deshacer «Cambiado a orden manual» recupera también el orden manu
 - [x] Arrastrar las columnas desde su cabecera (cambio optimista), con ratón, dedo o teclado (asa ⠿)
 - [x] Mientras se cambia el nombre de una lista, su columna no se arrastra
 - [x] Pruebas automáticas (frontend: 144 con Vitest, 5 de ellas nuevas)
-- [ ] Probarlo, hacer commit y actualizar el VPS
+- [x] Probarlo, hacer commit y actualizar el VPS
 
 ## Fase 8 — Iconos, colores y panel izquierdo
 
-- [ ] Selector de icono con buscador
-- [ ] Paleta de colores
-- [ ] Panel izquierdo completo
-- [ ] Mostrar y ocultar listas
-- [ ] Mensaje de primera vez
-- [ ] Diseño final: verde, animación al completar, estados vacíos
+Decisiones: una selección de unos 200 iconos de Lucide con palabras de búsqueda en español; el panel solo tiene lo que ya funciona (Calendario, Favoritas, Ajustes e Importar llegan en sus fases); el color se guarda por su nombre (`"azul"`), no por su tono.
+
+### 8A — Backend: icono, color y visible
+
+- [x] Columnas `icono`, `color` y `visible` en `listas`; las listas que ya había reciben colores distintos (migración 0006)
+- [x] Paleta fija de 10 colores (`servicios/paleta.py`); cada lista nueva, con el primer color libre
+- [x] Cambiar icono, color y visible (`PATCH /api/lists/{id}`); color fuera de la paleta o icono mal escrito → 422
+- [x] Contador `pendientes` en las respuestas de las listas (tareas principales pendientes, en la misma consulta)
+- [x] Pruebas automáticas (backend: 214 con pytest, 29 de ellas nuevas, una de la migración con datos)
+- [x] Probarlo con peticiones HTTP reales y hacer commit
+
+### 8B — Frontend: panel izquierdo, iconos y colores
+
+- [ ] Panel izquierdo: listas con icono, color, contador y ojo; Nueva lista y Cerrar sesión
+- [ ] Selector de icono con buscador y paleta de colores (menú de la lista → Icono y color)
+- [ ] Mostrar y ocultar listas: las ocultas no son columna, pero siguen en el panel
+- [ ] Pruebas automáticas
+- [ ] Probarlo y hacer commit
+
+### 8C — Primera vez y diseño final
+
+- [ ] Mensaje de primera vez, sin listas
+- [ ] Ilustraciones en los estados vacíos
+- [ ] Animación al completar
+- [ ] Diseño final: verde, cabecera con la fecha de hoy, letra propia
+- [ ] Pruebas automáticas
 - [ ] Probarlo, hacer commit y actualizar el VPS
 
 ## Fase 9 — Favoritas y búsqueda

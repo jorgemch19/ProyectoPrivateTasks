@@ -3,23 +3,28 @@ from datetime import UTC, datetime
 from typing import Any
 
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, undefer
 
 from app.modelos import Lista, Tarea
 from app.servicios import NoEncontrada
 from app.servicios.orden import recolocar
+from app.servicios.paleta import ICONO_POR_DEFECTO, siguiente_color
 
 
 def listar_listas(sesion: Session) -> list[Lista]:
-    """Las listas no borradas, de izquierda a derecha.
+    """Las listas no borradas (visibles y ocultas), de izquierda a derecha.
 
     Si dos listas tienen la misma posición (por ejemplo, al recuperar con
     Deshacer una lista borrada), va primero la más antigua.
+
+    `undefer(Lista.pendientes)`: el contador de pendientes viene en la misma
+    consulta, y no una consulta más por cada lista.
     """
     consulta = (
         select(Lista)
         .where(Lista.borrada_en.is_(None))
         .order_by(Lista.posicion, Lista.creada_en)
+        .options(undefer(Lista.pendientes))
     )
     return list(sesion.scalars(consulta))
 
@@ -33,11 +38,21 @@ def obtener_lista(sesion: Session, lista_id: uuid.UUID) -> Lista:
 
 
 def crear_lista(sesion: Session, nombre: str) -> Lista:
-    """Crea una lista a la derecha de las demás."""
+    """Crea una lista a la derecha de las demás.
+
+    Lleva el icono por defecto y un color que no tenga otra lista (si se
+    puede; ver `siguiente_color`). Las borradas no cuentan.
+    """
     ultima = sesion.scalar(
         select(func.max(Lista.posicion)).where(Lista.borrada_en.is_(None))
     )
-    lista = Lista(nombre=nombre, posicion=0 if ultima is None else ultima + 1)
+    usados = sesion.scalars(select(Lista.color).where(Lista.borrada_en.is_(None)))
+    lista = Lista(
+        nombre=nombre,
+        posicion=0 if ultima is None else ultima + 1,
+        icono=ICONO_POR_DEFECTO,
+        color=siguiente_color(usados),
+    )
     sesion.add(lista)
     sesion.commit()
     return lista
@@ -46,17 +61,19 @@ def crear_lista(sesion: Session, nombre: str) -> Lista:
 def cambiar_lista(
     sesion: Session, lista_id: uuid.UUID, cambios: dict[str, Any]
 ) -> Lista:
-    """Cambia solo lo que viene en `cambios`: el nombre y/o el modo de orden.
+    """Cambia solo lo que viene en `cambios`.
 
-    (El nombre vacío o un modo desconocido ya los rechaza el esquema.)
+    Puede traer nombre, modo_orden, icono, color y visible: lo que deja pasar
+    el esquema `ListaCambiar`, que ya ha rechazado los valores no válidos
+    (nombre vacío, color fuera de la paleta...).
+
     Pasar a "fecha" no toca las posiciones: al volver a "manual", las tareas
-    siguen en el orden en que las dejaste.
+    siguen en el orden en que las dejaste. Ocultar una lista no toca sus
+    tareas: solo deja de verse como columna.
     """
     lista = obtener_lista(sesion, lista_id)
-    if "nombre" in cambios:
-        lista.nombre = cambios["nombre"]
-    if "modo_orden" in cambios:
-        lista.modo_orden = cambios["modo_orden"]
+    for campo, valor in cambios.items():
+        setattr(lista, campo, valor)
     sesion.commit()
     return lista
 

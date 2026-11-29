@@ -80,7 +80,7 @@ Solo Caddy está expuesto a internet (puertos 80 y 443); en EasyPanel, delante d
 | **TanStack Query** | Gestiona los datos que vienen del servidor: los guarda en caché, los recarga y permite el **cambio optimista** (la tarea se marca al instante y, si el servidor falla, se deshace en pantalla con aviso y **Reintentar**, como pide el spec). |
 | **react-i18next** | Traducciones. Los textos van en archivos `es.json` y `en.json` en vez de escritos dentro del código. |
 | **dnd-kit** | Arrastrar y soltar tareas y columnas (fase 7), con ratón, dedo y teclado. Se usa la versión estable (`@dnd-kit/core` 6 y `@dnd-kit/sortable`); la nueva, `@dnd-kit/react`, todavía no ha llegado a la 1.0. |
-| **Lucide** | Colección grande de iconos libres para las listas, con buscador (fase 8). |
+| **Lucide** | Colección grande de iconos libres para las listas (fase 8). La app usa una selección de unos 200, con palabras de búsqueda en español. |
 | **Intl** (viene con el navegador) | Calcular y mostrar fechas: "Hoy", "Mañana", "Hace 3 días", con la zona horaria de Ajustes. Sustituye a date-fns, que se había previsto: no hace falta instalar nada y ya sabe inglés (ver apartado 8). |
 | **Fontsource** | La letra de la app servida desde mi propio servidor, en vez de cargarla de Google Fonts. Así el navegador no avisa a Google cada vez que abro la app. |
 | **vite-plugin-pwa** | Convierte la web en instalable y crea el *service worker* que la hace funcionar sin conexión (fase 14). |
@@ -102,7 +102,7 @@ El frontend y el backend se hablan con **peticiones HTTP**. Cada petición es un
 
 | Petición | Qué hace |
 | --- | --- |
-| `GET /api/lists` | Dame mis listas |
+| `GET /api/lists` | Dame mis listas (visibles y ocultas, cada una con su contador de pendientes) |
 | `POST /api/lists` | Crea una lista |
 | `GET /api/lists/{id}/tasks` | Dame las tareas de esta lista |
 | `POST /api/tasks` | Crea una tarea |
@@ -110,7 +110,7 @@ El frontend y el backend se hablan con **peticiones HTTP**. Cada petición es un
 | `DELETE /api/tasks/{id}` | Borra una tarea (en realidad la marca como borrada) y la devuelve |
 | `POST /api/tasks/{id}/move` | La mueve a otra lista (fase 6) |
 | `POST /api/tasks/{id}/undo` | Deshace completar, eliminar o mover (fase 6) |
-| `PATCH /api/lists/{id}` | Cambia el nombre de una lista (fase 6) |
+| `PATCH /api/lists/{id}` | Cambia el nombre (fase 6), el modo de orden (fase 7), el icono, el color o si se ve (fase 8) |
 | `DELETE /api/lists/{id}` | Borra una lista con sus tareas y la devuelve (fase 6) |
 | `POST /api/lists/{id}/undo` | Deshace el borrado de una lista (fase 6) o el paso a orden manual (fase 7) |
 | `POST /api/tasks/{id}/reorder` | Coloca la tarea debajo de otra al arrastrarla (fase 7) |
@@ -219,6 +219,14 @@ Los 5 segundos del aviso son cosa de la pantalla. El backend no pone límite de 
 - **El orden por fecha** también se calcula en el navegador (`compararPorFecha` en `utilidades/ordenarTareas.ts`): al elegir «Fecha» en el botón ⇅ (`MenuOrden`), la columna se reordena sin esperar al servidor.
 
 **Deshacer el paso a orden manual.** El backend no guarda las posiciones de antes, así que las envía el frontend, como al deshacer **Mover**: `POST /api/lists/{id}/undo` con `{"accion": "orden_manual", "version": ..., "posiciones": {id: posición}}`. Como la lista y las tareas renumeradas cambiaron en el mismo commit, todas tienen la misma `actualizada_en`. Si la lista o **cualquiera** de sus tareas tiene una versión posterior (se ha renombrado, editado, creado, borrado o vuelto a arrastrar algo), responde **409** sin tocar nada. Si no, la lista vuelve a `"fecha"` y las tareas, a sus posiciones. Está en `deshacer_orden_manual` (`servicios/deshacer.py`).
+
+### Icono, color y listas ocultas (fase 8)
+
+- **El color se guarda por su nombre** (`"azul"`), no por su tono (`#3b6fd8`). La paleta fija está en `backend/app/servicios/paleta.py` (`ColorLista`): 10 nombres, y el esquema rechaza cualquier otro con un **422**. El tono de cada nombre lo pone el frontend; así, en el tema oscuro (fase 12), "azul" puede ser otro azul sin tocar la base de datos.
+- **Color de una lista nueva:** `siguiente_color()` elige el primero de la paleta que no usa ninguna lista no borrada; si se usan todos, el que menos. Por eso las primeras son azul, morado y naranja, como en el boceto. La importación desde Google (fase 13) usará la misma función.
+- **El icono** es el nombre de un icono de Lucide (`"graduation-cap"`). El backend no conoce el catálogo de iconos, que es cosa del frontend: solo comprueba que el nombre tiene la forma correcta (minúsculas, números y guiones). Por defecto, `"list-checks"`. Si el frontend recibe uno que no conoce, pinta el de por defecto.
+- **`visible`:** una lista oculta sigue en `GET /api/lists`, con sus tareas. Es el frontend el que deja de pintarla como columna y la sigue mostrando en el panel izquierdo.
+- **El contador `pendientes`** (tareas principales pendientes, sin subtareas) viene en cada lista. El panel lo necesita para las listas ocultas, cuyas tareas no se piden. En el modelo es una **columna calculada** (`column_property`): SQLAlchemy añade al `SELECT` de las listas una subconsulta `count(*)` sobre las tareas, así que todas las listas y sus contadores llegan en una sola consulta. Es `deferred`: solo se calcula cuando se pide (`undefer` en `listar_listas`), no cada vez que una tarea carga su lista.
 
 ### Sin conexión (fase 14)
 
@@ -342,3 +350,9 @@ Aprobadas el 28 de noviembre de 2026, con el plan de la Fase 7:
 
 9. **Deshacer «Cambiado a orden manual» recupera también el orden manual de antes.** El frontend envía las posiciones anteriores, como al deshacer Mover. Así se cumple «Deshacer devuelve todo exactamente a como estaba».
 10. **Las subtareas, siempre en orden manual** dentro de su tarea, también en una lista por fecha. Arrastrar una subtarea no cambia el modo de la lista.
+
+Aprobadas el 29 de noviembre de 2026, con el plan de la Fase 8:
+
+11. **Una selección de unos 200 iconos de Lucide con palabras en español**, en lugar de los ~1.600 que solo se pueden buscar por su nombre en inglés.
+12. **El panel izquierdo solo tiene lo que ya funciona.** Calendario, Favoritas, Ajustes e Importar aparecen en sus fases, sin botones que no hacen nada.
+13. **El color de una lista se guarda por su nombre**, no por su tono (ver «Icono, color y listas ocultas»).

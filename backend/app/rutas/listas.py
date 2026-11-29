@@ -37,7 +37,7 @@ def crear_lista(datos: ListaCrear, sesion: SesionBD):
 
 @router.patch("/{lista_id}", response_model=ListaLeer)
 def cambiar_lista(lista_id: uuid.UUID, datos: ListaCambiar, sesion: SesionBD):
-    """Cambia el nombre y/o el modo de orden. Solo se cambia lo que se envía."""
+    """Cambia nombre, modo de orden, icono, color o visible. Solo lo enviado."""
     cambios = datos.model_dump(exclude_unset=True)
     return listas.cambiar_lista(sesion, lista_id, cambios)
 

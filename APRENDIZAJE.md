@@ -453,3 +453,32 @@ Lo que voy aprendiendo en cada fase, explicado con palabras sencillas.
 - **Pasar o no pasar los escuchadores.** Mientras cambias el nombre, la cabecera no recibe los escuchadores de arrastre (`{...(renombrando ? {} : propsFila)}`) y no se pinta el asa. Además, `useSortable({ disabled: renombrando })` la saca del arrastre. Así, seleccionar texto en el campo con el ratón no mueve la columna.
 - **Ordenar la caché después del cambio optimista.** La caché de las listas va de izquierda a derecha. `aplicarOrden` cambia las posiciones, pero no el orden del array, así que después se ordena con `.sort((a, b) => a.posicion - b.posicion)`.
 - **Medidas inventadas en horizontal.** `simularTamanos()` da a cada `.columna` 300 px de ancho, una a la derecha de otra. Con eso, las flechas izquierda y derecha funcionan en las pruebas igual que arriba y abajo con las tareas.
+
+## Fase 8A — Icono, color y visible (backend)
+
+### Base de datos
+
+- **Una migración que también cambia datos.** Además de añadir columnas, la 0006 recorre las listas que ya había y les da un color distinto a cada una, de izquierda a derecha. Para eso usa `op.get_bind()`, la conexión con la que Alembic está migrando, y SQL escrito a mano (`sa.text`).
+- **Una migración no importa el código de la app.** La paleta va copiada dentro de la migración, en vez de importarla de `servicios/paleta.py`. Si un día cambia la paleta, una migración antigua tiene que seguir haciendo exactamente lo que hizo cuando se escribió.
+- **Probar una migración con datos.** La prueba vuelve atrás con `command.downgrade(…, "0005")`, crea listas como las tenías antes de la fase 8 y aplica la migración con `command.upgrade(…, "head")`. El `upgrade` va en un `finally`: pase lo que pase, la base de datos de pruebas vuelve a estar al día para las demás pruebas.
+- **Sin restricción CHECK esta vez.** El modo de orden sí la tiene, porque sus dos valores no van a cambiar. La paleta y los iconos sí pueden cambiar: con una CHECK, cada cambio pediría una migración. Lo comprueba Pydantic (422), y el frontend pinta el icono o el color por defecto si no conoce alguno.
+
+### Columnas calculadas
+
+- **`column_property`.** `Lista.pendientes` parece un campo más, pero no es una columna de la tabla: SQLAlchemy lo convierte en una subconsulta (`SELECT count(*) FROM tareas WHERE …`) dentro del `SELECT` de las listas. Así llegan todas las listas con su contador en **una sola consulta**, en vez de una consulta más por cada lista (el llamado problema "N+1").
+- **`correlate_except(Tarea)`.** Le dice a la subconsulta que la tabla `listas` es la de la consulta de fuera: "cuenta las tareas de ESTA lista".
+- **`deferred` y `undefer`.** Una columna `deferred` no se calcula cada vez que se carga una lista (las tareas cargan su lista a menudo), sino solo cuando se usa. `listar_listas` pide `undefer(Lista.pendientes)` para que venga ya en la consulta de las listas.
+
+### Esquemas y reglas
+
+- **`Literal` como lista de valores permitidos.** `ColorLista = Literal["azul", "morado", …]` sirve para dos cosas: Pydantic rechaza cualquier otro color con un 422, y `get_args(ColorLista)` da la tupla `COLORES` para el resto del código. Una sola fuente de verdad.
+- **Comprobar la forma con una expresión regular.** `^[a-z0-9]+(-[a-z0-9]+)*$` acepta `list-checks` o `graduation-cap`, y rechaza `""`, `Casa grande` o `house-`. El backend no conoce el catálogo de iconos, pero sí sabe cómo es un nombre de icono.
+- **Modo estricto.** Sin `strict=True`, Pydantic convierte `"yes"`, `"true"` o `1` en `True`. Para `visible` solo se aceptan `true` y `false`, y lo demás da un error claro.
+- **`min` con `key`.** `siguiente_color` es una sola línea: `min(COLORES, key=lambda color: cuantas[color])`. Elige el color con menos listas; si empatan, `min` se queda con el primero, que es el de la paleta. Con eso salen las dos reglas: primero los colores libres (0 listas) y, si no queda ninguno, el menos usado.
+- **`Counter`.** Cuenta cuántas veces aparece cada valor. Si preguntas por uno que no está, devuelve 0 en vez de dar un error.
+- **`setattr` con lo que deja pasar el esquema.** `cambiar_lista` ya no tiene un `if` por campo: copia en la lista lo que venga en `cambios`. Es seguro porque `ListaCambiar` solo deja pasar campos conocidos y ya comprobados.
+
+### Pruebas
+
+- **Sacar lo común a un fixture.** La configuración de Alembic pasó a ser un fixture (`alembic_config`) en `conftest.py`, para que la usen la preparación de la base de datos y la prueba de la migración.
+- **Una tabla de casos para lo que se rechaza.** `test_valores_no_validos_no_cambian_la_lista` prueba once valores no válidos con el mismo cuerpo: siempre 422, y la lista sigue como estaba.

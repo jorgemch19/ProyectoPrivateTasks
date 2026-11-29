@@ -51,12 +51,18 @@ def credenciales() -> dict[str, str]:
 
 
 @pytest.fixture(scope="session")
-def motor() -> Iterator[Engine]:
+def alembic_config() -> Config:
+    """La configuración de Alembic apuntando a la base de datos de PRUEBAS."""
     if not config.test_database_url:
         pytest.exit("Falta TEST_DATABASE_URL: ejecuta las pruebas con Docker Compose")
 
     alembic_config = Config(str(CARPETA_BACKEND / "alembic.ini"))
     alembic_config.attributes["url"] = config.test_database_url
+    return alembic_config
+
+
+@pytest.fixture(scope="session")
+def motor(alembic_config: Config) -> Iterator[Engine]:
     command.downgrade(alembic_config, "base")
     command.upgrade(alembic_config, "head")
 
