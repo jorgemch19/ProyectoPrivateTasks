@@ -242,6 +242,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import { normalizar } from "./texto";
+
 export type Icono = {
   /** Su nombre en Lucide: lo que se guarda en el servidor ("graduation-cap"). */
   nombre: string;
@@ -508,13 +510,6 @@ const CATALOGO: [string, LucideIcon, string][] = [
   ["shield", Shield, "seguridad seguro protección"],
   ["lock", Lock, "candado privado secreto"],
 ];
-
-/** Quita tildes y mayúsculas: "Árbol" → "arbol". */
-export function normalizar(texto: string): string {
-  // NFD separa cada letra de su tilde ("á" → "a" + "´"); después se quitan
-  // las tildes sueltas (los "signos diacríticos", \p{Diacritic}).
-  return texto.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
-}
 
 export const ICONOS: Icono[] = CATALOGO.map(([nombre, Componente, espanol]) => ({
   nombre,

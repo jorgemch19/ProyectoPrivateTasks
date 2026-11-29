@@ -13,13 +13,11 @@ export const claveTareas = (listaId: string) => ["tareas", listaId] as const;
 /**
  * Las "vistas" (fase 9): tareas de TODAS las listas a la vez. Todas sus
  * claves empiezan por "vistas", así que una sola orden las alcanza a todas:
- * invalidateQueries({ queryKey: claveVistas }) refresca Favoritas y (en la
- * 9C) cada búsqueda.
+ * invalidateQueries({ queryKey: claveVistas }). Por ahora solo está
+ * Favoritas (la búsqueda de la 9C se quitó en la 9D: ahora filtra en el
+ * navegador).
  */
 export const claveVistas = ["vistas"] as const;
 
 /** Las favoritas de todas las listas. */
 export const claveFavoritas = [...claveVistas, "favoritas"] as const;
-
-/** Las tareas cuyo título contiene `texto` (una búsqueda, fase 9C). */
-export const claveBusqueda = (texto: string) => [...claveVistas, "busqueda", texto] as const;

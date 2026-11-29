@@ -1,7 +1,5 @@
 // Sección "Completadas (n)" al final de cada columna.
 // Spec: plegable y cerrada por defecto. Si no hay completadas, no se muestra.
-// En los resultados de una búsqueda (fase 9C) empieza abierta, para que no
-// se escondan resultados.
 import { ChevronRight } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -10,13 +8,11 @@ type Props = {
   cantidad: number;
   /** Las filas de las tareas completadas (se pintan solo si está abierta). */
   children: ReactNode;
-  /** ¿Empieza abierta? Por defecto, no (como en las columnas). */
-  abiertaAlEmpezar?: boolean;
 };
 
-export function Completadas({ cantidad, children, abiertaAlEmpezar = false }: Props) {
+export function Completadas({ cantidad, children }: Props) {
   const { t } = useTranslation();
-  const [abierta, setAbierta] = useState(abiertaAlEmpezar);
+  const [abierta, setAbierta] = useState(false);
 
   if (cantidad === 0) {
     return null;

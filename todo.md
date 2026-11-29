@@ -259,6 +259,17 @@ Decisiones: la pantalla en la que estás se guarda en la dirección (`#favoritas
 - [x] Pruebas automáticas (frontend: 271 con Vitest, 19 de ellas nuevas)
 - [x] Probarlo, hacer commit y actualizar el VPS
 
+### 9D — La búsqueda filtra la pantalla en la que estás
+
+Decisiones: el buscador filtra, en la misma pantalla, las columnas visibles o las favoritas; una subtarea que coincide se ve con su tarea padre; una columna sin coincidencias se queda con un aviso; «Completadas (n)» cuenta solo las que coinciden y sigue plegada; mientras buscas no se arrastran tareas; se quita la búsqueda del backend.
+
+- [x] Filtro en el navegador (`utilidades/filtro.ts`), sin mayúsculas ni tildes; `normalizar` pasa a `utilidades/texto.ts`
+- [x] Columnas filtradas, con aviso si no queda nada y sin arrastrar tareas
+- [x] Favoritas filtrada
+- [x] Quitar la pantalla de resultados, la espera de 300 ms y `GET /api/tasks/search`
+- [x] Pruebas automáticas (backend: 224 con pytest; frontend: 280 con Vitest, 29 de ellas nuevas)
+- [ ] Probarlo, hacer commit y actualizar el VPS
+
 ## Fase 10 — Calendario: mes y semana
 
 - [ ] Consulta de tareas por rango de fechas

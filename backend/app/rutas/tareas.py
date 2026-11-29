@@ -3,7 +3,7 @@
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
 from app.basedatos import obtener_sesion
@@ -37,7 +37,7 @@ def _con_padre(filas: list[vistas.TareaConPadre]) -> list[TareaEncontrada]:
     ]
 
 
-# --- Fase 9: tareas de todas las listas ---
+# --- Fase 9: las favoritas de todas las listas ---
 
 
 @router.get("/favorites", response_model=list[TareaEncontrada])
@@ -48,21 +48,6 @@ def ver_favoritas(sesion: SesionBD):
     marcada como favorita más recientemente, primero.
     """
     return _con_padre(vistas.listar_favoritas(sesion))
-
-
-@router.get("/search", response_model=list[TareaEncontrada])
-def buscar(
-    sesion: SesionBD,
-    # "?q=examen" en la dirección. Query(...) dice que viene de ahí, no del
-    # cuerpo. Es obligatorio; vacío o solo con espacios → 422.
-    q: Annotated[str, Query(max_length=500)],
-):
-    """Las tareas cuyo título contiene `q`, sin mayúsculas ni tildes.
-
-    En todas las listas (también las ocultas) y también las completadas.
-    Como mucho 100.
-    """
-    return _con_padre(vistas.buscar_tareas(sesion, q))
 
 
 # --- Una tarea ---

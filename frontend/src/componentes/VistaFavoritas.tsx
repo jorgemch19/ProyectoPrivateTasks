@@ -5,6 +5,7 @@
 // - La marcada más recientemente, primero; las completadas, en
 //   "Completadas (n)" (decisión 15).
 // - Desde aquí no se crean tareas (spec): no hay "Añadir tarea".
+// - Con algo en el buscador, solo las que lo contienen (fase 9D).
 import { useTranslation } from "react-i18next";
 
 import type { Lista } from "../api/listas";
@@ -12,7 +13,14 @@ import { useFavoritas } from "../api/vistas";
 import { IlustracionSinFavoritas } from "./Ilustraciones";
 import { VistaTareas } from "./VistaTareas";
 
-export function VistaFavoritas({ listas }: { listas: Lista[] }) {
+type Props = {
+  /** Todas las listas, visibles y ocultas. */
+  listas: Lista[];
+  /** Lo escrito en el buscador ("" si nada). */
+  buscado: string;
+};
+
+export function VistaFavoritas({ listas, buscado }: Props) {
   const { t } = useTranslation();
   const favoritas = useFavoritas();
 
@@ -36,6 +44,7 @@ export function VistaFavoritas({ listas }: { listas: Lista[] }) {
       nombre={t("panel.favoritas")}
       tareas={favoritas.data}
       listas={listas}
+      buscado={buscado}
       vacio={
         <div className="vacio">
           <IlustracionSinFavoritas />

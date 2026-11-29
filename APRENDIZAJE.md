@@ -673,3 +673,22 @@ Lo que voy aprendiendo en cada fase, explicado con palabras sencillas.
 ### Pruebas
 
 - **Esperar de verdad, a veces.** En las pruebas de la pantalla, los 300 ms se esperan de verdad: `findBy…` reintenta hasta 1 segundo. `userEvent.type` escribe todas las letras seguidas, así que se comprueba que sale **una sola** petición, no una por letra.
+
+## Fase 9D — La búsqueda filtra la pantalla
+
+### Filtrar en el navegador o preguntar al servidor
+
+- **Depende de dónde estén los datos.** La búsqueda de la 9C preguntaba al servidor porque buscaba también en las listas ocultas, cuyas tareas no están en el navegador. Al cambiar a "filtra lo que se ve", todo lo que hay que mirar ya está en la caché: filtrar ahí es instantáneo, funciona sin red y no carga al servidor.
+- **Sin espera.** La espera de 300 ms (*debounce*) servía para no hacer una petición por letra. Sin peticiones, filtrar con cada tecla no cuesta nada, así que se quitó.
+- **Quitar código también es trabajo.** La ruta `GET /api/tasks/search`, su servicio y sus 26 pruebas se borraron. El código que nadie usa confunde a quien lo lee y hay que mantenerlo igual. La migración 0007 se queda: las migraciones son la historia de la base de datos, y deshacerla pediría otra migración.
+
+### Componentes
+
+- **Filtrar sin cambiar lo demás.** `filtrarGrupos` recibe los grupos que ya hace `agruparTareas` y devuelve menos, en el mismo orden. La columna sigue usando los de siempre para su contador («4 pendientes»), y los filtrados para pintar.
+- **Mover una función compartida a su propio archivo.** `normalizar` estaba en `utilidades/iconos.ts`. Ahora la usa también el filtro de tareas, y pedírsela al archivo de los iconos sería raro. Por eso pasa a `utilidades/texto.ts`, y los dos la importan de ahí.
+- **Por qué no se arrastra con un filtro puesto.** Al soltar una tarea, se guarda "va después de tal otra". Con tareas escondidas, "entre dos que se ven" puede ser muchos sitios distintos de la lista de verdad. Lo más claro es no permitirlo mientras buscas.
+- **Lo que estás editando no se esconde.** Si cambias el título de una tarea desplegada y deja de coincidir, desaparecería a mitad de escribir. Por eso el filtro siempre deja pasar la tarea desplegada.
+
+### Pruebas
+
+- **Comprobar que una prueba de verdad vigila.** Se quitó un momento la regla de "la desplegada no se esconde" para ver que su prueba fallaba, y después se volvió a poner. Una prueba que pasa siempre, haga lo que haga el código, no protege de nada.

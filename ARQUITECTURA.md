@@ -116,7 +116,6 @@ El frontend y el backend se hablan con **peticiones HTTP**. Cada petición es un
 | `POST /api/tasks/{id}/reorder` | Coloca la tarea debajo de otra al arrastrarla (fase 7) |
 | `POST /api/lists/{id}/reorder` | Coloca la columna a la derecha de otra al arrastrarla (fase 7) |
 | `GET /api/tasks/favorites` | Las favoritas de todas las listas, también de las ocultas (fase 9) |
-| `GET /api/tasks/search?q=texto` | Busca por título en todas las listas, sin mayúsculas ni tildes (fase 9) |
 
 (La lista completa se irá definiendo fase a fase. FastAPI genera sola una página de documentación en `/api/docs` donde se pueden probar todas.)
 
@@ -254,13 +253,13 @@ Los 5 segundos del aviso son cosa de la pantalla. El backend no pone límite de 
 - **Subtareas dentro de la tarea desplegada** (8D): `GrupoTareas` prepara la lista de subtareas (con su `SortableContext`) y, si la tarea está desplegada, se la pasa a la fila (`subtareas`) en vez de pintarla debajo. `DetalleTarea` la pone bajo «Subtareas», encima de «Añadir subtarea». Como sigue estando dentro del mismo `<li>` del grupo, las subtareas se pueden seguir arrastrando.
 - **Iconos de Lucide** también en la estrella (rellena si es favorita), los menús ⋮ y ⇅, la fecha (calendario) y la flecha de Completadas. La casilla de hecha sigue siendo un `<input type="checkbox">`, pintado redondo con CSS (`appearance: none`).
 
-### Favoritas y búsqueda (fase 9)
+### Favoritas y buscador (fase 9)
 
-**Por qué las pide al servidor.** El navegador solo tiene en su caché las tareas de las listas visibles (las de las ocultas no se piden). Favoritas y Búsqueda incluyen también las listas ocultas, así que las dos preguntan al backend. Las reglas están en `backend/app/servicios/vistas.py`.
+**Por qué Favoritas pregunta al servidor.** El navegador solo tiene en su caché las tareas de las listas visibles (las de las ocultas no se piden). Favoritas incluye también las listas ocultas, así que pregunta al backend. Las reglas están en `backend/app/servicios/vistas.py`.
 
 - **`GET /api/tasks/favorites`** (`listar_favoritas`): las tareas con `favorita` de todas las listas. Primero las pendientes y después las completadas; dentro de cada grupo, por `favorita_en`, de la más reciente a la más antigua (spec, «Orden: Favoritas»).
-- **`GET /api/tasks/search?q=texto`** (`buscar_tareas`): las tareas cuyo título contiene el texto, también en listas ocultas y entre las completadas. No distingue mayúsculas (`ILIKE`) ni tildes (`unaccent`, una extensión de PostgreSQL que activa la migración 0007). `%` y `_` se buscan como letras normales (`escapar_like`). Primero las pendientes, en el orden de las listas y, dentro de cada una, como en su columna (se reutiliza `ordenar_tareas`). Después las completadas, la más reciente primero. Como mucho 100 resultados; un `q` vacío da un 422.
-- Las dos dejan fuera lo borrado (tareas borradas y tareas de listas borradas) y responden con `TareaEncontrada`: los campos de siempre más `padre_titulo`, para que una subtarea muestre «de: …» sin pedir su lista. El título del padre sale en la misma consulta, uniendo la tabla `tareas` consigo misma (`aliased`).
+- Hasta la 9D hubo también **`GET /api/tasks/search`**, que buscaba en el servidor con `unaccent` (migración 0007). Se quitó cuando el buscador pasó a filtrar en el navegador. La migración 0007 se queda: las migraciones son la historia de la base de datos, y la extensión encendida no molesta.
+- Favoritas deja fuera lo borrado (tareas borradas y tareas de listas borradas) y responde con `TareaEncontrada`: los campos de siempre más `padre_titulo`, para que una subtarea muestre «de: …» sin pedir su lista. El título del padre sale en la misma consulta, uniendo la tabla `tareas` consigo misma (`aliased`).
 
 **En el frontend (9B):**
 
@@ -271,13 +270,14 @@ Los 5 segundos del aviso son cosa de la pantalla. El backend no pone límite de 
 - **Las cachés de las vistas.** Las claves empiezan todas por `"vistas"` (`claveVistas`, en `api/claves.ts`). Los hooks de las tareas (`api/tareas.ts`) hacen el cambio optimista en la caché de su lista **y** en todas las vistas (`cambiarEnVistas`, en `api/vistas.ts`). Si el servidor falla, deshacen las dos cosas (`volverAtras`), y al terminar vuelven a pedir las dos (`recargar`). En Favoritas, quitar la estrella saca la tarea al instante (`cambiarEnVista`). Poner una estrella desde una columna no la añade al instante: sale cuando responde el servidor, porque hasta entonces no se sabe en qué sitio va. Para que las mismas reglas valgan en las columnas y en las vistas, `aplicarReglas` es la parte de `cambiarEnLista` que no ordena.
 - **En las pruebas**, el backend de mentira (`pruebas/backendFalso.ts`) responde `[]` a `/api/tasks/favorites`, salvo que la prueba pida `{ conVistas: true }`. El panel pide siempre las favoritas para su contador, y así las pruebas de antes no tienen que ocuparse de eso. Después de cada prueba, la dirección vuelve a `/` (`pruebas/preparar.ts`).
 
-**En el frontend (9C):**
+**El buscador (9D).** Al principio (9C), el buscador abría una pantalla de resultados que preguntaba al servidor, también por las listas ocultas. En la 9D se cambió: ahora **filtra la pantalla en la que estás**, en el navegador, y la búsqueda del backend se quitó.
 
-- **El buscador** (`componentes/Buscador.tsx`) está en la cabecera, arriba a la derecha, en Tareas y en Favoritas. Solo guarda el texto y tiene la X y Escape para borrarlo. La cabecera es **una sola** para todas las pantallas (solo cambian su título y su subtítulo), así que al aparecer los resultados el campo no se vuelve a crear y no pierdes el cursor.
-- **La espera** (`utilidades/espera.ts`, `useTextoConEspera`): el texto solo "cuenta" cuando pasan 300 ms sin teclear. Borrar cuenta al momento.
-- **Lo escrito va con la pantalla.** `PantallaTareas` guarda `{ vista, texto }`. Si la vista actual ya no es la de la búsqueda (has pulsado Atrás), el texto es "". Al pulsar Tareas o Favoritas en el panel también se borra (`onPantalla`). Así, cambiar de pantalla siempre te enseña esa pantalla, no unos resultados viejos.
-- **Los resultados** (`componentes/VistaBusqueda.tsx`) usan la misma `VistaTareas` que Favoritas, con «Completadas (n)» **abierta** (`completadasAbiertas`). La cabecera dice «Resultados para «examen»» y cuántas hay (`SubtituloBusqueda`, con `aria-live` para el lector de pantalla). Si llegan 100, el máximo, pide que escribas algo más concreto.
-- **`useBusqueda(texto)`** (`api/vistas.ts`) tiene la clave `["vistas", "busqueda", texto]`. Por eso los cambios de tareas ya la actualizan (optimista y recarga), sin código nuevo en `api/tareas.ts`. Con `placeholderData: keepPreviousData`, mientras llega una búsqueda nueva se siguen viendo los resultados anteriores. El texto viaja con `encodeURIComponent`.
+- **El campo** (`componentes/Buscador.tsx`) está en la cabecera, arriba a la derecha, en Tareas y en Favoritas, con la X y Escape para borrarlo. La cabecera es una sola para las dos pantallas (solo cambian su título y su subtítulo).
+- **Lo escrito va con la pantalla.** `PantallaTareas` guarda `{ vista, texto }`. Si la vista actual ya no es la de la búsqueda (has pulsado Atrás), el texto es "". Al pulsar Tareas o Favoritas en el panel también se borra (`onPantalla`).
+- **Cómo se filtra** (`utilidades/filtro.ts`). `coincide(titulo, buscado)` compara sin mayúsculas ni tildes con `normalizar` (`utilidades/texto.ts`, la misma que usa el buscador de iconos). En Tareas, cada `Columna` filtra sus grupos con `filtrarGrupos`: si coincide la tarea, se ve con todas sus subtareas; si solo coincide una subtarea, se ve su tarea con solo las subtareas que coinciden. La tarea desplegada siempre se ve entera, para que no desaparezca mientras la editas. En Favoritas, `VistaTareas` filtra cada favorita por su título.
+- **Lo que no cambia al buscar:** las columnas visibles siguen en su sitio, aunque no tengan coincidencias (enseñan «Ninguna tarea contiene…», `SinCoincidencias`). Los contadores cuentan todas las tareas. «Completadas (n)» cuenta solo las que coinciden y sigue plegada.
+- **Mientras buscas, las tareas no se arrastran.** El orden se calcula con las hermanas que se ven, y con tareas escondidas no se sabe dónde va de verdad. Las columnas sí se arrastran.
+- **No hace falta el servidor ni esperar.** Las tareas de las columnas y de Favoritas ya están en la caché. Filtrarlas es instantáneo, así que se filtra con cada tecla.
 
 ### Sin conexión (fase 14)
 
@@ -414,7 +414,7 @@ Aprobadas el 29 de noviembre de 2026, con el plan de la Fase 9:
 
 14. **La pantalla en la que estás se guarda en la dirección** (`…/#favoritas`), con código propio y sin librería (en lugar de react-router). Al recargar o al caducar la sesión vuelves a la misma pantalla, y el botón Atrás funciona.
 15. **En Favoritas, las completadas van en «Completadas (n)», plegada**, como en las columnas. El contador del panel cuenta solo las pendientes.
-16. **Al pulsar una tarea de Favoritas o de Búsqueda, se despliega en ese mismo sitio**, sin ir a su columna.
-17. **La búsqueda no distingue mayúsculas ni tildes** (extensión `unaccent` de PostgreSQL).
-18. **El texto de la búsqueda no se guarda en la dirección**: al recargar, el buscador sale vacío.
-19. **La búsqueda se busca al dejar de teclear** (300 ms), y sus resultados sustituyen a lo que hay debajo de la cabecera, con «Completadas (n)» abierta. Se borra con la X, con Escape o al cambiar de pantalla.
+16. **Al pulsar una tarea de Favoritas, se despliega en ese mismo sitio**, sin ir a su columna.
+17. **El buscador filtra la pantalla en la que estás** (9D): en Tareas, las columnas visibles; en Favoritas, las favoritas. Se filtra en el navegador, por título, sin mayúsculas ni tildes. Las listas ocultas no entran (no se ven), salvo sus favoritas en Favoritas.
+18. **El texto de la búsqueda no se guarda en la dirección**: al recargar, el buscador sale vacío. Se borra con la X, con Escape o al cambiar de pantalla.
+19. **Al buscar** (9D): una subtarea que coincide se ve con su tarea padre; una tarea que coincide, con todas sus subtareas. Una columna sin coincidencias se queda, con un aviso. «Completadas (n)» cuenta solo las que coinciden y sigue plegada. Las tareas no se arrastran, y la desplegada no desaparece mientras la editas.

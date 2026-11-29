@@ -58,7 +58,8 @@ Private Tasks es un gestor de tareas y calendario para sustituir a Google Tasks 
 
 ### Búsqueda
 
-- Busca por título en todas las listas, también en las ocultas y en las completadas. Cada resultado indica su lista.
+- Filtra por título las tareas de la pantalla en la que estás: en Tareas, las de las columnas visibles; en Favoritas, las favoritas. No distingue mayúsculas ni tildes.
+- Una subtarea que coincide se ve con su tarea. Una columna sin coincidencias sigue en su sitio, con un aviso.
 
 ### Calendario
 
@@ -127,7 +128,6 @@ Private Tasks es un gestor de tareas y calendario para sustituir a Google Tasks 
 | Inicio de sesión | Usuario, contraseña y mensajes de error |
 | Tareas (principal) | Panel izquierdo y las listas visibles como columnas de ancho fijo, una al lado de otra, con desplazamiento horizontal si no caben |
 | Favoritas | Las tareas con estrella de todas las listas |
-| Búsqueda | Los resultados, cada uno con su lista |
 | Calendario | Vistas de mes, semana y día |
 | Ajustes | Importar, exportar, tema, idioma, zona horaria y dispositivos conectados |
 

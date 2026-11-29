@@ -2,7 +2,7 @@ import { render } from "@testing-library/react";
 import { createElement } from "react";
 import { describe, expect, it } from "vitest";
 
-import { buscarIconos, ICONO_POR_DEFECTO, ICONOS, iconoDe, normalizar } from "./iconos";
+import { buscarIconos, ICONO_POR_DEFECTO, ICONOS, iconoDe } from "./iconos";
 import { colorDe, COLORES, estiloColor } from "./paleta";
 
 /** Los nombres de los iconos encontrados. */
@@ -71,12 +71,6 @@ describe("buscarIconos", () => {
   it("sin texto, todos; sin coincidencias, ninguno", () => {
     expect(buscarIconos("  ")).toHaveLength(ICONOS.length);
     expect(buscarIconos("zzzz")).toEqual([]);
-  });
-});
-
-describe("normalizar", () => {
-  it("quita tildes, mayúsculas y espacios de los lados", () => {
-    expect(normalizar("  Árbol Pequeño ")).toBe("arbol pequeno");
   });
 });
 

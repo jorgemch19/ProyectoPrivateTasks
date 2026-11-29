@@ -1,99 +1,78 @@
-// Pruebas de la búsqueda (fase 9C): el campo "Buscar tareas" de la cabecera
-// y sus resultados.
+// Pruebas del buscador de la cabecera (fase 9D): filtra, en la misma
+// pantalla, las tareas de las columnas visibles o las de Favoritas.
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
 import type { Lista } from "../api/listas";
 import type { Tarea } from "../api/tareas";
-import type { TareaEncontrada } from "../api/vistas";
 import { PantallaTareas } from "./PantallaTareas";
 import { backendFalso, llamadas, respuestaJson } from "../pruebas/backendFalso";
 import { listaDePrueba, tareaDePrueba } from "../pruebas/datos";
 import { pintarConProveedores } from "../pruebas/pintar";
 
-/** Sin tildes y en minúsculas, como unaccent + ILIKE en el backend. */
-function normalizar(texto: string) {
-  return texto.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
-}
-
 /**
  * Un backend falso con tres listas:
- * - "Universidad" (visible): "Examen de Ética" (con la subtarea "Repasar
- *   ética") y "Artículo".
- * - "Trabajo" (visible): "Informe ético" (completada).
- * - "Compras" (oculta): "Leche" y "Ética del consumo".
- *
- * Como el de verdad, GET /api/tasks/search?q=… devuelve las tareas cuyo
- * título contiene el texto, sin mirar mayúsculas ni tildes: primero las
- * pendientes, en el orden de las listas; después las completadas, la más
- * reciente primero. PATCH cambia la tarea.
+ * - "Universidad" (visible): "Examen de Ética" (con las subtareas "Repasar
+ *   ética" y "Hacer ejercicios"), "Artículo" y, completadas, "Ética
+ *   antigua" y "Leer a Kant".
+ * - "Trabajo" (visible): "Propuesta" (favorita).
+ * - "Compras" (oculta): "Ética del consumo" (favorita).
  */
-function backendConBusqueda() {
+function backendConTareas() {
   const listas: Lista[] = [
-    listaDePrueba("universidad", "Universidad", 0, "manual", { icono: "graduation-cap" }),
-    listaDePrueba("trabajo", "Trabajo", 1, "manual", { color: "morado" }),
-    listaDePrueba("compras", "Compras", 2, "manual", { color: "gris", visible: false }),
+    listaDePrueba("universidad", "Universidad", 0),
+    listaDePrueba("trabajo", "Trabajo", 1),
+    listaDePrueba("compras", "Compras", 2, "manual", { visible: false }),
   ];
+  const completada = (dia: string) => ({
+    completada: true,
+    completada_en: `2026-11-2${dia}T10:00:00Z`,
+  });
+  const favorita = (dia: string) => ({
+    favorita: true,
+    favorita_en: `2026-11-2${dia}T10:00:00Z`,
+  });
   const tareas: Tarea[] = [
     tareaDePrueba("Examen de Ética", { id: "examen", lista_id: "universidad" }),
-    tareaDePrueba("Repasar ética", {
-      id: "repasar",
+    tareaDePrueba("Repasar ética", { lista_id: "universidad", tarea_padre_id: "examen" }),
+    tareaDePrueba("Hacer ejercicios", {
       lista_id: "universidad",
       tarea_padre_id: "examen",
+      posicion: 1,
     }),
-    tareaDePrueba("Artículo", { id: "articulo", lista_id: "universidad", posicion: 1 }),
-    tareaDePrueba("Informe ético", {
-      id: "informe",
-      lista_id: "trabajo",
-      completada: true,
-      completada_en: "2026-11-25T10:00:00Z",
-    }),
-    tareaDePrueba("Leche", { id: "leche", lista_id: "compras" }),
-    tareaDePrueba("Ética del consumo", { id: "consumo", lista_id: "compras", posicion: 1 }),
+    tareaDePrueba("Artículo", { lista_id: "universidad", posicion: 1 }),
+    tareaDePrueba("Ética antigua", { lista_id: "universidad", ...completada("1") }),
+    tareaDePrueba("Leer a Kant", { lista_id: "universidad", ...completada("2") }),
+    tareaDePrueba("Propuesta", { lista_id: "trabajo", ...favorita("1") }),
+    tareaDePrueba("Ética del consumo", { lista_id: "compras", ...favorita("2") }),
   ];
-  const posicionLista = (tarea: Tarea) =>
-    listas.find((lista) => lista.id === tarea.lista_id)!.posicion;
 
-  function buscar(texto: string): TareaEncontrada[] {
-    return tareas
-      .filter((tarea) => normalizar(tarea.titulo).includes(normalizar(texto)))
-      .sort(
-        (a, b) =>
-          Number(a.completada) - Number(b.completada) ||
-          (b.completada_en ?? "").localeCompare(a.completada_en ?? "") ||
-          posicionLista(a) - posicionLista(b) ||
-          a.posicion - b.posicion,
-      )
-      .map((tarea) => ({
-        ...tarea,
-        padre_titulo: tareas.find((otra) => otra.id === tarea.tarea_padre_id)?.titulo ?? null,
-      }));
-  }
-
-  return backendFalso((metodo, url, cuerpo) => {
-    if (url === "/api/lists") {
-      return respuestaJson(listas);
-    }
-    if (url.startsWith("/api/tasks/search?")) {
-      // searchParams ya deshace encodeURIComponent: "100%25" → "100%".
-      const texto = new URL(url, "http://localhost").searchParams.get("q") ?? "";
-      return respuestaJson(buscar(texto));
-    }
-    const [, , recurso, id, accion] = url.split("/");
-    if (recurso === "lists" && accion === "tasks") {
-      return respuestaJson(tareas.filter((tarea) => tarea.lista_id === id));
-    }
-    if (recurso === "tasks" && metodo === "PATCH") {
-      const tarea = tareas.find((otra) => otra.id === id)!;
-      Object.assign(tarea, cuerpo);
-      if (cuerpo.completada !== undefined) {
-        tarea.completada_en = cuerpo.completada ? "2026-11-29T10:00:00Z" : null;
+  return backendFalso(
+    (metodo, url, cuerpo) => {
+      if (url === "/api/lists") {
+        return respuestaJson(listas);
       }
-      return respuestaJson(tarea);
-    }
-    return respuestaJson({ detail: "no existe" }, 404);
-  });
+      if (url === "/api/tasks/favorites") {
+        const favoritas = tareas
+          .filter((tarea) => tarea.favorita)
+          .sort((a, b) => (b.favorita_en ?? "").localeCompare(a.favorita_en ?? ""))
+          .map((tarea) => ({ ...tarea, padre_titulo: null }));
+        return respuestaJson(favoritas);
+      }
+      const [, , recurso, id, accion] = url.split("/");
+      if (recurso === "lists" && accion === "tasks") {
+        return respuestaJson(tareas.filter((tarea) => tarea.lista_id === id));
+      }
+      if (recurso === "tasks" && metodo === "PATCH") {
+        const tarea = tareas.find((otra) => otra.id === id)!;
+        Object.assign(tarea, cuerpo);
+        return respuestaJson(tarea);
+      }
+      return respuestaJson({ detail: "no existe" }, 404);
+    },
+    { conVistas: true },
+  );
 }
 
 /** El campo "Buscar tareas". */
@@ -101,44 +80,27 @@ function buscador() {
   return screen.getByRole("searchbox", { name: "Buscar tareas" });
 }
 
-/** Pinta la pantalla y espera a que se vean las columnas. */
+/** La columna de una lista. */
+function columna(nombre: string) {
+  return within(screen.getByRole("region", { name: nombre }));
+}
+
+/** Pinta la pantalla Tareas y espera a que se vean las tareas de las columnas. */
 async function pintar() {
-  const fetchFalso = backendConBusqueda();
+  const fetchFalso = backendConTareas();
   pintarConProveedores(<PantallaTareas />);
-  await screen.findByRole("heading", { level: 2, name: "Universidad" });
+  await screen.findByText("Artículo");
+  await screen.findByText("Propuesta");
   return fetchFalso;
 }
 
-/** Escribe en el buscador y espera a que salgan los resultados. */
-async function buscar(texto: string) {
-  await userEvent.type(buscador(), texto);
-  await screen.findByRole("region", { name: "Resultados de la búsqueda" });
+/** Las pantallas del panel izquierdo (Tareas, Favoritas). */
+function pantallas() {
+  return within(screen.getByRole("navigation", { name: "Pantallas" }));
 }
 
-/** Los resultados (la tarjeta con las tareas encontradas). */
-function resultados() {
-  return within(screen.getByRole("region", { name: "Resultados de la búsqueda" }));
-}
-
-/** Los títulos de los resultados pendientes, de arriba abajo. */
-function titulosPendientes() {
-  const pendientes = screen
-    .getByRole("region", { name: "Resultados de la búsqueda" })
-    .querySelector("ul")!;
-  return [...pendientes.querySelectorAll(":scope > li .tarea__titulo")].map(
-    (titulo) => titulo.textContent,
-  );
-}
-
-/** Las búsquedas que se han pedido al servidor. */
-function busquedasPedidas(fetchFalso: ReturnType<typeof backendFalso>) {
-  return llamadas(fetchFalso, "GET")
-    .map(([url]) => String(url))
-    .filter((url) => url.startsWith("/api/tasks/search"));
-}
-
-describe("Buscador", () => {
-  it("está en la cabecera, vacío", async () => {
+describe("Buscador en Tareas", () => {
+  it("está en la cabecera, vacío y sin X", async () => {
     await pintar();
 
     expect(screen.getByRole("search")).toContainElement(buscador());
@@ -146,177 +108,189 @@ describe("Buscador", () => {
     expect(screen.queryByRole("button", { name: "Borrar la búsqueda" })).not.toBeInTheDocument();
   });
 
-  it("espera a que dejes de escribir: una sola petición, no una por letra", async () => {
+  it("filtra al instante en las mismas columnas, sin mirar mayúsculas ni tildes", async () => {
+    await pintar();
+
+    await userEvent.type(buscador(), "ETICA");
+
+    // Sigue siendo la pantalla Tareas, con sus columnas.
+    expect(screen.getByRole("heading", { level: 1, name: "Tareas" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "Universidad" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "Trabajo" })).toBeInTheDocument();
+    expect(columna("Universidad").getByText("Examen de Ética")).toBeInTheDocument();
+    expect(columna("Universidad").queryByText("Artículo")).not.toBeInTheDocument();
+    // Solo las columnas visibles: Compras está oculta.
+    expect(screen.queryByText("Ética del consumo")).not.toBeInTheDocument();
+  });
+
+  it("no pregunta al servidor", async () => {
     const fetchFalso = await pintar();
+    const antes = fetchFalso.mock.calls.length;
 
     await userEvent.type(buscador(), "etica");
 
-    // Justo después de la última tecla, todavía no ha preguntado.
-    expect(busquedasPedidas(fetchFalso)).toEqual([]);
-    expect(screen.getByRole("heading", { level: 1, name: "Tareas" })).toBeInTheDocument();
-
-    await screen.findByRole("heading", { level: 1, name: "Resultados para «etica»" });
-    expect(busquedasPedidas(fetchFalso)).toEqual(["/api/tasks/search?q=etica"]);
+    expect(fetchFalso.mock.calls.length).toBe(antes);
   });
 
-  it("solo con espacios no busca", async () => {
-    const fetchFalso = await pintar();
-
-    await userEvent.type(buscador(), "   ");
-    await act(() => new Promise((listo) => setTimeout(listo, 400)));
-
-    expect(busquedasPedidas(fetchFalso)).toEqual([]);
-    expect(screen.getByRole("heading", { level: 2, name: "Universidad" })).toBeInTheDocument();
-  });
-
-  it("los símbolos viajan sin romper la dirección", async () => {
-    const fetchFalso = await pintar();
-
-    await buscar("100% & más");
-
-    expect(busquedasPedidas(fetchFalso)).toEqual([
-      "/api/tasks/search?q=100%25%20%26%20m%C3%A1s",
-    ]);
-  });
-
-  it("mientras salen los resultados, sigues escribiendo en el buscador", async () => {
+  it("si coincide una subtarea, se ve su tarea con solo esa subtarea", async () => {
     await pintar();
 
-    await buscar("etica");
+    await userEvent.type(buscador(), "repasar");
 
-    expect(buscador()).toHaveFocus();
-    await userEvent.type(buscador(), " del");
+    expect(columna("Universidad").getByText("Examen de Ética")).toBeInTheDocument();
+    expect(columna("Universidad").getByText("Repasar ética")).toBeInTheDocument();
+    expect(columna("Universidad").queryByText("Hacer ejercicios")).not.toBeInTheDocument();
+  });
+
+  it("si coincide la tarea, se ve con todas sus subtareas", async () => {
+    await pintar();
+
+    await userEvent.type(buscador(), "examen");
+
+    expect(columna("Universidad").getByText("Repasar ética")).toBeInTheDocument();
+    expect(columna("Universidad").getByText("Hacer ejercicios")).toBeInTheDocument();
+  });
+
+  it("una columna sin coincidencias se queda, con un aviso", async () => {
+    await pintar();
+
+    await userEvent.type(buscador(), "etica");
+
+    expect(columna("Trabajo").getByText("Ninguna tarea contiene «etica»")).toBeInTheDocument();
+    expect(columna("Trabajo").queryByText("Propuesta")).not.toBeInTheDocument();
+  });
+
+  it("el contador de la columna sigue contando todas", async () => {
+    await pintar();
+
+    await userEvent.type(buscador(), "etica");
+
+    // Examen de Ética y Artículo, aunque Artículo no se vea.
+    expect(columna("Universidad").getByText("2 pendientes")).toBeInTheDocument();
+  });
+
+  it("Completadas cuenta solo las que coinciden, y sigue plegada", async () => {
+    await pintar();
     expect(
-      await screen.findByRole("heading", { level: 1, name: "Resultados para «etica del»" }),
+      columna("Universidad").getByRole("button", { name: "Completadas (2)" }),
     ).toBeInTheDocument();
-    // El título cambia en cuanto dejas de teclear; los resultados, cuando
-    // responde el servidor (hasta entonces se ven los anteriores).
-    await waitFor(() => expect(titulosPendientes()).toEqual(["Ética del consumo"]));
-    expect(screen.getByText("1 tarea encontrada")).toBeInTheDocument();
-  });
-});
 
-describe("Resultados", () => {
-  it("sustituyen a las columnas, sin mirar mayúsculas ni tildes", async () => {
-    await pintar();
+    await userEvent.type(buscador(), "etica");
 
-    await buscar("ETICA");
-
-    expect(screen.queryByRole("heading", { level: 2 })).not.toBeInTheDocument();
-    expect(screen.getByText("3 tareas encontradas")).toBeInTheDocument();
-    // En el orden de las listas; "Ética del consumo" es de Compras (oculta).
-    expect(titulosPendientes()).toEqual(["Examen de Ética", "Repasar ética", "Ética del consumo"]);
-    // Desde los resultados no se crean tareas.
-    expect(screen.queryByRole("textbox", { name: "Añadir tarea" })).not.toBeInTheDocument();
+    const completadas = columna("Universidad").getByRole("button", { name: "Completadas (1)" });
+    expect(completadas).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(completadas);
+    expect(columna("Universidad").getByText("Ética antigua")).toBeInTheDocument();
+    expect(columna("Universidad").queryByText("Leer a Kant")).not.toBeInTheDocument();
   });
 
-  it("cada resultado dice de qué lista es; una subtarea, de qué tarea", async () => {
+  it("mientras buscas, las tareas no se arrastran (las columnas, sí)", async () => {
     await pintar();
+    expect(screen.getByRole("button", { name: "Mover «Examen de Ética»" })).toBeInTheDocument();
 
-    await buscar("etica");
+    await userEvent.type(buscador(), "examen");
 
     expect(
-      resultados().getByRole("button", { name: "Abrir «Ética del consumo», de la lista «Compras»" }),
-    ).toHaveTextContent("Compras");
+      screen.queryByRole("button", { name: "Mover «Examen de Ética»" }),
+    ).not.toBeInTheDocument();
     expect(
-      resultados().getByRole("button", {
-        name: "Abrir «Examen de Ética», de la lista «Universidad»",
-      }),
+      screen.getByRole("button", { name: "Mover la lista «Universidad»" }),
     ).toBeInTheDocument();
-    expect(resultados().getByText("de: Examen de Ética")).toBeInTheDocument();
   });
 
-  it("las completadas van en «Completadas (n)», abierta", async () => {
-    await pintar();
-
-    await buscar("etico");
-
-    expect(resultados().getByRole("button", { name: "Completadas (1)" })).toHaveAttribute(
-      "aria-expanded",
-      "true",
-    );
-    expect(resultados().getByText("Informe ético")).toBeInTheDocument();
-  });
-
-  it("sin resultados, un mensaje con su ilustración", async () => {
-    await pintar();
-
-    await buscar("xyz");
-
-    expect(resultados().getByText("Ninguna tarea contiene «xyz»")).toBeInTheDocument();
-    expect(screen.getByText("Ninguna tarea encontrada")).toBeInTheDocument();
-  });
-
-  it("se puede completar una tarea desde los resultados", async () => {
+  it("la tarea desplegada no desaparece aunque le cambies el título", async () => {
     const fetchFalso = await pintar();
-    await buscar("etica");
-
+    await userEvent.type(buscador(), "examen");
     await userEvent.click(
-      resultados().getByRole("checkbox", { name: "Marcar «Ética del consumo» como hecha" }),
+      columna("Universidad").getByRole("button", { name: "Abrir «Examen de Ética»" }),
     );
 
-    expect(titulosPendientes()).toEqual(["Examen de Ética", "Repasar ética"]);
-    expect(resultados().getByRole("button", { name: "Completadas (1)" })).toBeInTheDocument();
-    expect(resultados().getByText("Ética del consumo")).toBeInTheDocument();
-    await waitFor(() => expect(llamadas(fetchFalso, "PATCH")).toHaveLength(1));
-    const [url, opciones] = llamadas(fetchFalso, "PATCH")[0];
-    expect(url).toBe("/api/tasks/consumo");
-    expect(JSON.parse(opciones?.body as string)).toEqual({ completada: true });
-  });
-});
+    const titulo = columna("Universidad").getByRole("textbox", { name: "Título" });
+    await userEvent.clear(titulo);
+    await userEvent.type(titulo, "Prueba final");
+    await userEvent.tab();
 
-describe("Volver de la búsqueda", () => {
-  it("con la X: se borra el texto, vuelven las columnas y el cursor sigue en el buscador", async () => {
+    // Se guarda en el servidor...
+    await waitFor(() => expect(llamadas(fetchFalso, "PATCH")).toHaveLength(1));
+    const [, opciones] = llamadas(fetchFalso, "PATCH")[0];
+    expect(JSON.parse(opciones?.body as string)).toEqual({ titulo: "Prueba final" });
+    // ...y sigue a la vista, aunque "Prueba final" no contenga "examen".
+    expect(columna("Universidad").getByRole("textbox", { name: "Título" })).toHaveValue(
+      "Prueba final",
+    );
+  });
+
+  it("con la X se ve todo otra vez, y se puede arrastrar", async () => {
     await pintar();
-    await buscar("etica");
+    await userEvent.type(buscador(), "etica");
 
     await userEvent.click(screen.getByRole("button", { name: "Borrar la búsqueda" }));
 
     expect(buscador()).toHaveValue("");
     expect(buscador()).toHaveFocus();
-    expect(screen.getByRole("heading", { level: 2, name: "Universidad" })).toBeInTheDocument();
+    expect(columna("Universidad").getByText("Artículo")).toBeInTheDocument();
+    expect(columna("Trabajo").getByText("Propuesta")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Mover «Artículo»" })).toBeInTheDocument();
   });
 
-  it("con Escape", async () => {
+  it("con Escape, también", async () => {
     await pintar();
-    await buscar("etica");
+    await userEvent.type(buscador(), "etica");
 
     await userEvent.keyboard("{Escape}");
 
     expect(buscador()).toHaveValue("");
-    expect(screen.getByRole("heading", { level: 1, name: "Tareas" })).toBeInTheDocument();
+    expect(columna("Universidad").getByText("Artículo")).toBeInTheDocument();
   });
+});
 
-  it("desde Favoritas, la X te devuelve a Favoritas", async () => {
+describe("Buscador en Favoritas", () => {
+  /** Abre la app en Favoritas y espera a que lleguen. */
+  async function pintarFavoritas() {
     window.history.replaceState(null, "", "/#favoritas");
-    backendConBusqueda();
+    backendConTareas();
     pintarConProveedores(<PantallaTareas />);
-    await screen.findByRole("region", { name: "Favoritas" });
+    await screen.findByText("Propuesta");
+  }
 
-    await buscar("leche");
-    expect(titulosPendientes()).toEqual(["Leche"]);
+  /** La vista Favoritas. */
+  function favoritas() {
+    return within(screen.getByRole("region", { name: "Favoritas" }));
+  }
 
-    await userEvent.click(screen.getByRole("button", { name: "Borrar la búsqueda" }));
+  it("solo quedan las favoritas que coinciden (también las de listas ocultas)", async () => {
+    await pintarFavoritas();
+
+    await userEvent.type(buscador(), "etica");
 
     expect(screen.getByRole("heading", { level: 1, name: "Favoritas" })).toBeInTheDocument();
+    expect(favoritas().getByText("Ética del consumo")).toBeInTheDocument();
+    expect(favoritas().queryByText("Propuesta")).not.toBeInTheDocument();
   });
 
-  it("al pulsar una pantalla en el panel, se borra la búsqueda", async () => {
-    await pintar();
-    await buscar("etica");
+  it("sin coincidencias, un aviso (no el de «sin favoritas»)", async () => {
+    await pintarFavoritas();
 
-    const pantallas = within(screen.getByRole("navigation", { name: "Pantallas" }));
-    await userEvent.click(pantallas.getByRole("button", { name: "Tareas" }));
+    await userEvent.type(buscador(), "xyz");
+
+    expect(favoritas().getByText("Ninguna tarea contiene «xyz»")).toBeInTheDocument();
+    expect(favoritas().queryByText("Todavía no tienes favoritas")).not.toBeInTheDocument();
+  });
+
+  it("al cambiar de pantalla, la búsqueda se borra", async () => {
+    await pintarFavoritas();
+    await userEvent.type(buscador(), "xyz");
+
+    await userEvent.click(pantallas().getByRole("button", { name: "Tareas" }));
 
     expect(buscador()).toHaveValue("");
-    expect(screen.getByRole("heading", { level: 2, name: "Universidad" })).toBeInTheDocument();
+    expect(await screen.findByText("Artículo")).toBeInTheDocument();
   });
 
-  it("con Atrás, se vuelve a la pantalla anterior sin la búsqueda", async () => {
+  it("con Atrás, también", async () => {
     await pintar();
-    const pantallas = within(screen.getByRole("navigation", { name: "Pantallas" }));
-    await userEvent.click(pantallas.getByRole("button", { name: /Favoritas/ }));
-    await buscar("leche");
+    await userEvent.click(pantallas().getByRole("button", { name: /Favoritas/ }));
+    await userEvent.type(buscador(), "xyz");
 
     await act(
       () =>
@@ -327,8 +301,6 @@ describe("Volver de la búsqueda", () => {
     );
 
     expect(buscador()).toHaveValue("");
-    expect(
-      await screen.findByRole("heading", { level: 2, name: "Universidad" }),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Artículo")).toBeInTheDocument();
   });
 });

@@ -1,15 +1,19 @@
-// Una lista de tareas de VARIAS listas (fase 9): la comparten Favoritas y
-// los resultados de la búsqueda.
+// Una lista de tareas de VARIAS listas (fase 9): la de Favoritas.
 //
 // Arriba las pendientes y debajo "Completadas (n)", como en una columna,
 // cada una con la etiqueta de su lista. Las tareas llegan ya ordenadas (las
 // ordena el servidor) y aquí solo se separan, sin cambiar su orden.
 // Sin ninguna tarea, se pinta `vacio` (su ilustración y su texto).
+//
+// Fase 9D: con algo escrito en el buscador, solo se ven las que lo contienen
+// en el título (y la desplegada, para que no desaparezca mientras la editas).
 import { useState, type ReactNode } from "react";
 
 import type { Lista } from "../api/listas";
 import type { TareaEncontrada } from "../api/vistas";
+import { coincide } from "../utilidades/filtro";
 import { Completadas } from "./Completadas";
+import { SinCoincidencias } from "./SinCoincidencias";
 import { TareaSuelta } from "./TareaSuelta";
 
 type Props = {
@@ -20,11 +24,11 @@ type Props = {
   listas: Lista[];
   /** Lo que se ve si no hay ninguna tarea. */
   vacio: ReactNode;
-  /** ¿"Completadas (n)" empieza abierta? (En la búsqueda, sí.) */
-  completadasAbiertas?: boolean;
+  /** Lo escrito en el buscador ("" si nada). */
+  buscado: string;
 };
 
-export function VistaTareas({ nombre, tareas, listas, vacio, completadasAbiertas }: Props) {
+export function VistaTareas({ nombre, tareas, listas, vacio, buscado }: Props) {
   // Qué tarea está desplegada (solo una a la vez, como en una columna).
   const [abierta, setAbierta] = useState<string | null>(null);
 
@@ -35,8 +39,11 @@ export function VistaTareas({ nombre, tareas, listas, vacio, completadasAbiertas
     const lista = porId.get(tarea.lista_id);
     return lista ? [{ tarea, lista }] : [];
   });
-  const pendientes = conLista.filter(({ tarea }) => !tarea.completada);
-  const completadas = conLista.filter(({ tarea }) => tarea.completada);
+  const seVen = conLista.filter(
+    ({ tarea }) => tarea.id === abierta || coincide(tarea.titulo, buscado),
+  );
+  const pendientes = seVen.filter(({ tarea }) => !tarea.completada);
+  const completadas = seVen.filter(({ tarea }) => tarea.completada);
 
   function pintar({ tarea, lista }: { tarea: TareaEncontrada; lista: Lista }) {
     return (
@@ -57,12 +64,12 @@ export function VistaTareas({ nombre, tareas, listas, vacio, completadasAbiertas
     <section className="vista" aria-label={nombre}>
       {conLista.length === 0 ? (
         vacio
+      ) : seVen.length === 0 ? (
+        <SinCoincidencias buscado={buscado} />
       ) : (
         <>
           <ul className="columna__tareas">{pendientes.map(pintar)}</ul>
-          <Completadas cantidad={completadas.length} abiertaAlEmpezar={completadasAbiertas}>
-            {completadas.map(pintar)}
-          </Completadas>
+          <Completadas cantidad={completadas.length}>{completadas.map(pintar)}</Completadas>
         </>
       )}
     </section>

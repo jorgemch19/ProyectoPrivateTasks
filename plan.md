@@ -107,9 +107,9 @@ Lo que tiene que hacer la app está en `spec.md`. Las tareas de cada fase, con s
 **Objetivo:** encontrar lo importante rápido.
 
 - Vista de Favoritas desde el panel izquierdo, ordenada por cuándo se marcaron.
-- Búsqueda por título en todas las listas, con la lista de cada resultado.
+- Buscador que filtra por título las tareas de la pantalla en la que estás (columnas visibles o Favoritas).
 
-**Cómo lo pruebo:** marco favoritas en varias listas (una oculta) y las veo todas en Favoritas; busco una palabra que está en varias listas.
+**Cómo lo pruebo:** marco favoritas en varias listas (una oculta) y las veo todas en Favoritas; busco una palabra y en cada columna solo quedan las tareas que la contienen.
 
 ## Fase 10 — Calendario: mes y semana
 

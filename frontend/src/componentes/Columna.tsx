@@ -14,6 +14,11 @@
 // La columna entera también se arrastra, desde su cabecera (7C): la zona de
 // arrastre de las columnas está en PantallaTareas, y la de sus tareas, aquí
 // dentro (dnd-kit permite una zona dentro de otra).
+//
+// Fase 9D: con algo escrito en el buscador de la cabecera, solo se ven las
+// tareas que lo contienen (utilidades/filtro.ts). Mientras, las tareas no se
+// arrastran: con tareas escondidas, soltar una "entre otras dos" no dice
+// dónde va de verdad.
 import { DndContext, type DragEndEvent, type UniqueIdentifier } from "@dnd-kit/core";
 import { SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
@@ -38,6 +43,7 @@ import {
   useControlesArrastre,
   useSensoresArrastre,
 } from "../utilidades/arrastre";
+import { filtrarGrupos } from "../utilidades/filtro";
 import { reordenar } from "../utilidades/reordenar";
 import { agruparTareas, type Grupo } from "../utilidades/subtareas";
 import { Completadas } from "./Completadas";
@@ -49,6 +55,7 @@ import { IconoLista } from "./IconoLista";
 import { MenuLista } from "./MenuLista";
 import { MenuOrden } from "./MenuOrden";
 import { SelectorIconoColor } from "./SelectorIconoColor";
+import { SinCoincidencias } from "./SinCoincidencias";
 
 type Props = {
   lista: Lista;
@@ -56,9 +63,11 @@ type Props = {
   listas: Lista[];
   /** Eliminar esta lista (ya confirmado). Lo hace PantallaTareas. */
   onEliminar: () => void;
+  /** Lo escrito en el buscador de la cabecera ("" si nada). */
+  buscado?: string;
 };
 
-export function Columna({ lista, listas, onEliminar }: Props) {
+export function Columna({ lista, listas, onEliminar, buscado = "" }: Props) {
   const { t } = useTranslation();
   const [texto, setTexto] = useState("");
   // Qué tarea está desplegada (solo una por columna), o null si ninguna.
@@ -77,10 +86,15 @@ export function Columna({ lista, listas, onEliminar }: Props) {
   const otrasListas = listas.filter((otra) => otra.id !== lista.id);
 
   // El backend manda tareas y subtareas mezcladas: aquí se agrupan.
-  // `pendientes` solo tiene tareas principales, así que su número es el del
-  // contador de la cabecera (spec: sin contar subtareas).
+  // `agrupadas.pendientes` solo tiene tareas principales, así que su número
+  // es el del contador de la cabecera (spec: sin contar subtareas).
   const todas = tareas.data ?? [];
-  const { pendientes, completadas } = agruparTareas(todas, lista.modo_orden);
+  const agrupadas = agruparTareas(todas, lista.modo_orden);
+  // Lo que se ve: con el buscador, solo lo que coincide (el contador de la
+  // cabecera sigue contando todas).
+  const buscando = buscado.trim() !== "";
+  const pendientes = filtrarGrupos(agrupadas.pendientes, buscado, abierta);
+  const completadas = filtrarGrupos(agrupadas.completadas, buscado, abierta);
 
   // Las HERMANAS de cada tarea pendiente, en el orden en que se ven: entre
   // ellas se puede mover. Para una tarea, las demás tareas; para una
@@ -237,7 +251,7 @@ export function Columna({ lista, listas, onEliminar }: Props) {
         {tareas.data && (
           // Como en el boceto: "4 pendientes · Orden manual".
           <p className="columna__resumen">
-            <span>{t("listas.pendientes", { count: pendientes.length })}</span>
+            <span>{t("listas.pendientes", { count: agrupadas.pendientes.length })}</span>
             {" · "}
             <span>{t(lista.modo_orden === "fecha" ? "orden.porFecha" : "orden.manual")}</span>
           </p>
@@ -289,8 +303,13 @@ export function Columna({ lista, listas, onEliminar }: Props) {
         )}
 
         {/* Estados vacíos, con su ilustración (fase 8): una lista sin
-            tareas, y una lista con todas sus tareas hechas. */}
-        {tareas.data?.length === 0 && (
+            tareas, y una lista con todas sus tareas hechas. Buscando, en su
+            lugar, "Ninguna tarea contiene…" (9D). */}
+        {buscando && tareas.data && pendientes.length === 0 && completadas.length === 0 && (
+          <SinCoincidencias buscado={buscado} />
+        )}
+
+        {!buscando && tareas.data?.length === 0 && (
           <div className="vacio">
             <IlustracionListaVacia />
             <p className="vacio__texto">{t("tareas.ninguna")}</p>
@@ -298,7 +317,7 @@ export function Columna({ lista, listas, onEliminar }: Props) {
           </div>
         )}
 
-        {tareas.data && tareas.data.length > 0 && pendientes.length === 0 && (
+        {!buscando && tareas.data && tareas.data.length > 0 && pendientes.length === 0 && (
           <div className="vacio">
             <IlustracionTodoHecho />
             <p className="vacio__texto">{t("tareas.todoHecho")}</p>
@@ -316,7 +335,7 @@ export function Columna({ lista, listas, onEliminar }: Props) {
         >
           <SortableContext items={principales} strategy={verticalListSortingStrategy}>
             <ul className="columna__tareas">
-              {pendientes.map((grupo) => pintarGrupo(grupo, true))}
+              {pendientes.map((grupo) => pintarGrupo(grupo, !buscando))}
             </ul>
           </SortableContext>
 

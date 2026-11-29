@@ -1,18 +1,13 @@
 // Vistas (fase 9): tareas de TODAS las listas a la vez, que se piden al
 // servidor porque incluyen las de las listas ocultas (sus tareas no están en
-// la caché): Favoritas y la búsqueda (9C).
+// la caché). Por ahora, Favoritas.
 //
 // Las tareas se cambian con los hooks de siempre (useCambiarTarea, etc., en
 // api/tareas.ts): esos hooks aplican también el cambio optimista aquí, con
 // cambiarEnVistas, y vuelven a pedir las vistas al terminar.
-import {
-  keepPreviousData,
-  useQuery,
-  type QueryClient,
-  type QueryKey,
-} from "@tanstack/react-query";
+import { useQuery, type QueryClient, type QueryKey } from "@tanstack/react-query";
 
-import { claveBusqueda, claveFavoritas, claveVistas } from "./claves";
+import { claveFavoritas, claveVistas } from "./claves";
 import { peticion } from "./cliente";
 import type { Tarea } from "./tareas";
 
@@ -34,37 +29,7 @@ export function useFavoritas() {
   });
 }
 
-/**
- * Lo más que devuelve una búsqueda (como MAXIMO_RESULTADOS en el backend).
- * Si llegan tantas, seguramente hay más: se avisa de que escribas algo más
- * concreto.
- */
-export const MAXIMO_RESULTADOS = 100;
-
-/**
- * Las tareas cuyo título contiene `texto`, de todas las listas (también de
- * las ocultas y las completadas), sin distinguir mayúsculas ni tildes.
- *
- * - Con el texto vacío no pregunta al servidor (`enabled`).
- * - `placeholderData: keepPreviousData`: mientras llega la respuesta de la
- *   búsqueda nueva ("exam" → "examen"), se siguen viendo los resultados de
- *   la anterior, en vez de un "Buscando…" que haría parpadear la pantalla.
- * - Cada texto tiene su clave (["vistas", "busqueda", "examen"]): como
- *   empieza por "vistas", los cambios de tareas también la actualizan.
- */
-export function useBusqueda(texto: string) {
-  return useQuery({
-    queryKey: claveBusqueda(texto),
-    // encodeURIComponent: "100% & más" viaja como "100%25%20%26%20m%C3%A1s",
-    // sin que los símbolos se confundan con los de la dirección.
-    queryFn: () =>
-      peticion<TareaEncontrada[]>("GET", `/tasks/search?q=${encodeURIComponent(texto)}`),
-    enabled: texto !== "",
-    placeholderData: keepPreviousData,
-  });
-}
-
-/** ¿Es esta la clave de Favoritas? (Las demás vistas son búsquedas.) */
+/** ¿Es esta la clave de Favoritas? (Por si un día hay otras vistas.) */
 export function esFavoritas(clave: QueryKey) {
   return clave[1] === claveFavoritas[1];
 }
