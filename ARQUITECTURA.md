@@ -80,7 +80,7 @@ Solo Caddy está expuesto a internet (puertos 80 y 443); en EasyPanel, delante d
 | **TanStack Query** | Gestiona los datos que vienen del servidor: los guarda en caché, los recarga y permite el **cambio optimista** (la tarea se marca al instante y, si el servidor falla, se deshace en pantalla con aviso y **Reintentar**, como pide el spec). |
 | **react-i18next** | Traducciones. Los textos van en archivos `es.json` y `en.json` en vez de escritos dentro del código. |
 | **dnd-kit** | Arrastrar y soltar tareas y columnas (fase 7), con ratón, dedo y teclado. Se usa la versión estable (`@dnd-kit/core` 6 y `@dnd-kit/sortable`); la nueva, `@dnd-kit/react`, todavía no ha llegado a la 1.0. |
-| **Lucide** | Colección grande de iconos libres para las listas (fase 8). La app usa una selección de unos 200, con palabras de búsqueda en español. |
+| **Lucide** (`lucide-react` 1.72) | Colección grande de iconos libres (fase 8). La app usa una selección de 229 para las listas, con palabras de búsqueda en español (`utilidades/iconos.ts`), y algunos más para los botones (ojo, más, cerrar sesión). Como cada icono se importa por su nombre, en la app solo entran los que se usan. |
 | **Intl** (viene con el navegador) | Calcular y mostrar fechas: "Hoy", "Mañana", "Hace 3 días", con la zona horaria de Ajustes. Sustituye a date-fns, que se había previsto: no hace falta instalar nada y ya sabe inglés (ver apartado 8). |
 | **Fontsource** | La letra de la app servida desde mi propio servidor, en vez de cargarla de Google Fonts. Así el navegador no avisa a Google cada vez que abro la app. |
 | **vite-plugin-pwa** | Convierte la web en instalable y crea el *service worker* que la hace funcionar sin conexión (fase 14). |
@@ -227,6 +227,20 @@ Los 5 segundos del aviso son cosa de la pantalla. El backend no pone límite de 
 - **El icono** es el nombre de un icono de Lucide (`"graduation-cap"`). El backend no conoce el catálogo de iconos, que es cosa del frontend: solo comprueba que el nombre tiene la forma correcta (minúsculas, números y guiones). Por defecto, `"list-checks"`. Si el frontend recibe uno que no conoce, pinta el de por defecto.
 - **`visible`:** una lista oculta sigue en `GET /api/lists`, con sus tareas. Es el frontend el que deja de pintarla como columna y la sigue mostrando en el panel izquierdo.
 - **El contador `pendientes`** (tareas principales pendientes, sin subtareas) viene en cada lista. El panel lo necesita para las listas ocultas, cuyas tareas no se piden. En el modelo es una **columna calculada** (`column_property`): SQLAlchemy añade al `SELECT` de las listas una subconsulta `count(*)` sobre las tareas, así que todas las listas y sus contadores llegan en una sola consulta. Es `deferred`: solo se calcula cuando se pide (`undefer` en `listar_listas`), no cada vez que una tarea carga su lista.
+
+**En el frontend (8B):**
+
+- **Pantalla:** `PantallaTareas` pinta `PanelIzquierdo` a la izquierda y, a la derecha, solo las listas con `visible: true` como columnas. "Nueva lista" y "Cerrar sesión" están ahora en el panel.
+- **El panel** (`componentes/PanelIzquierdo.tsx`) muestra todas las listas: icono (`IconoLista`), nombre, contador y el ojo, que cambia `visible` con `useCambiarLista` (optimista, como cambiar el nombre).
+- **De dónde sale cada contador** (`ContadorLista`):
+  - lista visible: cuenta sus tareas de la caché con `contarPendientes`, las mismas que pinta su columna (`useTareas` comparte la caché, así que no hay otra petición). Cambia al instante, a la vez que la cabecera de la columna;
+  - lista oculta: sus tareas no se piden (`useTareas(id, false)`), y se usa `pendientes`, que manda el servidor. Mover una tarea (o deshacerlo) vuelve a pedir las listas, por si el destino es una lista oculta;
+  - al ocultar una lista, `listaConCambios` pone ya en `pendientes` el número de sus tareas, para que el panel no enseñe un instante el número viejo del servidor.
+- **El catálogo de iconos** (`utilidades/iconos.ts`): cada icono con su nombre en Lucide, su componente y sus palabras en español. `buscarIconos` busca palabras que empiecen por lo escrito, sin tildes ni mayúsculas; también encuentra por el nombre en inglés. Un nombre que no está en el catálogo se pinta con el icono por defecto (`iconoDe`). Una prueba comprueba que cada nombre es el que usa Lucide.
+- **La paleta** (`utilidades/paleta.ts`) repite los nombres del backend; los tonos son variables CSS (`--lista-azul`, `--lista-azul-fondo`…) y `estiloColor()` las aplica.
+- **El selector** (`componentes/SelectorIconoColor.tsx`) se abre desde el menú ⋮ de la lista ("Icono y color"). Guarda cada elección al momento y se queda abierto hasta "Hecho". Es modal como `Confirmacion`; la rejilla de iconos es una sola parada del tabulador, y dentro se va con las flechas.
+- **Arrastrar columnas con listas ocultas:** se arrastra entre las visibles, pero el cambio optimista coloca la lista entre **todas** con `colocarDespues` (`utilidades/reordenar.ts`), igual que `recolocar` en el backend. Así las ocultas no se desordenan en el panel.
+- **Claves de la caché** en su propio archivo (`api/claves.ts`): `tareas.ts` necesita ahora la de las listas, y `listas.ts` ya usaba la de las tareas. Así no se importan el uno al otro.
 
 ### Sin conexión (fase 14)
 

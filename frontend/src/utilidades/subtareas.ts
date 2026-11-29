@@ -77,3 +77,12 @@ export function agruparTareas(
 
   return { pendientes, completadas };
 }
+
+/**
+ * Cuántas tareas principales pendientes hay (spec: el contador de cada lista,
+ * sin contar subtareas). Es el mismo número que `pendientes.length` de
+ * agruparTareas, sin tener que agrupar ni ordenar.
+ */
+export function contarPendientes(tareas: readonly Tarea[]): number {
+  return tareas.filter((tarea) => tarea.tarea_padre_id === null && !tarea.completada).length;
+}

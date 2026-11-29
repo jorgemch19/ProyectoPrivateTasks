@@ -1,6 +1,7 @@
 // Listas: llamadas al backend y "hooks" de TanStack Query para usarlas en React.
 //
-// Cambiar (el nombre o el modo de orden) y borrar son CAMBIOS OPTIMISTAS, como
+// Cambiar (nombre, modo de orden, icono, color o visible) y borrar son
+// CAMBIOS OPTIMISTAS, como
 // en las tareas: la pantalla cambia al instante y, si el servidor falla, vuelve
 // a como estaba y sale el aviso con "Reintentar". Borrar una lista saca además
 // el aviso con "Deshacer" (fase 6).
@@ -8,8 +9,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 
 import { useAvisos } from "../componentes/Aviso";
+import { contarPendientes } from "../utilidades/subtareas";
+import { claveListas, claveTareas } from "./claves";
 import { ErrorApi, peticion } from "./cliente";
-import { claveTareas } from "./tareas";
+import type { Tarea } from "./tareas";
+
+export { claveListas };
 
 /** Cómo se ordenan las tareas de una lista (fase 7). */
 export type ModoOrden = "manual" | "fecha";
@@ -19,12 +24,21 @@ export type Lista = {
   nombre: string;
   posicion: number;
   modo_orden: ModoOrden;
+  /** Nombre de un icono de Lucide, por ejemplo "graduation-cap" (fase 8). */
+  icono: string;
+  /** Nombre de un color de la paleta, por ejemplo "azul" (utilidades/paleta.ts). */
+  color: string;
+  /** false = oculta: no se ve como columna, pero sigue en el panel izquierdo. */
+  visible: boolean;
+  /**
+   * Tareas principales pendientes, según el servidor. El panel lo usa para
+   * las listas ocultas; para las visibles cuenta las tareas que ya tiene
+   * (ver ContadorLista en PanelIzquierdo.tsx).
+   */
+  pendientes: number;
   /** La "versión": hace falta para deshacer el borrado (ver api/tareas.ts). */
   actualizada_en: string;
 };
-
-// La "clave" con la que TanStack Query guarda las listas en su caché.
-export const claveListas = ["listas"] as const;
 
 export function useListas() {
   return useQuery({
@@ -65,12 +79,36 @@ export async function cambiarListasEnPantalla(
 }
 
 /** Lo que se puede cambiar de una lista. Solo se envía lo que cambia. */
-export type CambiosLista = Partial<Pick<Lista, "nombre" | "modo_orden">>;
+export type CambiosLista = Partial<
+  Pick<Lista, "nombre" | "modo_orden" | "icono" | "color" | "visible">
+>;
 
 /**
- * Cambia el nombre o el modo de orden de una lista.
+ * Cómo queda una lista tras unos cambios, para el cambio optimista.
+ *
+ * Al ocultarla, su contador pasa a ser el del servidor (`pendientes`), que
+ * puede estar atrasado: si has completado tareas desde la última vez que se
+ * pidieron las listas, el panel enseñaría un número viejo hasta que llegue
+ * la respuesta. Por eso, si ya tenemos sus tareas, se cuenta con ellas.
+ */
+export function listaConCambios(
+  lista: Lista,
+  cambios: CambiosLista,
+  tareas: readonly Tarea[] | undefined,
+): Lista {
+  const nueva = { ...lista, ...cambios };
+  if (cambios.visible === false && tareas) {
+    nueva.pendientes = contarPendientes(tareas);
+  }
+  return nueva;
+}
+
+/**
+ * Cambia el nombre, el modo de orden, el icono, el color o si se ve.
  * Uso: cambiar.mutate({ id, cambios: { nombre } })
  *      cambiar.mutate({ id, cambios: { modo_orden: "fecha" } })
+ *      cambiar.mutate({ id, cambios: { icono: "house", color: "verde" } })
+ *      cambiar.mutate({ id, cambios: { visible: false } })
  */
 export function useCambiarLista() {
   const clienteQuery = useQueryClient();
@@ -84,7 +122,11 @@ export function useCambiarLista() {
     // ya tiene se ordenan en el navegador (utilidades/ordenarTareas.ts).
     onMutate: ({ id, cambios }: Variables) =>
       cambiarListasEnPantalla(clienteQuery, (listas) =>
-        listas.map((lista) => (lista.id === id ? { ...lista, ...cambios } : lista)),
+        listas.map((lista) =>
+          lista.id === id
+            ? listaConCambios(lista, cambios, clienteQuery.getQueryData(claveTareas(id)))
+            : lista,
+        ),
       ),
     onError: (_error, variables, contexto) => {
       if (contexto?.antes) {

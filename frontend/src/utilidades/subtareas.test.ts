@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import type { ModoOrden } from "../api/listas";
 import type { Tarea } from "../api/tareas";
 import { tareaDePrueba } from "../pruebas/datos";
-import { agruparTareas, type Grupo } from "./subtareas";
+import { agruparTareas, contarPendientes, type Grupo } from "./subtareas";
 
 /** Un grupo en texto, para comparar de un vistazo: "Examen [Tema 1, Tema 2]". */
 function resumen(grupo: Grupo) {
@@ -110,5 +110,23 @@ describe("agruparTareas", () => {
       "Examen [Tema 1, Tema 2]",
       "Llamar al banco",
     ]);
+  });
+});
+
+describe("contarPendientes", () => {
+  it("cuenta las tareas principales pendientes: ni subtareas ni completadas", () => {
+    const tareas = [
+      tareaDePrueba("Informe"),
+      tareaDePrueba("Llamar"),
+      tareaDePrueba("Datos", { tarea_padre_id: "Informe" }),
+      tareaDePrueba("Enviado", { completada: true }),
+    ];
+    expect(contarPendientes(tareas)).toBe(2);
+    // Es el mismo número que el de la cabecera de la columna.
+    expect(contarPendientes(tareas)).toBe(agruparTareas(tareas).pendientes.length);
+  });
+
+  it("sin tareas, 0", () => {
+    expect(contarPendientes([])).toBe(0);
   });
 });

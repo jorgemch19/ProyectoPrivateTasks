@@ -1,5 +1,5 @@
-/* Estilos mínimos (fases 1 a 3). El diseño final llegará en la fase 8
-   y el tema oscuro en la fase 12. */
+/* Estilos de la app. El panel izquierdo y los colores de las listas llegan en
+   la fase 8B; el diseño final, en la 8C; el tema oscuro, en la fase 12. */
 
 :root {
   --verde: #1e8e5a;
@@ -17,7 +17,32 @@
      con el amarillo de favorita. */
   --vencida-fondo: rgb(220 30 30 / 0.16);
 
+  /* Los colores de las listas (fase 8): el del icono y el del fondo de su
+     cuadradito. Los nombres son los de utilidades/paleta.ts. El tema oscuro
+     (fase 12) solo tendrá que cambiar estas variables. */
+  --lista-azul: #2f6fd6;
+  --lista-azul-fondo: #e6eefb;
+  --lista-morado: #8250df;
+  --lista-morado-fondo: #f0e9fb;
+  --lista-naranja: #dd5a22;
+  --lista-naranja-fondo: #fdebe2;
+  --lista-verde: #1e8e5a;
+  --lista-verde-fondo: #e3f3ea;
+  --lista-rosa: #d13b80;
+  --lista-rosa-fondo: #fbe7f0;
+  --lista-turquesa: #0d8a8a;
+  --lista-turquesa-fondo: #dff2f1;
+  --lista-amarillo: #b7791f;
+  --lista-amarillo-fondo: #fbf1dc;
+  --lista-rojo: #c62828;
+  --lista-rojo-fondo: #fbe4e4;
+  --lista-lima: #5c8a12;
+  --lista-lima-fondo: #edf5dc;
+  --lista-gris: #66706a;
+  --lista-gris-fondo: #eceeed;
+
   --ancho-columna: 320px;
+  --ancho-panel: 248px;
 
   font-family:
     system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial,
@@ -40,12 +65,31 @@ input {
   font: inherit;
 }
 
+/* Solo para el lector de pantalla: existe, pero no se ve. */
+.solo-lector {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* --- Estructura --- */
 
+/* El panel izquierdo y, a su derecha, la pantalla. */
+.app {
+  display: flex;
+  height: 100vh;
+}
+
 .pantalla {
+  flex: 1;
+  /* min-width: 0 deja que la pantalla sea más estrecha que sus columnas;
+     sin él, empujaría al panel en vez de desplazarse en horizontal. */
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  height: 100vh;
 }
 
 .cabecera {
@@ -53,15 +97,12 @@ input {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 12px 24px;
-  background: var(--superficie);
-  border-bottom: 1px solid var(--borde);
+  padding: 24px 24px 0;
 }
 
 .cabecera__titulo {
   margin: 0;
-  font-size: 1.25rem;
-  color: var(--verde-oscuro);
+  font-size: 1.6rem;
 }
 
 /* Columnas de ancho fijo, una al lado de otra, con scroll horizontal. */
@@ -205,17 +246,182 @@ input {
   color: var(--verde-oscuro);
 }
 
-/* --- Nueva lista --- */
+/* --- Panel izquierdo --- */
+
+.panel {
+  flex: 0 0 var(--ancho-panel);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px 16px;
+  overflow-y: auto;
+  background: var(--superficie);
+  border-right: 1px solid var(--borde);
+}
+
+.panel__marca {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 6px;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.panel__logo {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: var(--verde);
+  color: #fff;
+}
+
+.panel__seccion {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.panel__titulo {
+  margin: 8px 6px 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--texto-suave);
+}
+
+.panel__listas {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.panel__lista {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px;
+  border-radius: 8px;
+}
+
+.panel__lista:hover {
+  background: var(--fondo);
+}
+
+.panel__nombre {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.panel__contador {
+  font-size: 0.85rem;
+  color: var(--texto-suave);
+}
+
+/* Una lista oculta, más apagada (como "Compras" en el boceto). */
+.panel__lista--oculta .panel__nombre,
+.panel__lista--oculta .icono-lista {
+  opacity: 0.55;
+}
+
+.panel__ojo {
+  display: grid;
+  place-items: center;
+  padding: 4px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--texto-suave);
+  cursor: pointer;
+}
+
+.panel__ojo:hover {
+  background: var(--borde);
+  color: var(--texto);
+}
+
+/* "Nueva lista": un botón con el borde de puntos, como en el boceto. */
+.panel__nueva {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px dashed var(--borde);
+  border-radius: 8px;
+  background: none;
+  color: var(--verde-oscuro);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.panel__nueva:hover {
+  background: var(--verde-claro);
+}
+
+.panel__pie {
+  margin-top: auto;
+}
+
+.panel__boton-pie {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 6px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: var(--texto-suave);
+  cursor: pointer;
+}
+
+.panel__boton-pie:hover {
+  background: var(--fondo);
+  color: var(--texto);
+}
+
+/* --- Nueva lista (el formulario, dentro del panel) --- */
 
 .nueva-lista {
   display: flex;
+  flex-direction: column;
   gap: 8px;
 }
 
 .nueva-lista input {
+  width: 100%;
   padding: 8px 12px;
   border: 1px solid var(--borde);
   border-radius: 8px;
+}
+
+.nueva-lista__botones {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* --- Icono de una lista, en su cuadradito de color --- */
+
+.icono-lista {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+}
+
+.icono-lista--pequeno {
+  width: 28px;
+  height: 28px;
 }
 
 /* --- Columna --- */
@@ -285,7 +491,8 @@ input {
 }
 
 .columna__resumen {
-  margin: 2px 0 0;
+  /* Debajo del nombre, no del icono: 32 px del icono + 8 de separación. */
+  margin: 2px 0 0 40px;
   font-size: 0.85rem;
   color: var(--texto-suave);
 }
@@ -830,4 +1037,132 @@ input {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
+}
+
+/* --- Selector de icono y color --- */
+
+/* El fondo oscuro de una ventana modal (como .confirmacion). */
+.ventana-fondo {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgb(0 0 0 / 0.4);
+}
+
+.selector {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  max-width: 420px;
+  max-height: 100%;
+  padding: 20px;
+  border-radius: 12px;
+  background: var(--superficie);
+  box-shadow: 0 8px 32px rgb(0 0 0 / 0.25);
+}
+
+.selector__cabecera {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.selector__titulo {
+  margin: 0;
+  font-size: 1.1rem;
+  overflow-wrap: anywhere;
+}
+
+.selector__colores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Cada color, un círculo de su tono fuerte. estiloColor() le pone "color"
+   (el tono fuerte) y "background-color" (el claro); aquí el círculo se pinta
+   con el fuerte (currentColor). El elegido lleva un anillo del mismo color. */
+.selector__color {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 3px solid var(--superficie);
+  border-radius: 50%;
+  background-color: currentColor !important;
+  box-shadow: 0 0 0 1px var(--borde);
+  cursor: pointer;
+}
+
+.selector__color[aria-pressed="true"] {
+  box-shadow: 0 0 0 2px currentColor;
+}
+
+.selector__color:focus-visible {
+  outline: 2px solid var(--texto);
+  outline-offset: 2px;
+}
+
+.selector__buscador {
+  padding: 8px 12px;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+}
+
+.selector__buscador:focus {
+  outline: 2px solid var(--verde);
+  outline-offset: -1px;
+}
+
+/* La rejilla de iconos: 8 por fila (COLUMNAS en SelectorIconoColor.tsx). */
+.selector__iconos {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 4px;
+  min-height: 0;
+  overflow-y: auto;
+  /* Un poco de margen para que el anillo del foco no se corte. */
+  padding: 2px;
+}
+
+.selector__icono {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: var(--texto-suave);
+  cursor: pointer;
+}
+
+.selector__icono:hover {
+  background: var(--fondo);
+  color: var(--texto);
+}
+
+/* El elegido, con el color de la lista (--color-elegido lo pone la rejilla). */
+.selector__icono[aria-pressed="true"] {
+  background: var(--fondo);
+  color: var(--color-elegido, var(--verde-oscuro));
+  box-shadow: inset 0 0 0 2px currentColor;
+}
+
+.selector__icono:focus-visible {
+  outline: 2px solid var(--verde);
+}
+
+.selector__vacio {
+  margin: 0;
+  color: var(--texto-suave);
+  text-align: center;
+}
+
+.selector__pie {
+  display: flex;
+  justify-content: flex-end;
 }

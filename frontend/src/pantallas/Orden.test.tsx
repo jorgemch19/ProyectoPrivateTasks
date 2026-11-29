@@ -258,7 +258,7 @@ describe("Arrastrar columnas", () => {
   it("una columna cambia de sitio al instante y se guarda", async () => {
     const fetchFalso = backendConTresListas();
     pintarConProveedores(<PantallaTareas />);
-    await screen.findByText("Universidad");
+    await screen.findByRole("heading", { name: "Universidad" });
 
     await arrastrarColumna("Trabajo", "{ArrowRight}");
 
@@ -278,7 +278,7 @@ describe("Arrastrar columnas", () => {
   it("a la izquierda del todo se envía «despues_de: null»", async () => {
     const fetchFalso = backendConTresListas();
     pintarConProveedores(<PantallaTareas />);
-    await screen.findByText("Universidad");
+    await screen.findByRole("heading", { name: "Universidad" });
 
     await arrastrarColumna("Universidad", "{ArrowLeft}{ArrowLeft}");
 
@@ -292,7 +292,7 @@ describe("Arrastrar columnas", () => {
   it("Escape cancela: la columna se queda donde estaba", async () => {
     const fetchFalso = backendConTresListas();
     pintarConProveedores(<PantallaTareas />);
-    await screen.findByText("Universidad");
+    await screen.findByRole("heading", { name: "Universidad" });
 
     screen.getByRole("button", { name: "Mover la lista «Trabajo»" }).focus();
     await userEvent.keyboard("[Space]{ArrowRight}{Escape}");
@@ -304,7 +304,7 @@ describe("Arrastrar columnas", () => {
   it("si no se puede guardar, la columna vuelve a su sitio y avisa con Reintentar", async () => {
     backendConTresListas({ reordenarResponde: 500 });
     pintarConProveedores(<PantallaTareas />);
-    await screen.findByText("Universidad");
+    await screen.findByRole("heading", { name: "Universidad" });
 
     await arrastrarColumna("Trabajo", "{ArrowRight}");
 

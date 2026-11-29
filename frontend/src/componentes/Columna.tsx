@@ -5,6 +5,9 @@
 // La cabecera tiene el menú de la lista (fase 6): cambiar el nombre (en la
 // propia cabecera) y eliminarla (con confirmación).
 //
+// Fase 8: el icono de la lista, con su color, delante del nombre; y en el
+// menú ⋮, "Icono y color", que abre SelectorIconoColor.
+//
 // Fase 7: el botón ⇅ elige el orden (Mi orden o Fecha), y las tareas
 // pendientes se ordenan arrastrándolas. Cada tarea solo se mueve entre sus
 // "hermanas": las tareas, entre las tareas; las subtareas, dentro de su tarea.
@@ -40,12 +43,14 @@ import { Completadas } from "./Completadas";
 import { Confirmacion } from "./Confirmacion";
 import { FilaTarea } from "./FilaTarea";
 import { GrupoTareas, type OpcionesFila } from "./GrupoTareas";
+import { IconoLista } from "./IconoLista";
 import { MenuLista } from "./MenuLista";
 import { MenuOrden } from "./MenuOrden";
+import { SelectorIconoColor } from "./SelectorIconoColor";
 
 type Props = {
   lista: Lista;
-  /** Todas las listas, para el menú "Mover a" de cada tarea. */
+  /** Todas las listas (también las ocultas), para el menú "Mover a". */
   listas: Lista[];
   /** Eliminar esta lista (ya confirmado). Lo hace PantallaTareas. */
   onEliminar: () => void;
@@ -58,6 +63,7 @@ export function Columna({ lista, listas, onEliminar }: Props) {
   const [abierta, setAbierta] = useState<string | null>(null);
   const [renombrando, setRenombrando] = useState(false);
   const [confirmando, setConfirmando] = useState(false);
+  const [eligiendoIcono, setEligiendoIcono] = useState(false);
 
   const cambiarLista = useCambiarLista();
   const tareas = useTareas(lista.id);
@@ -196,6 +202,7 @@ export function Columna({ lista, listas, onEliminar }: Props) {
       >
         {!renombrando && controlesColumna.asa}
         <div className="columna__titular">
+          <IconoLista icono={lista.icono} color={lista.color} />
           {renombrando ? (
             <CampoNombre nombre={lista.nombre} onTerminar={terminarRenombrar} />
           ) : (
@@ -211,6 +218,7 @@ export function Columna({ lista, listas, onEliminar }: Props) {
           <MenuLista
             nombre={lista.nombre}
             onRenombrar={() => setRenombrando(true)}
+            onIconoColor={() => setEligiendoIcono(true)}
             onEliminar={() => setConfirmando(true)}
           />
         </div>
@@ -234,6 +242,14 @@ export function Columna({ lista, listas, onEliminar }: Props) {
             setConfirmando(false);
             onEliminar();
           }}
+        />
+      )}
+
+      {eligiendoIcono && (
+        <SelectorIconoColor
+          lista={lista}
+          onCambiar={(cambios) => cambiarLista.mutate({ id: lista.id, cambios })}
+          onCerrar={() => setEligiendoIcono(false)}
         />
       )}
 

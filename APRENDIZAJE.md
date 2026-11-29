@@ -482,3 +482,46 @@ Lo que voy aprendiendo en cada fase, explicado con palabras sencillas.
 
 - **Sacar lo común a un fixture.** La configuración de Alembic pasó a ser un fixture (`alembic_config`) en `conftest.py`, para que la usen la preparación de la base de datos y la prueba de la migración.
 - **Una tabla de casos para lo que se rechaza.** `test_valores_no_validos_no_cambian_la_lista` prueba once valores no válidos con el mismo cuerpo: siempre 422, y la lista sigue como estaba.
+
+## Fase 8B — Panel izquierdo, iconos y colores (frontend)
+
+### Iconos
+
+- **Importar solo lo que se usa ("tree shaking").** Lucide tiene más de 1.600 iconos, pero `import { House } from "lucide-react"` solo mete `House` en la app. Al compilar, Vite deja fuera todo lo que no se importa. Por eso el catálogo importa cada icono por su nombre.
+- **Un catálogo como datos.** `utilidades/iconos.ts` es casi solo una tabla: `[nombre, componente, palabras]`. Añadir un icono es añadir una fila. Las funciones (`buscarIconos`, `iconoDe`) trabajan sobre esa tabla.
+- **Buscar sin tildes.** `normalize("NFD")` separa cada letra de su tilde ("á" → "a" + "´"), y `replace(/\p{Diacritic}/gu, "")` quita las tildes sueltas. Así "arbol" encuentra "árboles".
+- **Comprobar que dos cosas coinciden.** Si en el catálogo escribiera `building2` en vez de `building-2`, el servidor guardaría un nombre que Lucide no conoce. La prueba pinta cada icono y mira que su clase sea `lucide-<nombre>`: Lucide la pone con su nombre de verdad.
+- **Renombrar al importar.** `Map` e `Infinity` ya existen en JavaScript. `import { Map as Mapa }` evita taparlos.
+- **Elegir la versión de una librería.** Lucide publica casi cada día. Se instaló la 1.72.0, de hace casi tres semanas, con versión exacta (`--save-exact`): si una versión saliera con un problema, en ese tiempo ya se habría descubierto.
+
+### Colores
+
+- **Guardar el nombre, pintar con variables CSS.** La lista dice `"azul"`; `estiloColor()` lo convierte en `color: var(--lista-azul)` y `background-color: var(--lista-azul-fondo)`. Los tonos solo están en `estilos.css`, dentro de `:root`. Para el tema oscuro bastará con cambiar esas variables.
+- **`currentColor`.** Es "el color del texto de este elemento". El círculo de cada color en el selector usa `background-color: currentColor`, y el anillo del elegido, `box-shadow: 0 0 0 2px currentColor`: los dos salen del mismo `color`.
+- **Variables CSS desde React.** `style={{ "--color-elegido": ... }}` define una variable solo para ese elemento y sus hijos. El icono elegido la usa para pintarse del color de la lista.
+
+### Panel y contadores
+
+- **Compartir la caché.** El panel llama a `useTareas(lista.id)`, igual que la columna. TanStack Query ve que es la misma clave y no hace otra petición: los dos leen los mismos datos y cambian a la vez.
+- **`enabled: false`.** Para las listas ocultas, `useTareas(id, false)` no pide nada al servidor. Si sus tareas ya estaban en la caché, las devuelve igualmente; por eso el panel solo las usa si la lista es visible.
+- **Dos fuentes para un mismo número.** Lista visible: se cuentan sus tareas (al instante). Lista oculta: el número del servidor. Y al ocultarla, `listaConCambios` pasa el número de una fuente a la otra para que no se vea un número viejo.
+- **Un número para la vista y una frase para el oído.** El contador enseña "4"; el lector de pantalla lee "4 pendientes", de un `<span class="solo-lector">`. Esa clase deja el texto en la página, pero sin ocupar sitio ni verse.
+- **El nombre de un botón dice lo que hará.** El ojo se llama "Ocultar «Casa»" o "Mostrar «Casa»", según cómo esté la lista.
+- **Romper un círculo de importaciones.** `tareas.ts` necesitaba la clave de las listas y `listas.ts` ya usaba la de las tareas. Las dos claves se mudaron a `api/claves.ts`, que no importa nada.
+- **`min-width: 0` en un hijo de flex.** Sin él, un elemento flexible no se hace más estrecho que su contenido: la fila de columnas empujaría al panel en vez de desplazarse en horizontal.
+
+### El selector, con teclado
+
+- **"Roving tabindex".** La rejilla tiene 229 botones. Si todos fueran paradas del tabulador, llegar a "Hecho" costaría 229 Tabs. Solo uno tiene `tabIndex={0}` (el elegido, o el último que tuvo el foco); los demás, `-1`. Dentro, las flechas mueven el foco: ← → de uno en uno, ↑ ↓ de fila en fila (8 iconos por fila, la misma cifra en el código y en el CSS).
+- **Una trampa de foco con distintos elementos.** La de `Confirmacion` solo tenía botones. Esta busca `input, button:not([tabindex="-1"])`: el buscador, los colores, la parada de la rejilla y "Hecho". Solo interviene en los extremos (Tab en el último, Mayús+Tab en el primero); en medio, el navegador hace lo de siempre.
+- **No enviar lo que no cambia.** Pulsar el color o el icono que ya tiene la lista no envía nada.
+
+### Arrastrar con listas ocultas
+
+- **Arrastrar entre algunas, colocar entre todas.** Las columnas son solo las visibles, pero las ocultas también tienen posición. `reordenar` dice "después de esta" mirando las visibles, y `colocarDespues` coloca la lista entre todas, como hace el backend. Si no, durante un momento las ocultas se verían desordenadas en el panel.
+
+### Pruebas
+
+- **Un backend falso que calcula como el de verdad.** Una prueba falló porque el backend falso devolvía siempre el mismo contador, y el de verdad lo calcula con las tareas. Se arregló el backend falso, no la app: una prueba vale lo que vale su imitación del servidor.
+- **Buscar por la cabecera de la columna.** Con el panel, el nombre de cada lista sale dos veces. `findByText("Trabajo")` encontraba dos y fallaba. Ahora las pruebas buscan `findByRole("heading", { name: "Trabajo" })`, la cabecera de la columna: lo que se comprueba es lo mismo.
+- **`within`.** `within(panel)` busca solo dentro del panel. Sirve para pulsar el ojo de "Casa" del panel y no otro botón con un nombre parecido.

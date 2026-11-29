@@ -202,10 +202,12 @@ Decisiones: una selección de unos 200 iconos de Lucide con palabras de búsqued
 
 ### 8B — Frontend: panel izquierdo, iconos y colores
 
-- [ ] Panel izquierdo: listas con icono, color, contador y ojo; Nueva lista y Cerrar sesión
-- [ ] Selector de icono con buscador y paleta de colores (menú de la lista → Icono y color)
-- [ ] Mostrar y ocultar listas: las ocultas no son columna, pero siguen en el panel
-- [ ] Pruebas automáticas
+- [x] Instalar Lucide (`lucide-react` 1.72.0); catálogo de 229 iconos con palabras en español (`utilidades/iconos.ts`)
+- [x] Panel izquierdo: listas con icono, color, contador y ojo; Nueva lista y Cerrar sesión
+- [x] Selector de icono con buscador y paleta de colores (menú de la lista → Icono y color)
+- [x] Mostrar y ocultar listas: las ocultas no son columna, pero siguen en el panel
+- [x] Arrastrar columnas sin desordenar las listas ocultas
+- [x] Pruebas automáticas (frontend: 192 con Vitest, 48 de ellas nuevas)
 - [ ] Probarlo y hacer commit
 
 ### 8C — Primera vez y diseño final

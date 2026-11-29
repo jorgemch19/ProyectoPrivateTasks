@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { aplicarOrden, reordenar } from "./reordenar";
+import { aplicarOrden, colocarDespues, reordenar } from "./reordenar";
 
 const ABCD = ["A", "B", "C", "D"];
 
@@ -46,5 +46,31 @@ describe("aplicarOrden", () => {
     ]);
     // La original sigue igual.
     expect(filas[0]).toEqual({ id: "A", posicion: -3 });
+  });
+});
+
+describe("colocarDespues", () => {
+  it.each([
+    // [activo, despuesDe, resultado]
+    ["D", "A", ["A", "D", "B", "C"]],
+    ["A", "C", ["B", "C", "A", "D"]],
+    ["C", null, ["C", "A", "B", "D"]], // null = la primera
+    ["A", "D", ["B", "C", "D", "A"]],
+  ])("%s después de %s", (activo, despuesDe, resultado) => {
+    expect(colocarDespues(ABCD, activo, despuesDe)).toEqual(resultado);
+  });
+
+  it("con listas ocultas en medio, solo se mueve la arrastrada", () => {
+    // Columnas visibles: A, B y D (C está oculta). Arrastro D entre A y B:
+    // reordenar() da "después de A", y C se queda detrás de B, donde estaba.
+    const { despuesDe } = reordenar(["A", "B", "D"], "D", "B")!;
+    expect(despuesDe).toBe("A");
+    expect(colocarDespues(ABCD, "D", despuesDe)).toEqual(["A", "D", "B", "C"]);
+  });
+
+  it("no modifica la lista original", () => {
+    const ids = [...ABCD];
+    colocarDespues(ids, "A", "D");
+    expect(ids).toEqual(ABCD);
   });
 });

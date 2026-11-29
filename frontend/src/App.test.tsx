@@ -12,8 +12,9 @@ import {
   respuestaJson,
   respuestaVacia,
 } from "./pruebas/backendFalso";
+import { listaDePrueba } from "./pruebas/datos";
 
-const lista = { id: "lista-1", nombre: "Trabajo", posicion: 0 };
+const lista = listaDePrueba("lista-1", "Trabajo");
 const sinSesion = () => respuestaJson({ detail: "Sesión no iniciada o caducada" }, 401);
 
 /**
@@ -76,7 +77,7 @@ describe("Inicio de sesión", () => {
 
     expect(await screen.findByLabelText("Usuario")).toBeInTheDocument();
     expect(screen.getByLabelText("Contraseña")).toHaveAttribute("type", "password");
-    expect(screen.queryByText("Trabajo")).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Trabajo" })).not.toBeInTheDocument();
   });
 
   it("al entrar se envían usuario y contraseña y se ven las listas", async () => {
@@ -85,7 +86,7 @@ describe("Inicio de sesión", () => {
 
     await escribirCredenciales("mi contraseña");
 
-    expect(await screen.findByText("Trabajo")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Trabajo" })).toBeInTheDocument();
     const [, opciones] = llamadas(fetchFalso, "POST")[0];
     expect(JSON.parse(opciones?.body as string)).toEqual({
       usuario: "yo",
@@ -138,7 +139,7 @@ describe("Sesión caducada", () => {
   it("vuelve al inicio de sesión con su mensaje y, al entrar, a donde estaba", async () => {
     const { estado } = backendConSesion({ conSesion: true });
     pintarApp();
-    await screen.findByText("Trabajo");
+    await screen.findByRole("heading", { name: "Trabajo" });
 
     // La sesión caduca mientras la app está abierta y añado una tarea.
     estado.conSesion = false;
@@ -147,13 +148,13 @@ describe("Sesión caducada", () => {
     expect(await screen.findByRole("status")).toHaveTextContent(
       "Tu sesión ha caducado",
     );
-    expect(screen.queryByText("Trabajo")).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Trabajo" })).not.toBeInTheDocument();
     // No sale el aviso de "No se ha podido guardar": el problema era la sesión.
     expect(screen.queryByText("No se ha podido guardar el cambio")).not.toBeInTheDocument();
 
     await escribirCredenciales();
 
-    expect(await screen.findByText("Trabajo")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Trabajo" })).toBeInTheDocument();
   });
 });
 
@@ -161,13 +162,13 @@ describe("Cerrar sesión", () => {
   it("cierra la sesión en el servidor y vuelve al inicio de sesión", async () => {
     const { fetchFalso } = backendConSesion({ conSesion: true });
     pintarApp();
-    await screen.findByText("Trabajo");
+    await screen.findByRole("heading", { name: "Trabajo" });
 
     await userEvent.click(screen.getByRole("button", { name: "Cerrar sesión" }));
 
     expect(await screen.findByLabelText("Usuario")).toBeInTheDocument();
     expect(llamadas(fetchFalso, "DELETE")).toHaveLength(1);
-    expect(screen.queryByText("Trabajo")).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Trabajo" })).not.toBeInTheDocument();
     // Al cerrar a propósito no se dice que haya caducado.
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
@@ -175,12 +176,12 @@ describe("Cerrar sesión", () => {
   it("al volver a entrar después de cerrar, se piden los datos de nuevo", async () => {
     const { fetchFalso } = backendConSesion({ conSesion: true });
     pintarApp();
-    await screen.findByText("Trabajo");
+    await screen.findByRole("heading", { name: "Trabajo" });
     await userEvent.click(screen.getByRole("button", { name: "Cerrar sesión" }));
 
     await escribirCredenciales();
 
-    expect(await screen.findByText("Trabajo")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Trabajo" })).toBeInTheDocument();
     await waitFor(() =>
       expect(
         fetchFalso.mock.calls.filter(([url]) => url === "/api/lists"),

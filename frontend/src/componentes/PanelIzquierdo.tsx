@@ -1,0 +1,178 @@
+// Panel izquierdo de la pantalla de Tareas (fase 8), como en el boceto:
+// el nombre de la app, todas las listas (con su icono, su color, su contador
+// y el botón para mostrarla u ocultarla), "Nueva lista" y, abajo, "Cerrar
+// sesión".
+//
+// Solo tiene lo que ya funciona (decisión de la fase 8): el selector Tareas /
+// Calendario, Favoritas y Ajustes llegarán en sus fases.
+//
+// Spec: una lista oculta deja de verse como columna, pero sigue aquí.
+import { Check, Eye, EyeOff, LogOut, Plus } from "lucide-react";
+import { useId, useState, type FormEvent } from "react";
+import { useTranslation } from "react-i18next";
+
+import { useCambiarLista, useCrearLista, type Lista } from "../api/listas";
+import { useCerrarSesion } from "../api/sesion";
+import { useTareas } from "../api/tareas";
+import { contarPendientes } from "../utilidades/subtareas";
+import { IconoLista } from "./IconoLista";
+
+type Props = {
+  /** Todas las listas, visibles y ocultas, de izquierda a derecha. */
+  listas: Lista[];
+};
+
+export function PanelIzquierdo({ listas }: Props) {
+  const { t } = useTranslation();
+  const idTitulo = useId();
+
+  return (
+    <aside className="panel">
+      <div className="panel__marca">
+        <span className="panel__logo" aria-hidden="true">
+          <Check size={18} strokeWidth={3} />
+        </span>
+        {t("app.titulo")}
+      </div>
+
+      <nav className="panel__seccion" aria-labelledby={idTitulo}>
+        <p id={idTitulo} className="panel__titulo">
+          {t("panel.listas")}
+        </p>
+        <ul className="panel__listas">
+          {listas.map((lista) => (
+            <FilaLista key={lista.id} lista={lista} />
+          ))}
+        </ul>
+        <NuevaLista />
+      </nav>
+
+      <div className="panel__pie">
+        <BotonCerrarSesion />
+      </div>
+    </aside>
+  );
+}
+
+/** Una lista en el panel: icono, nombre, contador y el ojo. */
+function FilaLista({ lista }: { lista: Lista }) {
+  const { t } = useTranslation();
+  const cambiar = useCambiarLista();
+  const Ojo = lista.visible ? Eye : EyeOff;
+
+  return (
+    <li className={lista.visible ? "panel__lista" : "panel__lista panel__lista--oculta"}>
+      <IconoLista icono={lista.icono} color={lista.color} tamano="pequeno" />
+      <span className="panel__nombre">{lista.nombre}</span>
+      <ContadorLista lista={lista} />
+      <button
+        type="button"
+        className="panel__ojo"
+        // El nombre del botón dice lo que HARÁ: "Ocultar «Casa»".
+        aria-label={t(lista.visible ? "panel.ocultar" : "panel.mostrar", {
+          nombre: lista.nombre,
+        })}
+        title={t(lista.visible ? "panel.ocultar" : "panel.mostrar", { nombre: lista.nombre })}
+        onClick={() => cambiar.mutate({ id: lista.id, cambios: { visible: !lista.visible } })}
+      >
+        <Ojo size={18} aria-hidden="true" />
+      </button>
+    </li>
+  );
+}
+
+/**
+ * Cuántas tareas principales pendientes tiene la lista.
+ *
+ * - Lista visible: se cuentan sus tareas, las mismas que pinta su columna
+ *   (useTareas comparte la caché, así que no hay otra petición). Así el
+ *   número cambia al instante, a la vez que el de la cabecera de la columna.
+ * - Lista oculta: sus tareas no se piden, y se usa el número que manda el
+ *   servidor con la lista (`pendientes`).
+ */
+function ContadorLista({ lista }: { lista: Lista }) {
+  const { t } = useTranslation();
+  const tareas = useTareas(lista.id, lista.visible);
+  const cuantas =
+    lista.visible && tareas.data ? contarPendientes(tareas.data) : lista.pendientes;
+
+  // Se ve solo el número; el lector de pantalla lee "4 pendientes".
+  return (
+    <span className="panel__contador" title={t("listas.pendientes", { count: cuantas })}>
+      <span aria-hidden="true">{cuantas}</span>
+      <span className="solo-lector">{t("listas.pendientes", { count: cuantas })}</span>
+    </span>
+  );
+}
+
+/** Botón "Nueva lista" que se convierte en un pequeño formulario. */
+function NuevaLista() {
+  const { t } = useTranslation();
+  const crear = useCrearLista();
+  const [abierto, setAbierto] = useState(false);
+  const [nombre, setNombre] = useState("");
+
+  function cerrar() {
+    setAbierto(false);
+    setNombre("");
+  }
+
+  function crearLista(evento: FormEvent) {
+    evento.preventDefault();
+    const limpio = nombre.trim();
+    if (!limpio) {
+      return; // spec: nombre vacío → no se crea nada
+    }
+    crear.mutate(limpio);
+    cerrar();
+  }
+
+  if (!abierto) {
+    return (
+      <button type="button" className="panel__nueva" onClick={() => setAbierto(true)}>
+        <Plus size={18} aria-hidden="true" />
+        {t("listas.nueva")}
+      </button>
+    );
+  }
+
+  return (
+    <form className="nueva-lista" onSubmit={crearLista}>
+      <input
+        autoFocus
+        value={nombre}
+        onChange={(evento) => setNombre(evento.target.value)}
+        onKeyDown={(evento) => evento.key === "Escape" && cerrar()}
+        placeholder={t("listas.nombre")}
+        aria-label={t("listas.nombre")}
+        maxLength={100}
+      />
+      <div className="nueva-lista__botones">
+        <button type="button" className="boton-secundario" onClick={cerrar}>
+          {t("listas.cancelar")}
+        </button>
+        <button type="submit" className="boton-principal">
+          {t("listas.crear")}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+/** Cierra la sesión de este dispositivo y vuelve al inicio de sesión. */
+function BotonCerrarSesion() {
+  const { t } = useTranslation();
+  const cerrar = useCerrarSesion();
+
+  return (
+    <button
+      type="button"
+      className="panel__boton-pie"
+      onClick={() => cerrar.mutate()}
+      disabled={cerrar.isPending}
+    >
+      <LogOut size={18} aria-hidden="true" />
+      {t("sesion.cerrar")}
+    </button>
+  );
+}

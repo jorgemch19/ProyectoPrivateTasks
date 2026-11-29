@@ -41,3 +41,23 @@ export function aplicarOrden<T extends { id: string; posicion: number }>(
     return posicion === undefined ? fila : { ...fila, posicion };
   });
 }
+
+/**
+ * Todos los ids con `activo` colocado justo después de `despuesDe` (o el
+ * primero si es null). Es lo mismo que hace el backend (`recolocar`).
+ *
+ * Hace falta cuando solo se arrastra entre ALGUNOS de los elementos: las
+ * columnas son solo las listas visibles, pero las ocultas también tienen su
+ * posición. `reordenar` calcula `despuesDe` con las visibles, y esta función
+ * coloca la lista entre todas, para que las ocultas no se desordenen.
+ */
+export function colocarDespues(
+  ids: readonly string[],
+  activo: string,
+  despuesDe: string | null,
+): string[] {
+  const resto = ids.filter((id) => id !== activo);
+  const sitio = despuesDe === null ? 0 : resto.indexOf(despuesDe) + 1;
+  resto.splice(sitio, 0, activo);
+  return resto;
+}

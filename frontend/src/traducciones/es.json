@@ -3,23 +3,51 @@
     "titulo": "Private Tasks",
     "cargando": "Cargando…"
   },
+  "panel": {
+    "tareas": "Tareas",
+    "listas": "Listas",
+    "ocultar": "Ocultar «{{nombre}}»",
+    "mostrar": "Mostrar «{{nombre}}»"
+  },
   "listas": {
     "nueva": "Nueva lista",
     "nombre": "Nombre de la lista",
     "crear": "Crear",
     "cancelar": "Cancelar",
-    "ninguna": "Todavía no tienes listas. Crea la primera con «Nueva lista».",
+    "ninguna": "Todavía no tienes listas. Crea la primera con «Nueva lista», en el panel izquierdo.",
     "pendientes_one": "{{count}} pendiente",
     "pendientes_other": "{{count}} pendientes",
     "opciones": "Opciones de la lista «{{nombre}}»",
     "renombrar": "Cambiar nombre",
+    "iconoYColor": "Icono y color",
     "eliminar": "Eliminar lista",
     "eliminarTitulo": "¿Eliminar «{{nombre}}»?",
     "eliminarTexto_zero": "La lista está vacía.",
     "eliminarTexto_one": "También se eliminará su única tarea.",
     "eliminarTexto_other": "También se eliminarán sus {{count}} tareas.",
     "eliminarTextoSinNumero": "También se eliminarán todas sus tareas.",
-    "eliminarConfirmar": "Eliminar"
+    "eliminarConfirmar": "Eliminar",
+    "todasOcultas": "Todas tus listas están ocultas. Muéstralas con el ojo del panel izquierdo."
+  },
+  "selector": {
+    "titulo": "Icono y color de «{{nombre}}»",
+    "color": "Color",
+    "buscar": "Buscar icono",
+    "iconos": "Iconos",
+    "sinResultados": "No hay iconos con «{{texto}}»",
+    "hecho": "Hecho"
+  },
+  "colores": {
+    "azul": "Azul",
+    "morado": "Morado",
+    "naranja": "Naranja",
+    "verde": "Verde",
+    "rosa": "Rosa",
+    "turquesa": "Turquesa",
+    "amarillo": "Amarillo",
+    "rojo": "Rojo",
+    "lima": "Lima",
+    "gris": "Gris"
   },
   "tareas": {
     "anadir": "Añadir tarea",

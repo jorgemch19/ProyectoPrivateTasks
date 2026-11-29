@@ -29,12 +29,26 @@ export function tareaDePrueba(titulo: string, cambios: Partial<Tarea> = {}): Tar
 /**
  * Una lista con valores por defecto: listaDePrueba("lista-2", "Casa")
  * Ordenada por fecha: listaDePrueba("lista-2", "Casa", 0, "fecha")
+ * Oculta y con 3 pendientes: listaDePrueba("lista-2", "Casa", 0, "manual",
+ *   { visible: false, pendientes: 3 })
  */
 export function listaDePrueba(
   id: string,
   nombre: string,
   posicion = 0,
   modo_orden: ModoOrden = "manual",
+  cambios: Partial<Lista> = {},
 ): Lista {
-  return { id, nombre, posicion, modo_orden, actualizada_en: "2026-11-20T10:00:00Z" };
+  return {
+    id,
+    nombre,
+    posicion,
+    modo_orden,
+    icono: "list-checks",
+    color: "azul",
+    visible: true,
+    pendientes: 0,
+    actualizada_en: "2026-11-20T10:00:00Z",
+    ...cambios,
+  };
 }

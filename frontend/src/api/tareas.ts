@@ -11,8 +11,11 @@ import { useTranslation } from "react-i18next";
 
 import { useAvisos } from "../componentes/Aviso";
 import { ordenarTareas } from "../utilidades/ordenarTareas";
+import { claveListas, claveTareas } from "./claves";
 import { ErrorApi, peticion } from "./cliente";
 import type { Lista } from "./listas";
+
+export { claveTareas };
 
 export type Tarea = {
   id: string;
@@ -110,12 +113,16 @@ export function quitarConSubtareas(tareas: readonly Tarea[], id: string): Tarea[
   return tareas.filter((tarea) => tarea.id !== id && tarea.tarea_padre_id !== id);
 }
 
-export const claveTareas =(listaId: string) => ["tareas", listaId] as const;
-
-export function useTareas(listaId: string) {
+/**
+ * Las tareas de una lista. Con `activa: false` no se piden al servidor
+ * (el panel izquierdo no las pide para las listas ocultas), pero si ya
+ * estaban en la caché, se devuelven.
+ */
+export function useTareas(listaId: string, activa = true) {
   return useQuery({
     queryKey: claveTareas(listaId),
     queryFn: () => peticion<Tarea[]>("GET", `/lists/${listaId}/tasks`),
+    enabled: activa,
   });
 }
 
@@ -288,10 +295,13 @@ export function useMoverTarea(listaId: string) {
           listas: [tarea.lista_id, destino.id],
         }),
       ),
+    // También las listas: si el destino es una lista oculta, su contador del
+    // panel viene del servidor (ver ContadorLista en PanelIzquierdo.tsx).
     onSettled: (_respuesta, _error, { destino }) =>
       Promise.all([
         clienteQuery.invalidateQueries({ queryKey: claveTareas(listaId) }),
         clienteQuery.invalidateQueries({ queryKey: claveTareas(destino.id) }),
+        clienteQuery.invalidateQueries({ queryKey: claveListas }),
       ]),
   });
   return mutacion;
@@ -331,10 +341,13 @@ export function useDeshacerTarea() {
         avisarError(() => mutacion.mutate(variables));
       }
     },
+    // Y las listas: deshacer "mover" cambia el contador de una lista que
+    // puede estar oculta (como en useMoverTarea).
     onSettled: (_respuesta, _error, { listas }) =>
-      Promise.all(
-        listas.map((id) => clienteQuery.invalidateQueries({ queryKey: claveTareas(id) })),
-      ),
+      Promise.all([
+        ...listas.map((id) => clienteQuery.invalidateQueries({ queryKey: claveTareas(id) })),
+        clienteQuery.invalidateQueries({ queryKey: claveListas }),
+      ]),
   });
   return mutacion;
 }
