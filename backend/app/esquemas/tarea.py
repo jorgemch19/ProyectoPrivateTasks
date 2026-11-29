@@ -137,3 +137,14 @@ class TareaLeer(BaseModel):
     # La "versión" de la tarea: cambia cada vez que se guarda un cambio.
     # Sirve para deshacer solo si nadie la ha cambiado después.
     actualizada_en: datetime
+
+
+class TareaEncontrada(TareaLeer):
+    """Una tarea de Favoritas o de la búsqueda (fase 9).
+
+    Lo mismo que TareaLeer ("hereda" todos sus campos) y, además, el título
+    de su tarea padre. Así una subtarea puede mostrar "de: Preparar examen"
+    sin que el frontend tenga que pedir las tareas de su lista.
+    """
+
+    padre_titulo: str | None = None

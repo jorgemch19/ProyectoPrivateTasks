@@ -585,3 +585,35 @@ Lo que voy aprendiendo en cada fase, explicado con palabras sencillas.
 - **`white-space: pre-line`.** Respeta los saltos de línea que escribiste en la descripción, pero sigue juntando los espacios repetidos.
 - **El grosor de la letra.** Una letra variable admite cualquier grosor entre 1 y 1000: 400 es el normal, 500 un poco más marcado (los títulos) y 600 seminegrita (el título de la tarea desplegada y las etiquetas).
 - **Lo que una prueba no puede ver.** jsdom no pinta, así que no sabe si el texto ocupa dos líneas. La prueba comprueba lo que sí se puede (que la descripción va entera) y el corte se mira en el navegador.
+
+## Fase 9A — Favoritas y búsqueda (backend)
+
+### Base de datos
+
+- **Extensiones de PostgreSQL.** PostgreSQL trae añadidos que no están encendidos hasta que se piden. `unaccent` es uno: da la función `unaccent('Ética') = 'Etica'`. La migración 0007 no toca ninguna tabla, solo ejecuta `CREATE EXTENSION IF NOT EXISTS unaccent`. Como viene dentro de la imagen `postgres:17-alpine`, no hay que instalar nada.
+- **Una migración se aplica al arrancar.** En `compose.yml`, el backend arranca con `alembic upgrade head && uvicorn …`. `--reload` recarga el código Python al guardar, pero no vuelve a lanzar Alembic. Por eso, tras añadir una migración, hay que reiniciar el contenedor (`docker compose restart backend`).
+
+### Buscar texto en SQL
+
+- **`LIKE` e `ILIKE`.** `titulo LIKE '%examen%'` es "el título contiene «examen»": `%` significa "cualquier texto, también nada". `ILIKE` hace lo mismo sin distinguir mayúsculas. Con `unaccent` a los dos lados, tampoco distingue tildes: `unaccent(titulo) ILIKE unaccent('%etica%')`.
+- **Escapar los comodines.** En un patrón, `%` y `_` son comodines (`_` es "una letra cualquiera"). Si buscas «100%» tal cual, también encontrarías «1000 euros». `escapar_like` pone una `\` delante de cada uno («esto va tal cual») y `escape="\\"` le dice a PostgreSQL cuál es ese carácter.
+- **Lo que escribes nunca se pega al SQL.** SQLAlchemy envía el texto buscado como un parámetro aparte, no metido dentro de la orden SQL. Así, buscar `'; DROP TABLE tareas; --` solo busca ese texto (esto evita la llamada "inyección SQL").
+
+### Consultas con varias tablas
+
+- **`join` y `outerjoin`.** `join(Lista, …)` une cada tarea con su lista: así se dejan fuera las tareas de una lista borrada y se ordena por el orden de las listas. `outerjoin(Padre, …)` trae el título de la tarea padre **si la tiene**; un `join` normal dejaría fuera las tareas principales, que no tienen padre.
+- **Una tabla unida consigo misma (`aliased`).** La tarea padre es otra fila de la misma tabla `tareas`. Para unir la tabla consigo misma, SQL necesita dos nombres; `aliased(Tarea, name="padre")` crea el segundo.
+- **Elegir columnas sueltas.** `select(Tarea, Padre.titulo)` devuelve parejas: la tarea entera y solo el título de su padre. `add_columns(Lista.modo_orden)` añade una columna más a una consulta ya hecha.
+- **`nulls_last()`.** Al ordenar de mayor a menor (`desc`), PostgreSQL pone los vacíos (NULL) primero. `nulls_last()` los manda al final.
+- **Ordenar en SQL y después en Python.** SQL decide qué entra en los 100 resultados (primero las pendientes; de las completadas, las más recientes) y el orden de las listas. Dentro de cada lista se reutiliza `ordenar_tareas`, la misma función que ordena la columna: así una lista por fecha sale por fecha, sin repetir la regla.
+
+### API
+
+- **Parámetros en la dirección.** `GET /api/tasks/search?q=examen`: lo que va después de `?` son parámetros de consulta. En FastAPI, `q: Annotated[str, Query(max_length=500)]` lo lee de ahí (y no del cuerpo), y como no tiene valor por defecto, es obligatorio: sin `q`, 422.
+- **Un esquema que hereda de otro.** `class TareaEncontrada(TareaLeer)` tiene todos los campos de `TareaLeer` más `padre_titulo`. `model_copy(update=…)` hace una copia con ese campo cambiado.
+- **Las direcciones fijas, antes que las variables.** `/tasks/favorites` y `/tasks/search` van antes que `/tasks/{tarea_id}` en `rutas/tareas.py`. FastAPI prueba las direcciones en orden, y si un día hubiera un `GET /tasks/{tarea_id}`, "favorites" se tomaría por un id.
+
+### Pruebas
+
+- **`monkeypatch`.** Cambia algo solo durante una prueba y lo deja como estaba al terminar. Con `monkeypatch.setattr(vistas, "MAXIMO_RESULTADOS", 3)` se prueba el límite con 4 tareas, en vez de crear 101.
+- **`params=` en el cliente de pruebas.** `cliente.get(url, params={"q": "100%"})` construye `?q=100%25` como lo haría el navegador. Escribir la dirección a mano con `%` o tildes daría una dirección mal formada.

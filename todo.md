@@ -231,8 +231,30 @@ Decisiones: una selección de unos 200 iconos de Lucide con palabras de búsqued
 
 ## Fase 9 — Favoritas y búsqueda
 
-- [ ] Vista de Favoritas
-- [ ] Búsqueda por título
+Decisiones: la pantalla en la que estás se guarda en la dirección (`#favoritas`), con código propio y sin librería; en Favoritas, las completadas van en «Completadas (n)» plegada y el contador del panel cuenta solo las pendientes; al pulsar una tarea de Favoritas o de Búsqueda, se despliega ahí mismo; la búsqueda no distingue mayúsculas ni tildes; el texto buscado no se guarda en la dirección.
+
+### 9A — Backend: favoritas y búsqueda
+
+- [x] Extensión `unaccent` de PostgreSQL (migración 0007)
+- [x] Favoritas de todas las listas (`GET /api/tasks/favorites`): también las de listas ocultas y las completadas; pendientes primero, la marcada más recientemente primero
+- [x] Búsqueda por título (`GET /api/tasks/search?q=`): sin mayúsculas ni tildes, % y _ como letras normales; listas ocultas y completadas; como mucho 100
+- [x] Cada tarea con `padre_titulo` (para el «de: …» de las subtareas)
+- [x] Pruebas automáticas (backend: 250 con pytest, 36 de ellas nuevas)
+- [ ] Probarlo con peticiones HTTP reales y hacer commit
+
+### 9B — Frontend: navegación y vista Favoritas
+
+- [ ] Pantalla en la dirección (`#favoritas`) con `useVista()`: recargar y Atrás funcionan
+- [ ] Panel: Tareas y Favoritas (con contador de pendientes)
+- [ ] Vista Favoritas: cada tarea con su lista, Completadas (n) y estado vacío
+- [ ] Completar, quitar la estrella, desplegar, eliminar y mover desde Favoritas, con cambio optimista
+- [ ] Pruebas automáticas
+- [ ] Probarlo y hacer commit
+
+### 9C — Frontend: búsqueda
+
+- [ ] Campo «Buscar tareas» en la cabecera, con espera de 300 ms, X y Escape
+- [ ] Resultados con su lista; las completadas en Completadas (n) abierta; estado vacío
 - [ ] Pruebas automáticas
 - [ ] Probarlo, hacer commit y actualizar el VPS
 

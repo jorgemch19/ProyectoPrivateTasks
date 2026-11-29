@@ -115,6 +115,8 @@ El frontend y el backend se hablan con **peticiones HTTP**. Cada petición es un
 | `POST /api/lists/{id}/undo` | Deshace el borrado de una lista (fase 6) o el paso a orden manual (fase 7) |
 | `POST /api/tasks/{id}/reorder` | Coloca la tarea debajo de otra al arrastrarla (fase 7) |
 | `POST /api/lists/{id}/reorder` | Coloca la columna a la derecha de otra al arrastrarla (fase 7) |
+| `GET /api/tasks/favorites` | Las favoritas de todas las listas, también de las ocultas (fase 9) |
+| `GET /api/tasks/search?q=texto` | Busca por título en todas las listas, sin mayúsculas ni tildes (fase 9) |
 
 (La lista completa se irá definiendo fase a fase. FastAPI genera sola una página de documentación en `/api/docs` donde se pueden probar todas.)
 
@@ -252,6 +254,14 @@ Los 5 segundos del aviso son cosa de la pantalla. El backend no pone límite de 
 - **Subtareas dentro de la tarea desplegada** (8D): `GrupoTareas` prepara la lista de subtareas (con su `SortableContext`) y, si la tarea está desplegada, se la pasa a la fila (`subtareas`) en vez de pintarla debajo. `DetalleTarea` la pone bajo «Subtareas», encima de «Añadir subtarea». Como sigue estando dentro del mismo `<li>` del grupo, las subtareas se pueden seguir arrastrando.
 - **Iconos de Lucide** también en la estrella (rellena si es favorita), los menús ⋮ y ⇅, la fecha (calendario) y la flecha de Completadas. La casilla de hecha sigue siendo un `<input type="checkbox">`, pintado redondo con CSS (`appearance: none`).
 
+### Favoritas y búsqueda (fase 9)
+
+**Por qué las pide al servidor.** El navegador solo tiene en su caché las tareas de las listas visibles (las de las ocultas no se piden). Favoritas y Búsqueda incluyen también las listas ocultas, así que las dos preguntan al backend. Las reglas están en `backend/app/servicios/vistas.py`.
+
+- **`GET /api/tasks/favorites`** (`listar_favoritas`): las tareas con `favorita` de todas las listas. Primero las pendientes y después las completadas; dentro de cada grupo, por `favorita_en`, de la más reciente a la más antigua (spec, «Orden: Favoritas»).
+- **`GET /api/tasks/search?q=texto`** (`buscar_tareas`): las tareas cuyo título contiene el texto, también en listas ocultas y entre las completadas. No distingue mayúsculas (`ILIKE`) ni tildes (`unaccent`, una extensión de PostgreSQL que activa la migración 0007). `%` y `_` se buscan como letras normales (`escapar_like`). Primero las pendientes, en el orden de las listas y, dentro de cada una, como en su columna (se reutiliza `ordenar_tareas`). Después las completadas, la más reciente primero. Como mucho 100 resultados; un `q` vacío da un 422.
+- Las dos dejan fuera lo borrado (tareas borradas y tareas de listas borradas) y responden con `TareaEncontrada`: los campos de siempre más `padre_titulo`, para que una subtarea muestre «de: …» sin pedir su lista. El título del padre sale en la misma consulta, uniendo la tabla `tareas` consigo misma (`aliased`).
+
 ### Sin conexión (fase 14)
 
 - El **service worker** guarda en el móvil los archivos de la app, para que abra aunque no haya red.
@@ -382,3 +392,11 @@ Aprobadas el 29 de noviembre de 2026, con el plan de la Fase 8:
 11. **Una selección de unos 200 iconos de Lucide con palabras en español**, en lugar de los ~1.600 que solo se pueden buscar por su nombre en inglés.
 12. **El panel izquierdo solo tiene lo que ya funciona.** Calendario, Favoritas, Ajustes e Importar aparecen en sus fases, sin botones que no hacen nada.
 13. **El color de una lista se guarda por su nombre**, no por su tono (ver «Icono, color y listas ocultas»).
+
+Aprobadas el 29 de noviembre de 2026, con el plan de la Fase 9:
+
+14. **La pantalla en la que estás se guarda en la dirección** (`…/#favoritas`), con código propio y sin librería (en lugar de react-router). Al recargar o al caducar la sesión vuelves a la misma pantalla, y el botón Atrás funciona.
+15. **En Favoritas, las completadas van en «Completadas (n)», plegada**, como en las columnas. El contador del panel cuenta solo las pendientes.
+16. **Al pulsar una tarea de Favoritas o de Búsqueda, se despliega en ese mismo sitio**, sin ir a su columna.
+17. **La búsqueda no distingue mayúsculas ni tildes** (extensión `unaccent` de PostgreSQL).
+18. **El texto de la búsqueda no se guarda en la dirección**: al recargar, el buscador sale vacío.

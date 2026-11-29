@@ -3,7 +3,7 @@
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
 from app.basedatos import obtener_sesion
@@ -14,16 +14,58 @@ from app.esquemas.tarea import (
     TareaCambiar,
     TareaCrear,
     TareaDeshacer,
+    TareaEncontrada,
     TareaLeer,
     TareaMover,
     TareaReordenar,
 )
 from app.esquemas.lista import ListaLeer
-from app.servicios import deshacer, tareas
+from app.servicios import deshacer, tareas, vistas
 
 router = APIRouter(prefix="/tasks", tags=["tareas"])
 
 SesionBD = Annotated[Session, Depends(obtener_sesion)]
+
+
+def _con_padre(filas: list[vistas.TareaConPadre]) -> list[TareaEncontrada]:
+    """Junta cada tarea con el título de su tarea padre en una sola respuesta."""
+    return [
+        TareaEncontrada.model_validate(tarea).model_copy(
+            update={"padre_titulo": padre}
+        )
+        for tarea, padre in filas
+    ]
+
+
+# --- Fase 9: tareas de todas las listas ---
+
+
+@router.get("/favorites", response_model=list[TareaEncontrada])
+def ver_favoritas(sesion: SesionBD):
+    """Las favoritas de todas las listas (también de las ocultas).
+
+    Primero las pendientes y después las completadas; en cada grupo, la
+    marcada como favorita más recientemente, primero.
+    """
+    return _con_padre(vistas.listar_favoritas(sesion))
+
+
+@router.get("/search", response_model=list[TareaEncontrada])
+def buscar(
+    sesion: SesionBD,
+    # "?q=examen" en la dirección. Query(...) dice que viene de ahí, no del
+    # cuerpo. Es obligatorio; vacío o solo con espacios → 422.
+    q: Annotated[str, Query(max_length=500)],
+):
+    """Las tareas cuyo título contiene `q`, sin mayúsculas ni tildes.
+
+    En todas las listas (también las ocultas) y también las completadas.
+    Como mucho 100.
+    """
+    return _con_padre(vistas.buscar_tareas(sesion, q))
+
+
+# --- Una tarea ---
 
 
 @router.post("", response_model=TareaLeer, status_code=status.HTTP_201_CREATED)
