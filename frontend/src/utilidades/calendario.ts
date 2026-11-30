@@ -205,6 +205,13 @@ export const ETIQUETAS_MES = 3;
 export const ETIQUETAS_SEMANA = 10;
 
 /**
+ * En el mes del móvil (14B): ninguna. Una casilla mide unos 50 px de ancho,
+ * y una etiqueta ahí no deja leer nada: solo se ven los iconos de colores y
+ * "+N". Para leer las tareas, se abre el día.
+ */
+export const ETIQUETAS_MOVIL = 0;
+
+/**
  * Reparte las tareas de un día entre etiquetas y "el resto" (spec: "si en
  * un día no caben todas, se ven las que caben y el resto como iconos de
  * colores con un indicador +N"). Con 5 tareas y sitio para 3, como el 13 del
@@ -214,8 +221,10 @@ export function repartirDia<T>(tareas: readonly T[], caben: number) {
   if (tareas.length <= caben) {
     return { etiquetas: [...tareas], resto: [] as T[] };
   }
-  // Una etiqueta menos: su sitio es para la fila de iconos y "+N".
-  return { etiquetas: tareas.slice(0, caben - 1), resto: tareas.slice(caben - 1) };
+  // Una etiqueta menos: su sitio es para la fila de iconos y "+N". Si no
+  // cabe ninguna (el mes del móvil), todas van al resto.
+  const cuantas = Math.max(caben - 1, 0);
+  return { etiquetas: tareas.slice(0, cuantas), resto: tareas.slice(cuantas) };
 }
 
 /** Formatea un día con Intl, en el idioma de la app. */

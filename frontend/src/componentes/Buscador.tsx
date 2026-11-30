@@ -11,9 +11,11 @@ import { useTranslation } from "react-i18next";
 type Props = {
   texto: string;
   onCambiar: (texto: string) => void;
+  /** Fase 14A: en el móvil se abre con la lupa, y el cursor ya está dentro. */
+  autoFocus?: boolean;
 };
 
-export function Buscador({ texto, onCambiar }: Props) {
+export function Buscador({ texto, onCambiar, autoFocus = false }: Props) {
   const { t } = useTranslation();
   const campo = useRef<HTMLInputElement>(null);
 
@@ -30,6 +32,7 @@ export function Buscador({ texto, onCambiar }: Props) {
       <Search className="buscador__lupa" size={16} aria-hidden="true" />
       <input
         ref={campo}
+        autoFocus={autoFocus}
         type="search"
         className="buscador__campo"
         value={texto}

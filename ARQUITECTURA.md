@@ -83,7 +83,7 @@ Solo Caddy está expuesto a internet (puertos 80 y 443); en EasyPanel, delante d
 | **Lucide** (`lucide-react` 1.72) | Colección grande de iconos libres (fase 8). La app usa una selección de 229 para las listas, con palabras de búsqueda en español (`utilidades/iconos.ts`), y algunos más para los botones (ojo, más, cerrar sesión). Como cada icono se importa por su nombre, en la app solo entran los que se usan. |
 | **Intl** (viene con el navegador) | Calcular y mostrar fechas: "Hoy", "Mañana", "Hace 3 días", con la zona horaria de Ajustes. Sustituye a date-fns, que se había previsto: no hace falta instalar nada y ya sabe inglés (ver apartado 8). |
 | **Fontsource** (`@fontsource-variable/google-sans-flex` 5.3.2) | La letra de la app, Google Sans Flex (licencia libre OFL), servida desde mi propio servidor, en vez de cargarla de Google Fonts. Así el navegador no avisa a Google cada vez que abro la app. Va dividida por alfabetos: el navegador solo descarga la parte latina (unos 50 KB). |
-| **vite-plugin-pwa** | Convierte la web en instalable y crea el *service worker* que la hace funcionar sin conexión (fase 14). |
+| **vite-plugin-pwa** (2.0.0, de desarrollo) | Convierte la web en instalable (fase 14C): al compilar crea el manifiesto y el *service worker* (con Workbox) que guarda la app en el móvil. Solo se usa al compilar; al navegador llega el código que genera. Los iconos se crearon una vez con `@vite-pwa/assets-generator` (con `npx`, sin instalarlo). |
 | **Vitest + Playwright** | Pruebas del frontend: Vitest para piezas sueltas y Playwright para los recorridos completos en un navegador real (fase 15). |
 
 **En el despliegue**
@@ -376,9 +376,37 @@ Los 5 segundos del aviso son cosa de la pantalla. El backend no pone límite de 
 - **El nombre** («Chrome en Windows», `utilidades/dispositivo.ts`) sale del User-Agent buscando unas palabras clave, sin librería. El orden importa: Edge, Opera y Samsung Internet dicen también «Chrome», Android dice «Linux» y el iPhone dice «Mac OS X». El texto completo se ve al pasar el ratón sobre el nombre.
 - **El último uso**: «Activo ahora» si fue hace menos de 5 minutos; si no, «Último uso: 27 nov 2026, 10:00», en la zona horaria de la app. Es un instante en UTC, no una fecha «de reloj» como las de las tareas, así que sí se convierte a la zona.
 
-### Sin conexión (fase 14)
+### Móvil, instalable y sin conexión (fase 14)
 
-- El **service worker** guarda en el móvil los archivos de la app, para que abra aunque no haya red.
+**Qué es «móvil» (14A).** Una pantalla de menos de 768 px de ancho (decisión 41), sea cual sea el aparato. El mismo número está en dos sitios: el `@media (max-width: 767px)` de `estilos.css`, que cambia el aspecto, y `CONSULTA_MOVIL` en `utilidades/pantalla.ts`, para lo que el CSS no puede hacer. `useEsMovil()` pregunta con `matchMedia` y se suscribe con `useSyncExternalStore` (como el reloj): al girar el móvil o estrechar la ventana, la pantalla cambia sola. El navegador de las pruebas no tiene `matchMedia`, así que allí es escritorio, y las pruebas del móvil (`pantallas/Movil.test.tsx`) le ponen uno de mentira.
+
+**Una lista cada vez (14A).** Las columnas son las de siempre, en la misma fila con desplazamiento horizontal. En el móvil, el CSS hace cada columna casi tan ancha como la pantalla (la siguiente asoma, como en el boceto) y añade **`scroll-snap`**: al soltar el dedo, el navegador "encaja" la columna más cercana, y `scroll-snap-stop: always` impide saltarse una con un deslizamiento rápido. Deslizar es del navegador: no hay librería ni código de gestos.
+
+- **Qué columna se ve.** `PantallaTareas` escucha el `scroll` de la fila (solo en el móvil) y lo convierte en un número con `columnaActual(desplazado, paso, total)`: el paso es lo que hay de una columna a la siguiente, medido en pantalla. Con ese número, la cabecera enseña la lista que se ve.
+- **Ir a una columna** (un punto o una lista del menú): `irAColumna` guarda a cuál ir y, cuando las columnas ya están en pantalla (si venías de Favoritas, aún no lo están), un efecto la trae con `scrollIntoView`. Con «reducir movimiento», sin animación.
+- **La cabecera del boceto** (`componentes/CabeceraMovil.tsx`): ☰, la lista que se ve (su icono y su nombre, en el `<h1>`), un punto por lista visible (el de la que ves, con `aria-current`) y la lupa, que abre el `Buscador` de siempre a todo el ancho. La flecha ← lo cierra y borra la búsqueda. En las demás pantallas, su título; en Ajustes, sin lupa. Lleva `key={vista}`: al cambiar de pantalla, la lupa vuelve a estar cerrada.
+- **La columna en el móvil** no repite su icono ni su nombre (están arriba): su cabecera es «4 pendientes · Orden manual» con ⇅ y ⋮. El nombre sigue ahí, escondido, para el lector de pantalla. **No se arrastra** (decisión 39: `useSortable({ disabled })`, sin asa): deslizar el dedo de lado cambia de lista. Las tareas sí, con la pulsación larga de siempre (250 ms), que no choca con deslizar porque un dedo que se mueve antes de tiempo cancela el arrastre.
+
+**El panel como menú (14A).** En el móvil, `PanelIzquierdo` solo existe mientras el menú está abierto. Con `onCerrarMenu`, el mismo panel se pinta como ventana (`role="dialog"`) que entra desde la izquierda sobre un fondo oscuro. Se cierra con su X, con Escape, tocando el fondo o al elegir una pantalla; el foco empieza en la X, no sale del menú con Tab y, al cerrar, vuelve a ☰. Con `onIrALista`, el nombre de cada lista **visible** es un botón que lleva a su columna (decisión 43); las ocultas no tienen columna a la que ir.
+
+**Calendario, Favoritas y Ajustes en el móvil (14B).** Lo justo para que quepan sin desplazamiento lateral (decisión 40):
+
+- **El mes**: siete columnas de unos 50 px. Ahí una etiqueta con texto no deja leer nada, así que en el móvil no cabe ninguna (`ETIQUETAS_MOVIL = 0`, en `utilidades/calendario.ts`): `repartirDia` manda todas las tareas al "resto", y la casilla enseña sus iconos de colores y «+N». Para leerlas, se abre el día.
+- **La semana**, en filas: la misma tabla, pero el CSS convierte la fila de siete casillas en siete filas (`display: block` y `grid`), con «LUN 30» a la izquierda y las etiquetas a la derecha. Ese «LUN» es `nombreCorto`, que `DiaCalendario` pinta siempre dentro del botón del día y el CSS solo enseña aquí.
+- **La vista de día** (`PanelDia`) ocupa toda la pantalla (`position: fixed`) y se porta como ventana: `role="dialog"`, el foco empieza en la X, Tab no sale de ella y Escape la cierra. Va por debajo del aviso de abajo, para que el Deshacer de una tarea completada ahí se vea. Al cerrarla (en el móvil y en el ordenador), el foco vuelve al número del día.
+- **La trampa de foco** del menú y de la vista de día es la misma (`utilidades/foco.ts`): `atraparFoco` y `escapeParaLaVentana`, que no cierra la ventana si Escape ya lo ha usado otra cosa de dentro (un menú ⋮, que lo marca con `preventDefault`) o si se pulsó en un campo de texto.
+- **Ajustes**: el desplegable de la zona, a todo el ancho. Favoritas ya cabía (una sola tarjeta).
+
+**Instalable (14C).** Chrome ofrece «Instalar app» cuando la web tiene un **manifiesto**, un **service worker** y HTTPS. Los dos primeros los crea `vite-plugin-pwa` al compilar (`vite.config.ts`); el HTTPS ya lo ponían EasyPanel o Caddy.
+
+- **El manifiesto** (`manifest.webmanifest`, enlazado desde `index.html` al compilar): nombre «Private Tasks», `display: "standalone"` (ventana propia, sin barra del navegador), `start_url: "/"`, el verde de la app y los iconos. Los iconos salen de `public/icono.svg` (la ✓ del panel): uno normal con esquinas redondas y otro *maskable*, con fondo verde entero y margen, que Android recorta en círculo sin comerse la ✓. Se crearon una vez (`pwa-assets.config.ts`) y van en el repositorio.
+- **El service worker** (`sw.js`, hecho con Workbox): al instalarse guarda en el móvil ("precaché") el HTML, el JS, el CSS, los iconos y la letra (solo los alfabetos latinos): 14 archivos, unos 675 KB. Cualquier dirección de la app abre `index.html` desde ahí, también sin red. **`/api` queda fuera** (`navigateFallbackDenylist`): los datos no los guarda el service worker, sino TanStack Query (14D). En desarrollo está apagado.
+- **Caddy no cambia.** `sw.js` y el manifiesto están fuera de `/assets`, así que ya se servían con `no-cache` (el navegador pregunta siempre si han cambiado), y Caddy ya conoce el tipo `application/manifest+json`.
+- **Versiones nuevas** (decisión 38): `registerType: "prompt"`. Al abrir la app (y cada hora, si se queda abierta), el navegador mira si `sw.js` ha cambiado. Si sí, instala el nuevo, pero lo deja **esperando** mientras la versión vieja esté en uso. `AvisoActualizar` (con `useRegisterSW`, montado en `main.tsx` para que salga también antes de entrar) enseña arriba «Hay una versión nueva · Actualizar»; al pulsarlo, el nuevo toma el control y la página se recarga. «Ahora no» lo esconde hasta la próxima vez.
+- **En las pruebas**, el navegador de mentira no tiene service worker: `virtual:pwa-register/react` se sustituye por `pruebas/registroFalso.ts` (alias en `vite.config.ts`), con el que cada prueba dice si hay una versión nueva.
+
+**Lo que queda (14D).**
+
 - TanStack Query guarda una copia de las últimas tareas en **IndexedDB** (una pequeña base de datos del navegador). Sin conexión se muestran desde ahí, en solo lectura y con el aviso.
 
 ## 5. Cómo se guardan los datos (resumen)
@@ -454,6 +482,8 @@ ProyectoPrivateTasks/
 │   ├── tests/               ← pruebas con pytest
 │   └── Dockerfile
 ├── frontend/
+│   ├── public/              ← el icono de la app (icono.svg) y sus PNG; se copian tal cual
+│   ├── pwa-assets.config.ts ← cómo crear los PNG del icono (fase 14C)
 │   ├── src/
 │   │   ├── pantallas/       ← Tareas, Calendario, Ajustes, Inicio de sesión
 │   │   ├── componentes/     ← piezas reutilizables (Columna, Tarea, Aviso...)
@@ -544,3 +574,12 @@ Aprobadas el 29 de noviembre de 2026, con el plan de la Fase 12:
 Aprobada el 30 de noviembre de 2026:
 
 37. **Sin importar ni exportar.** Se descarta la fase 13: la app no importa desde Google Takeout ni exporta a JSON. En el spec pasa a «Fuera del proyecto». Las fases siguientes conservan su número.
+
+Aprobadas el 30 de noviembre de 2026, con el plan de la Fase 14:
+
+38. **Una versión nueva avisa con «Hay una versión nueva · Actualizar»**: la app recarga cuando tú lo pulsas, no sola, para no cortar lo que estés escribiendo.
+39. **En el móvil, las columnas no se arrastran**: deslizar el dedo de lado solo cambia de lista. Las tareas sí se arrastran, con una pulsación larga.
+40. **El calendario y Ajustes, adaptados lo justo** para caber en el móvil sin desplazamiento lateral.
+41. **«Móvil» = una pantalla de menos de 768 px de ancho**, sea cual sea el aparato.
+42. **Servidor inaccesible con datos guardados = sin conexión**: el mismo modo solo lectura con su aviso, aunque el móvil tenga red (wifi sin internet, VPS caído).
+43. **En el menú del móvil, pulsar una lista visible lleva a su columna.**

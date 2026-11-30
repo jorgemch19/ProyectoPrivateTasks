@@ -4,6 +4,7 @@ import { cleanup } from "@testing-library/react";
 import { afterEach, vi } from "vitest";
 
 import i18n from "../traducciones/i18n";
+import { actualizarFalso, simularVersionNueva } from "./registroFalso";
 import { ponerZonaHoraria } from "../utilidades/zona";
 
 // Fase 12: el navegador de las pruebas (jsdom) dice que prefiere inglés.
@@ -31,4 +32,7 @@ afterEach(() => {
   document.documentElement.lang = "es";
   // Y la zona horaria (12D): vuelve a la de este dispositivo.
   ponerZonaHoraria(null);
+  // Fase 14C: sin versión nueva esperando, y sin llamadas de antes.
+  simularVersionNueva(false);
+  actualizarFalso.mockClear();
 });

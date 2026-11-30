@@ -393,12 +393,46 @@ Descartada el 30 de noviembre de 2026: sin importación ni exportación (ver «F
 
 ## Fase 14 — Móvil e instalable
 
-- [ ] Una lista cada vez y deslizar entre listas
-- [ ] Panel izquierdo como menú en el móvil
-- [ ] Instalable en Android
-- [ ] Solo lectura sin conexión
-- [ ] Mensaje de servidor inaccesible
-- [ ] Probarlo en el móvil, hacer commit y actualizar el VPS
+Decisiones: una versión nueva avisa con «Actualizar» (no recarga sola); en el móvil las columnas no se arrastran (las tareas, sí); calendario y Ajustes, adaptados lo justo; «móvil» = menos de 768 px de ancho; servidor inaccesible con datos guardados = sin conexión; en el menú del móvil, pulsar una lista lleva a ella.
+
+### 14A — Tareas en el móvil
+
+- [x] `useEsMovil()` y `columnaActual()` (`utilidades/pantalla.ts`)
+- [x] Una lista cada vez, deslizando de lado (`scroll-snap`, sin librería); la siguiente asoma
+- [x] Cabecera del boceto (`CabeceraMovil`): ☰, la lista que se ve, puntos y lupa
+- [x] Panel izquierdo como menú: X, Escape, tocar fuera o elegir pantalla lo cierran; pulsar una lista visible lleva a ella
+- [x] Las columnas no se arrastran en el móvil; las tareas, sí
+- [x] Pruebas automáticas (frontend: 501 con Vitest, 19 de ellas nuevas)
+- [x] Probarlo en un navegador real (Chromium en modo móvil, con eventos de dedo; sesión temporal, borrada al acabar)
+- [ ] Hacer commit
+
+### 14B — Calendario, Favoritas y Ajustes en el móvil
+
+- [x] Favoritas y Ajustes caben (el desplegable de la zona, a todo el ancho)
+- [x] Mes con iconos de colores y «+N» (`ETIQUETAS_MOVIL`); semana en filas con «LUN 30»
+- [x] Vista de día a pantalla completa, como ventana (foco en la X, Escape, el foco vuelve al día)
+- [x] Trampa de foco común (`utilidades/foco.ts`) para el menú y la vista de día
+- [x] Pruebas automáticas (frontend: 506 con Vitest, 5 de ellas nuevas)
+- [x] Probarlo en un navegador real (Chromium en modo móvil y de escritorio)
+- [ ] Hacer commit
+
+### 14C — Instalable
+
+- [x] Icono de la app (`public/icono.svg`) y sus PNG, normal y *maskable* (generados una vez con `npx`)
+- [x] Manifiesto y *service worker* (`vite-plugin-pwa` 2.0.0), sin guardar `/api`; apagado en desarrollo
+- [x] Aviso «Hay una versión nueva · Actualizar» (busca versiones al abrir y cada hora)
+- [x] `DESPLIEGUE.md`: qué pasa en el móvil al actualizar
+- [x] Pruebas automáticas (frontend: 509 con Vitest, 3 de ellas nuevas)
+- [x] Probarlo con la imagen de producción en local: manifiesto, instalable según Chrome, sin red abre, `/api` fuera de la caché, aviso y Actualizar
+- [ ] Hacer commit, actualizar el VPS e instalarla en el móvil
+
+### 14D — Sin conexión y servidor inaccesible
+
+- [ ] Copia de la caché en IndexedDB; se borra al cerrar sesión
+- [ ] Aviso «Sin conexión» y solo lectura
+- [ ] Pantalla completa «No se puede conectar con el servidor» con Reintentar
+- [ ] Pruebas automáticas
+- [ ] Probarlo en el móvil (modo avión), hacer commit y actualizar el VPS
 
 ## Fase 15 — Cierre de la versión 1
 

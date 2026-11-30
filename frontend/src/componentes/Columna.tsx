@@ -19,6 +19,11 @@
 // tareas que lo contienen (utilidades/filtro.ts). Mientras, las tareas no se
 // arrastran: con tareas escondidas, soltar una "entre otras dos" no dice
 // dónde va de verdad.
+//
+// Fase 14A: en el móvil se ve una columna cada vez, y su icono y su nombre
+// van en la cabecera de la pantalla (CabeceraMovil), así que aquí se
+// esconden (estilos.css). La columna no se arrastra (decisión 39): deslizar
+// el dedo de lado cambia de lista. Las tareas sí se arrastran.
 import { DndContext, type DragEndEvent, type UniqueIdentifier } from "@dnd-kit/core";
 import { SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
@@ -44,6 +49,7 @@ import {
   useSensoresArrastre,
 } from "../utilidades/arrastre";
 import { filtrarGrupos } from "../utilidades/filtro";
+import { useEsMovil } from "../utilidades/pantalla";
 import { reordenar } from "../utilidades/reordenar";
 import { agruparTareas, type Grupo } from "../utilidades/subtareas";
 import { Completadas } from "./Completadas";
@@ -110,8 +116,10 @@ export function Columna({ lista, listas, onEliminar, buscado = "" }: Props) {
   // La columna se arrastra entre las demás columnas (7C). Este useSortable
   // pertenece a la zona de PantallaTareas, no a la de aquí dentro: la de aquí
   // dentro (el <DndContext> de abajo) todavía no existe en este punto.
-  // Mientras se cambia el nombre, no se arrastra.
-  const columna = useSortable({ id: lista.id, disabled: renombrando });
+  // Mientras se cambia el nombre, no se arrastra; en el móvil, nunca (14A).
+  const esMovil = useEsMovil();
+  const columnaArrastrable = !renombrando && !esMovil;
+  const columna = useSortable({ id: lista.id, disabled: !columnaArrastrable });
   const controlesColumna = useControlesArrastre(
     columna,
     t("arrastre.asaLista", { nombre: lista.nombre }),
@@ -224,9 +232,9 @@ export function Columna({ lista, listas, onEliminar, buscado = "" }: Props) {
           para el teclado. */}
       <header
         className="columna__cabecera"
-        {...(renombrando ? {} : controlesColumna.propsFila)}
+        {...(columnaArrastrable ? controlesColumna.propsFila : {})}
       >
-        {!renombrando && controlesColumna.asa}
+        {columnaArrastrable && controlesColumna.asa}
         <div className="columna__titular">
           <IconoLista icono={lista.icono} color={lista.color} />
           {renombrando ? (

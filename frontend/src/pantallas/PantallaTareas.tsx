@@ -15,16 +15,22 @@
 // cabecera.
 // Fase 12: con #ajustes, los ajustes (componentes/VistaAjustes.tsx). Ahí no
 // hay tareas que buscar, así que la cabecera no tiene buscador.
+// Fase 14A: en el móvil (utilidades/pantalla.ts), una lista cada vez: las
+// columnas se deslizan de lado (scroll-snap, en estilos.css), la cabecera es
+// la del boceto del móvil (CabeceraMovil) y el panel es un menú que se abre
+// con ☰. La pantalla sabe qué columna se ve para ponerla en la cabecera.
 import { DndContext, type DragEndEvent } from "@dnd-kit/core";
 import { horizontalListSortingStrategy, SortableContext } from "@dnd-kit/sortable";
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useBorrarLista, useListas, type Lista } from "../api/listas";
 import { useReordenarLista } from "../api/orden";
 import { useTareasDeListas } from "../api/tareas";
 import { Buscador } from "../componentes/Buscador";
+import { CabeceraMovil } from "../componentes/CabeceraMovil";
 import { Columna } from "../componentes/Columna";
+import { IconoLista } from "../componentes/IconoLista";
 import { PanelIzquierdo } from "../componentes/PanelIzquierdo";
 import { PrimeraVez } from "../componentes/PrimeraVez";
 import { VistaAjustes } from "../componentes/VistaAjustes";
@@ -42,7 +48,9 @@ import {
   useSensoresArrastre,
 } from "../utilidades/arrastre";
 import { contarParaHoy, textoHoy } from "../utilidades/fechas";
-import { useVista } from "../utilidades/navegacion";
+import { prefiereMenosMovimiento } from "../utilidades/movimiento";
+import { irA, useVista } from "../utilidades/navegacion";
+import { columnaActual, useEsMovil } from "../utilidades/pantalla";
 import { colocarDespues, reordenar } from "../utilidades/reordenar";
 import { useAhora } from "../utilidades/reloj";
 
@@ -74,6 +82,16 @@ export function PantallaTareas() {
   // al recargar, vuelve al mes de hoy.
   const [calendario, setCalendario] = useState(CALENDARIO_INICIAL);
 
+  // Fase 14A: el móvil.
+  const esMovil = useEsMovil();
+  const [menuAbierto, setMenuAbierto] = useState(false);
+  const botonMenu = useRef<HTMLButtonElement>(null);
+  // La fila de columnas, para saber cuánto se ha deslizado y desplazarla.
+  const filaColumnas = useRef<HTMLElement>(null);
+  // Qué columna se ve (desde 0), y a cuál hay que ir en cuanto se pueda.
+  const [columnaVista, setColumnaVista] = useState(0);
+  const [irAPendiente, setIrAPendiente] = useState<number | null>(null);
+
   const todas = listas.data ?? [];
   const visibles = todas.filter((lista) => lista.visible);
   const ids = visibles.map((lista) => lista.id);
@@ -81,6 +99,56 @@ export function PantallaTareas() {
   const accesibilidad = useAccesibilidadArrastre(
     (id) => todas.find((lista) => lista.id === id)?.nombre ?? "",
   );
+  // Si se oculta o se borra la última lista, la vista pasa a la que quede.
+  const actual = Math.min(columnaVista, Math.max(visibles.length - 1, 0));
+
+  /** Cierra el menú del móvil; el foco vuelve a ☰, donde estaba. */
+  function cerrarMenu() {
+    setMenuAbierto(false);
+    botonMenu.current?.focus();
+  }
+
+  /** Al deslizar la fila de columnas: ¿cuál se ve ahora? */
+  function alDesplazar() {
+    const fila = filaColumnas.current;
+    if (!fila) {
+      return;
+    }
+    const columnas = fila.querySelectorAll<HTMLElement>(":scope > .columna");
+    // Lo que mide un paso: de una columna a la siguiente (con la separación).
+    const paso = columnas.length > 1 ? columnas[1].offsetLeft - columnas[0].offsetLeft : 0;
+    setColumnaVista(columnaActual(fila.scrollLeft, paso, columnas.length));
+  }
+
+  /** Lleva a una columna (un punto de la cabecera o una lista del menú). */
+  function irAColumna(indice: number) {
+    if (indice < 0) {
+      return;
+    }
+    setColumnaVista(indice);
+    setIrAPendiente(indice);
+    if (vista !== "tareas") {
+      irA("tareas");
+    }
+  }
+
+  // Se desplaza cuando las columnas ya están en pantalla: si venías de otra
+  // pantalla (Favoritas, el calendario...), no lo están hasta este momento.
+  useEffect(() => {
+    if (irAPendiente === null || vista !== "tareas") {
+      return;
+    }
+    const columna = filaColumnas.current?.querySelectorAll<HTMLElement>(":scope > .columna")[
+      irAPendiente
+    ];
+    // scrollIntoView no existe en el navegador de las pruebas (jsdom).
+    columna?.scrollIntoView?.({
+      behavior: prefiereMenosMovimiento() ? "auto" : "smooth",
+      inline: "start",
+      block: "nearest",
+    });
+    setIrAPendiente(null);
+  }, [irAPendiente, vista]);
 
   /**
    * Al soltar una columna: si ha cambiado de sitio, se guarda (optimista).
@@ -163,7 +231,7 @@ export function PantallaTareas() {
     titulo = t("panel.tareas");
     subtitulo = <Subtitulo visibles={visibles} />;
     contenido = (
-      <main className="columnas">
+      <main className="columnas" ref={filaColumnas} onScroll={esMovil ? alDesplazar : undefined}>
         {estadoListas}
 
         {listas.data?.length === 0 && <PrimeraVez />}
@@ -197,26 +265,63 @@ export function PantallaTareas() {
     );
   }
 
+  // En el móvil, en Tareas, el título es la lista que se ve (como en el boceto).
+  const listaVista = visibles[actual];
+  const tituloMovil =
+    vista === "tareas" && listaVista ? (
+      <>
+        <IconoLista icono={listaVista.icono} color={listaVista.color} tamano="pequeno" />
+        <span className="cabecera-movil__nombre">{listaVista.nombre}</span>
+      </>
+    ) : (
+      titulo
+    );
+
   return (
     <div className="app">
       {/* Al pulsar una pantalla en el panel, se borra la búsqueda: así,
-          "Tareas" te lleva a las columnas aunque ya estuvieras en Tareas. */}
-      <PanelIzquierdo listas={todas} onPantalla={() => buscar("")} />
+          "Tareas" te lleva a las columnas aunque ya estuvieras en Tareas.
+          En el móvil, el panel solo existe mientras el menú está abierto. */}
+      {!esMovil && <PanelIzquierdo listas={todas} onPantalla={() => buscar("")} />}
+      {esMovil && menuAbierto && (
+        <PanelIzquierdo
+          listas={todas}
+          onPantalla={() => buscar("")}
+          onCerrarMenu={cerrarMenu}
+          onIrALista={(lista) => irAColumna(visibles.indexOf(lista))}
+        />
+      )}
 
       <div className="pantalla">
         {/* La cabecera es la misma en todas las pantallas: solo cambian sus
             textos y, en el calendario, los botones ‹ Hoy ›. Así el buscador
-            está siempre en el mismo sitio y no se vuelve a crear. */}
-        <header className="cabecera">
-          <div>
-            <h1 className="cabecera__titulo">{titulo}</h1>
-            {subtitulo}
-          </div>
-          <div className="cabecera__acciones">
-            {acciones}
-            {vista !== "ajustes" && <Buscador texto={texto} onCambiar={buscar} />}
-          </div>
-        </header>
+            está siempre en el mismo sitio y no se vuelve a crear. En el
+            móvil, la del boceto; key={vista}: al cambiar de pantalla, la lupa
+            vuelve a estar cerrada. */}
+        {esMovil ? (
+          <CabeceraMovil
+            key={vista}
+            titulo={tituloMovil}
+            onAbrirMenu={() => setMenuAbierto(true)}
+            refMenu={botonMenu}
+            busqueda={vista !== "ajustes" ? { texto, onCambiar: buscar } : undefined}
+            puntos={
+              vista === "tareas" ? { listas: visibles, actual, onIr: irAColumna } : undefined
+            }
+            acciones={acciones}
+          />
+        ) : (
+          <header className="cabecera">
+            <div>
+              <h1 className="cabecera__titulo">{titulo}</h1>
+              {subtitulo}
+            </div>
+            <div className="cabecera__acciones">
+              {acciones}
+              {vista !== "ajustes" && <Buscador texto={texto} onCambiar={buscar} />}
+            </div>
+          </header>
+        )}
 
         {contenido}
       </div>

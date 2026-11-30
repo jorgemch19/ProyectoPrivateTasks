@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { listaDePrueba, tareaDePrueba } from "../pruebas/datos";
 
 import {
+  ETIQUETAS_MOVIL,
   diaDeLaSemana,
   diasDeLaSemana,
   leerHora,
@@ -273,6 +274,14 @@ describe("repartirDia (fase 10)", () => {
     expect([...reparto.etiquetas, ...reparto.resto]).toEqual(
       Array.from({ length: cuantas }, (_, n) => n),
     );
+  });
+
+  it("en el mes del móvil (14B) no cabe ninguna: todas van al resto", () => {
+    const reparto = repartirDia(["a", "b", "c"], ETIQUETAS_MOVIL);
+
+    expect(reparto.etiquetas).toEqual([]);
+    expect(reparto.resto).toEqual(["a", "b", "c"]);
+    expect(repartirDia([], ETIQUETAS_MOVIL)).toEqual({ etiquetas: [], resto: [] });
   });
 });
 

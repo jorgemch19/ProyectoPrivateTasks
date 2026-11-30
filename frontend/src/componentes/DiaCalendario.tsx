@@ -14,6 +14,9 @@
 // botón, para llegar con el teclado (Tab y Enter); con el ratón vale toda
 // la casilla, también las etiquetas y el "+N". El día abierto, con un borde
 // verde.
+//
+// Fase 14B: `nombreCorto` ("LUN") va dentro del botón, escondido salvo en la
+// semana del móvil, donde los días van en filas y no hay cabecera encima.
 import { useTranslation } from "react-i18next";
 
 import type { Lista } from "../api/listas";
@@ -33,6 +36,8 @@ const MAXIMO_ICONOS = 4;
 type Props = {
   /** El día de esta casilla, como "2026-11-13". */
   dia: string;
+  /** "LUN", "MAR"…: solo se ve en la semana del móvil (14B). */
+  nombreCorto: string;
   /** Qué día y qué hora es ahora (del reloj de la app), para las vencidas. */
   hoy: string;
   hora: string;
@@ -52,6 +57,7 @@ type Props = {
 
 export function DiaCalendario({
   dia,
+  nombreCorto,
   hoy,
   hora,
   delMes,
@@ -83,8 +89,13 @@ export function DiaCalendario({
         aria-expanded={abierto}
         aria-controls={abierto ? "panel-dia" : undefined}
       >
+        <span className="dia__semana" aria-hidden="true">
+          {nombreCorto}
+        </span>
         {/* "2026-11-03" → 3: sin el cero de delante. */}
-        <span aria-hidden="true">{Number(dia.slice(8))}</span>
+        <span className="dia__cifra" aria-hidden="true">
+          {Number(dia.slice(8))}
+        </span>
         <span className="solo-lector">{nombreDia(dia)}</span>
       </button>
 

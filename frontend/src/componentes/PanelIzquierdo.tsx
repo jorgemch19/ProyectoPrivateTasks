@@ -12,6 +12,11 @@
 // Favoritas, debajo.
 //
 // Spec: una lista oculta deja de verse como columna, pero sigue aquí.
+//
+// Fase 14A: en el móvil, el panel es un MENÚ que se abre con ☰ (spec,
+// «Móvil»): entra desde la izquierda, tapa la pantalla con un fondo oscuro y
+// se cierra con la X, con Escape, tocando fuera o al elegir una pantalla.
+// Pulsar una lista visible lleva a su columna (decisión 43).
 import {
   CalendarDays,
   Check,
@@ -22,15 +27,25 @@ import {
   Plus,
   Settings,
   Star,
+  X,
   type LucideIcon,
 } from "lucide-react";
-import { useId, useState, type FormEvent, type ReactNode } from "react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type FormEvent,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
 import { useTranslation } from "react-i18next";
 
 import { useCambiarLista, useCrearLista, type Lista } from "../api/listas";
 import { useCerrarSesion } from "../api/sesion";
 import { useTareas } from "../api/tareas";
 import { useFavoritas } from "../api/vistas";
+import { atraparFoco, escapeParaLaVentana } from "../utilidades/foco";
 import { irA, useVista, type Vista } from "../utilidades/navegacion";
 import { contarPendientes } from "../utilidades/subtareas";
 import { IconoLista } from "./IconoLista";
@@ -40,19 +55,77 @@ type Props = {
   listas: Lista[];
   /** Se llama al pulsar Tareas o Favoritas (la pantalla borra la búsqueda). */
   onPantalla?: () => void;
+  /**
+   * Fase 14A: el panel como menú del móvil. Se llama para cerrarlo (con la
+   * X, Escape o tocando fuera). Sin esto, el panel fijo del escritorio.
+   */
+  onCerrarMenu?: () => void;
+  /** Fase 14A: pulsar una lista visible lleva a su columna (solo en el menú). */
+  onIrALista?: (lista: Lista) => void;
 };
 
-export function PanelIzquierdo({ listas, onPantalla }: Props) {
+export function PanelIzquierdo({ listas, onPantalla, onCerrarMenu, onIrALista }: Props) {
   const { t } = useTranslation();
   const idTitulo = useId();
+  const esMenu = onCerrarMenu !== undefined;
+  const botonCerrar = useRef<HTMLButtonElement>(null);
 
-  return (
-    <aside className="panel">
+  // Al abrir el menú, el foco va a su X: con el teclado o el lector de
+  // pantalla se sigue desde ahí, y no desde lo que queda tapado detrás.
+  useEffect(() => {
+    if (esMenu) {
+      botonCerrar.current?.focus();
+    }
+  }, [esMenu]);
+
+  /** Escape cierra el menú; Tab y Mayús+Tab no salen de él (como Confirmacion). */
+  function alTeclear(evento: KeyboardEvent<HTMLElement>) {
+    if (!onCerrarMenu) {
+      return;
+    }
+    // En el campo de "Nueva lista", Escape ya cierra ese campo: el menú, no.
+    if (escapeParaLaVentana(evento)) {
+      evento.preventDefault();
+      onCerrarMenu();
+    }
+    atraparFoco(evento);
+  }
+
+  /** Al elegir una pantalla, en el móvil el menú se cierra para verla. */
+  function alElegirPantalla() {
+    onPantalla?.();
+    onCerrarMenu?.();
+  }
+
+  const panel = (
+    <aside
+      className={esMenu ? "panel panel--menu" : "panel"}
+      {...(esMenu
+        ? {
+            role: "dialog",
+            "aria-modal": true,
+            "aria-label": t("panel.menu"),
+            onKeyDown: alTeclear,
+          }
+        : {})}
+    >
       <div className="panel__marca">
         <span className="panel__logo" aria-hidden="true">
           <Check size={18} strokeWidth={3} />
         </span>
         {t("app.titulo")}
+        {esMenu && (
+          <button
+            ref={botonCerrar}
+            type="button"
+            className="panel__cerrar"
+            aria-label={t("panel.cerrarMenu")}
+            title={t("panel.cerrarMenu")}
+            onClick={onCerrarMenu}
+          >
+            <X size={20} aria-hidden="true" />
+          </button>
+        )}
       </div>
 
       <nav className="panel__navegacion" aria-label={t("panel.pantallas")}>
@@ -63,13 +136,13 @@ export function PanelIzquierdo({ listas, onPantalla }: Props) {
             vista="tareas"
             Icono={ListChecks}
             texto={t("panel.tareas")}
-            onPulsar={onPantalla}
+            onPulsar={alElegirPantalla}
           />
           <BotonSelector
             vista="calendario"
             Icono={CalendarDays}
             texto={t("panel.calendario")}
-            onPulsar={onPantalla}
+            onPulsar={alElegirPantalla}
           />
         </div>
         <BotonPantalla
@@ -77,7 +150,7 @@ export function PanelIzquierdo({ listas, onPantalla }: Props) {
           Icono={Star}
           texto={t("panel.favoritas")}
           contador={<ContadorFavoritas />}
-          onPulsar={onPantalla}
+          onPulsar={alElegirPantalla}
         />
       </nav>
 
@@ -87,17 +160,42 @@ export function PanelIzquierdo({ listas, onPantalla }: Props) {
         </p>
         <ul className="panel__listas">
           {listas.map((lista) => (
-            <FilaLista key={lista.id} lista={lista} />
+            <FilaLista
+              key={lista.id}
+              lista={lista}
+              onIr={
+                onIrALista && lista.visible
+                  ? () => {
+                      onIrALista(lista);
+                      onCerrarMenu?.();
+                    }
+                  : undefined
+              }
+            />
           ))}
         </ul>
         <NuevaLista />
       </nav>
 
       <div className="panel__pie">
-        <BotonAjustes onPulsar={onPantalla} />
+        <BotonAjustes onPulsar={alElegirPantalla} />
         <BotonCerrarSesion />
       </div>
     </aside>
+  );
+
+  if (!esMenu) {
+    return panel;
+  }
+
+  // El fondo oscuro detrás del menú: tocarlo (y no el menú) lo cierra.
+  return (
+    <div
+      className="menu-movil"
+      onPointerDown={(evento) => evento.target === evento.currentTarget && onCerrarMenu()}
+    >
+      {panel}
+    </div>
   );
 }
 
@@ -188,8 +286,11 @@ function ContadorFavoritas() {
   );
 }
 
-/** Una lista en el panel: icono, nombre, contador y el ojo. */
-function FilaLista({ lista }: { lista: Lista }) {
+/**
+ * Una lista en el panel: icono, nombre, contador y el ojo. Con `onIr` (en el
+ * menú del móvil, si la lista se ve), el nombre es un botón que lleva a ella.
+ */
+function FilaLista({ lista, onIr }: { lista: Lista; onIr?: () => void }) {
   const { t } = useTranslation();
   const cambiar = useCambiarLista();
   const Ojo = lista.visible ? Eye : EyeOff;
@@ -197,7 +298,18 @@ function FilaLista({ lista }: { lista: Lista }) {
   return (
     <li className={lista.visible ? "panel__lista" : "panel__lista panel__lista--oculta"}>
       <IconoLista icono={lista.icono} color={lista.color} tamano="pequeno" />
-      <span className="panel__nombre">{lista.nombre}</span>
+      {onIr ? (
+        <button
+          type="button"
+          className="panel__nombre panel__ir"
+          aria-label={t("panel.irALista", { nombre: lista.nombre })}
+          onClick={onIr}
+        >
+          {lista.nombre}
+        </button>
+      ) : (
+        <span className="panel__nombre">{lista.nombre}</span>
+      )}
       <ContadorLista lista={lista} />
       <button
         type="button"

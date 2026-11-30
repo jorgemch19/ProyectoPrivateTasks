@@ -22,6 +22,11 @@
 // (`abierto`), y cambiar de mes o de semana no lo cierra: se cierra con la X.
 // 11C: desde el panel se crean tareas para ese día. La lista elegida también
 // va en el estado (`lista`), para recordar la última mientras no recargues.
+//
+// Fase 14B: en el móvil, el mes no tiene sitio para etiquetas con texto:
+// cada día enseña solo los iconos de colores y "+N" (ETIQUETAS_MOVIL). La
+// semana va en filas, un día debajo de otro, con su nombre delante ("LUN
+// 30"), y la vista de día ocupa toda la pantalla (PanelDia).
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
@@ -30,6 +35,7 @@ import { useTareasDeListas } from "../api/tareas";
 import {
   diasDeLaSemana,
   ETIQUETAS_MES,
+  ETIQUETAS_MOVIL,
   ETIQUETAS_SEMANA,
   nombreMes,
   nombreSemana,
@@ -42,6 +48,7 @@ import {
   tituloMes,
   tituloSemana,
 } from "../utilidades/calendario";
+import { useEsMovil } from "../utilidades/pantalla";
 import { useAhora } from "../utilidades/reloj";
 import { DiaCalendario } from "./DiaCalendario";
 import { PanelDia } from "./PanelDia";
@@ -172,6 +179,13 @@ export function VistaCalendario({ estado, onCambiar, listas, buscado }: PropsVis
   const dia = estado.dia ?? hoy;
   const esMes = estado.modo === "mes";
   const semanas = esMes ? rejillaDelMes(dia) : [semanaDe(dia)];
+  const esMovil = useEsMovil();
+  let caben = ETIQUETAS_SEMANA;
+  if (esMes) {
+    caben = esMovil ? ETIQUETAS_MOVIL : ETIQUETAS_MES;
+  }
+  // "LUN", "MAR"…: en la semana del móvil, cada fila lleva el suyo (14B).
+  const nombres = diasDeLaSemana();
 
   const visibles = listas.filter((lista) => lista.visible);
   const tareas = useTareasDeListas(visibles);
@@ -189,7 +203,7 @@ export function VistaCalendario({ estado, onCambiar, listas, buscado }: PropsVis
         >
           <thead>
             <tr>
-              {diasDeLaSemana().map((nombre) => (
+              {nombres.map((nombre) => (
                 <th key={nombre.nombre} scope="col">
                   {/* Se ve "LUN" (en mayúsculas por CSS); se oye "lunes". */}
                   <span aria-hidden="true">{nombre.corto}</span>
@@ -201,10 +215,11 @@ export function VistaCalendario({ estado, onCambiar, listas, buscado }: PropsVis
           <tbody>
             {semanas.map((semana) => (
               <tr key={semana[0]}>
-                {semana.map((otro) => (
+                {semana.map((otro, indice) => (
                   <DiaCalendario
                     key={otro}
                     dia={otro}
+                    nombreCorto={nombres[indice].corto}
                     hoy={hoy}
                     hora={hora}
                     // En el mes, los días del mes de al lado van en gris. Los
@@ -213,7 +228,7 @@ export function VistaCalendario({ estado, onCambiar, listas, buscado }: PropsVis
                     delMes={!esMes || otro.slice(0, 7) === dia.slice(0, 7)}
                     tareas={porDia.get(otro) ?? []}
                     listas={porId}
-                    caben={esMes ? ETIQUETAS_MES : ETIQUETAS_SEMANA}
+                    caben={caben}
                     abierto={otro === estado.abierto}
                     onAbrir={() => onCambiar({ ...estado, abierto: otro })}
                   />

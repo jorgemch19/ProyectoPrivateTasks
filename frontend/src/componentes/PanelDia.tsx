@@ -14,8 +14,13 @@
 //
 // 11C: debajo del título, la caja «Nueva tarea para este día»
 // (NuevaTareaDia).
+//
+// Fase 14B: en el móvil no cabe a la derecha: ocupa toda la pantalla, por
+// encima del calendario, y se porta como una ventana (role="dialog"): el foco
+// empieza en la X, Tab no sale de él y Escape lo cierra. Al cerrarlo (en el
+// móvil y en el ordenador), el foco vuelve al día que lo abrió.
 import { X } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { Lista } from "../api/listas";
@@ -23,6 +28,8 @@ import type { Tarea } from "../api/tareas";
 import { tareasPorDia } from "../utilidades/calendario";
 import { textoHoy } from "../utilidades/fechas";
 import { coincide } from "../utilidades/filtro";
+import { atraparFoco, escapeParaLaVentana } from "../utilidades/foco";
+import { useEsMovil } from "../utilidades/pantalla";
 import { NuevaTareaDia } from "./NuevaTareaDia";
 import { TareaSuelta } from "./TareaSuelta";
 
@@ -56,6 +63,30 @@ export function PanelDia({
   const { t } = useTranslation();
   // Qué tarea está desplegada (solo una a la vez, como en una columna).
   const [abierta, setAbierta] = useState<string | null>(null);
+  const esMovil = useEsMovil();
+  const botonCerrar = useRef<HTMLButtonElement>(null);
+
+  // En el móvil, al abrirse tapa el calendario: el foco va a su X.
+  useEffect(() => {
+    if (esMovil) {
+      botonCerrar.current?.focus();
+    }
+  }, [esMovil]);
+
+  /** Cierra el día; el foco vuelve a su número en la rejilla. */
+  function cerrar() {
+    const dia = document.querySelector<HTMLButtonElement>(".dia--abierto .dia__numero");
+    onCerrar();
+    dia?.focus();
+  }
+
+  function alTeclear(evento: KeyboardEvent<HTMLElement>) {
+    if (escapeParaLaVentana(evento)) {
+      evento.preventDefault();
+      cerrar();
+    }
+    atraparFoco(evento);
+  }
 
   // Del día `dia` al día `dia`: solo ese. Sin el texto buscado, para poder
   // dejar a la vista la desplegada; se filtra justo después.
@@ -74,7 +105,12 @@ export function PanelDia({
   }
 
   return (
-    <aside id="panel-dia" className="panel-dia" aria-labelledby="panel-dia-titulo">
+    <aside
+      id="panel-dia"
+      className="panel-dia"
+      aria-labelledby="panel-dia-titulo"
+      {...(esMovil ? { role: "dialog", "aria-modal": true, onKeyDown: alTeclear } : {})}
+    >
       <header className="panel-dia__cabecera">
         <div>
           <h2 id="panel-dia-titulo" className="panel-dia__titulo">
@@ -85,11 +121,12 @@ export function PanelDia({
           )}
         </div>
         <button
+          ref={botonCerrar}
           type="button"
           className="panel-dia__cerrar"
           aria-label={t("calendario.cerrarDia")}
           title={t("calendario.cerrarDia")}
-          onClick={onCerrar}
+          onClick={cerrar}
         >
           <X size={18} aria-hidden="true" />
         </button>

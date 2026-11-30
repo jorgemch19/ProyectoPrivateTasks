@@ -277,6 +277,8 @@ El último comando borra las imágenes viejas que ya no se usan, para que no se 
 
 **En EasyPanel:** haz la copia (apartado 4) y pulsa **Deploy** en el servicio. EasyPanel descarga el código nuevo y reconstruye.
 
+**En el móvil (y en el ordenador) con la app abierta o instalada:** la versión nueva no aparece sola. La app la descarga por su cuenta y, cuando la tiene, sale arriba el aviso «Hay una versión nueva · **Actualizar**». Al pulsarlo, se recarga con la nueva. La app la busca al abrirse y, si se queda abierta, cada hora. Si tienes prisa, cierra la app y vuelve a abrirla.
+
 ---
 
 ## 4. Copias de seguridad

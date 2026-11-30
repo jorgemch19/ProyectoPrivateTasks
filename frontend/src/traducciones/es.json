@@ -11,7 +11,11 @@
     "listas": "Listas",
     "ocultar": "Ocultar «{{nombre}}»",
     "mostrar": "Mostrar «{{nombre}}»",
-    "ajustes": "Ajustes"
+    "ajustes": "Ajustes",
+    "menu": "Menú",
+    "abrirMenu": "Abrir el menú",
+    "cerrarMenu": "Cerrar el menú",
+    "irALista": "Ir a «{{nombre}}»"
   },
   "ajustes": {
     "titulo": "Ajustes",
@@ -85,7 +89,8 @@
     "buscar": "Buscar tareas",
     "borrar": "Borrar la búsqueda",
     "ninguna": "Ninguna tarea contiene «{{texto}}»",
-    "ningunaPista": "Se busca en el título. Prueba con otra palabra."
+    "ningunaPista": "Se busca en el título. Prueba con otra palabra.",
+    "cerrar": "Cerrar la búsqueda"
   },
   "selectorFecha": {
     "titulo": "Fecha y hora",
@@ -228,5 +233,10 @@
     "cargar": "No se han podido cargar los datos",
     "reintentar": "Reintentar",
     "cerrar": "Cerrar aviso"
+  },
+  "actualizacion": {
+    "nueva": "Hay una versión nueva",
+    "actualizar": "Actualizar",
+    "ahoraNo": "Ahora no"
   }
 }

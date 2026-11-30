@@ -11,7 +11,11 @@
     "listas": "Lists",
     "ocultar": "Hide “{{nombre}}”",
     "mostrar": "Show “{{nombre}}”",
-    "ajustes": "Settings"
+    "ajustes": "Settings",
+    "menu": "Menu",
+    "abrirMenu": "Open menu",
+    "cerrarMenu": "Close menu",
+    "irALista": "Go to “{{nombre}}”"
   },
   "ajustes": {
     "titulo": "Settings",
@@ -85,7 +89,8 @@
     "buscar": "Search tasks",
     "borrar": "Clear search",
     "ninguna": "No task contains “{{texto}}”",
-    "ningunaPista": "The search looks at titles. Try another word."
+    "ningunaPista": "The search looks at titles. Try another word.",
+    "cerrar": "Close search"
   },
   "selectorFecha": {
     "titulo": "Date and time",
@@ -228,5 +233,10 @@
     "cargar": "Could not load the data",
     "reintentar": "Retry",
     "cerrar": "Close notice"
+  },
+  "actualizacion": {
+    "nueva": "New version available",
+    "actualizar": "Update",
+    "ahoraNo": "Not now"
   }
 }

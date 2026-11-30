@@ -9,6 +9,7 @@ import "./traducciones/i18n";
 import "@fontsource-variable/google-sans-flex";
 import "./estilos.css";
 import { App } from "./App";
+import { AvisoActualizar } from "./componentes/AvisoActualizar";
 
 // TanStack Query: guarda en caché lo que llega del backend.
 const clienteQuery = new QueryClient({
@@ -22,6 +23,8 @@ createRoot(document.getElementById("raiz")!).render(
   <StrictMode>
     <QueryClientProvider client={clienteQuery}>
       <App />
+      {/* Fase 14C: fuera de App, para que salga también antes de entrar. */}
+      <AvisoActualizar />
     </QueryClientProvider>
   </StrictMode>,
 );
