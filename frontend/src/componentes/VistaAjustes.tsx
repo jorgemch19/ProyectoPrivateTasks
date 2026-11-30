@@ -2,8 +2,7 @@
 //
 // 12B: Apariencia (tema claro, oscuro o automático). 12C: Idioma (español o
 // inglés). 12D: Zona horaria. 12E: Dispositivos conectados
-// (componentes/DispositivosConectados.tsx). Importar y Exportar llegarán en
-// la fase 13.
+// (componentes/DispositivosConectados.tsx).
 //
 // Cada elección se guarda al momento en el servidor (useCambiarAjustes, con
 // cambio optimista), sin botón de guardar, como las tareas.

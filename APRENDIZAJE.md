@@ -885,3 +885,10 @@ Lo que voy aprendiendo en cada fase, explicado con palabras sencillas.
 - **Sin Deshacer, pero con confirmación.** Cerrar una sesión no se puede deshacer (habría que volver a entrar en ese dispositivo). Cerrar uno es un solo clic; cerrar varios a la vez pide confirmar, diciendo cuántos son.
 - **Dos navegadores de mentira en una prueba.** En pytest, cada `TestClient` guarda sus propias cookies, como un navegador. Con dos («ordenador» y «móvil») se comprueba que, al cerrar el móvil desde el ordenador, el móvil recibe un 401 y el ordenador sigue dentro.
 - **Probar sin estropear tus datos.** La prueba con peticiones reales usó dos sesiones temporales y las borró al acabar. «Cerrar las demás» no se probó así a propósito: habría cerrado también tus sesiones de verdad del ordenador y del móvil. Ese caso lo cubren las pruebas automáticas.
+
+## Cambio de planes: sin importar ni exportar (30 de noviembre de 2026)
+
+- **Quitar algo del proyecto también es una decisión que se apunta.** La fase 13 no se borra sin más: en el spec pasa a «Fuera del proyecto», en el plan y en `todo.md` queda marcada como descartada, y en `ARQUITECTURA.md` es la decisión 37. Así, dentro de unos meses se sabe que no se olvidó, sino que se decidió no hacerla, y cuándo.
+- **No renumerar.** Las fases 14 y 15 conservan su número, porque los documentos y comentarios del código las nombran («sin conexión, fase 14»). Cambiar los números obligaría a revisar todas esas referencias, y alguna se quedaría mal.
+- **Buscar todas las huellas.** Una búsqueda por «importar», «exportar», «Takeout» y «fase 13» encontró menciones en el spec, el plan, la arquitectura y algunos comentarios del código. Se quitaron de lo que describe cómo es la app ahora. Lo que cuenta la historia (las decisiones de fases pasadas, este archivo) se deja como estaba.
+- **Lo que se queda:** `tzdata` y la zona horaria siguen haciendo falta, para comprobar las zonas y saber qué día es hoy. La columna `origen_google` nunca llegó a crearse, así que no hace falta ninguna migración.

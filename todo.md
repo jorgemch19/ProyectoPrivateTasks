@@ -342,7 +342,7 @@ Decisiones: la vista de día es un panel a la derecha del calendario, como en el
 
 ## Fase 12 — Ajustes
 
-Decisiones: «cerrar todas» cierra las demás, menos este dispositivo; al empezar, el idioma y la zona del navegador (en la base de datos empiezan sin elegir); la zona se elige con un desplegable y «Usar la de este dispositivo»; antes de iniciar sesión, el tema y el idioma que recuerda este navegador; Ajustes es una pantalla más (`#ajustes`), y Importar y Exportar llegan en la fase 13.
+Decisiones: «cerrar todas» cierra las demás, menos este dispositivo; al empezar, el idioma y la zona del navegador (en la base de datos empiezan sin elegir); la zona se elige con un desplegable y «Usar la de este dispositivo»; antes de iniciar sesión, el tema y el idioma que recuerda este navegador; Ajustes es una pantalla más (`#ajustes`).
 
 ### 12A — Backend: guardar los ajustes
 
@@ -385,17 +385,11 @@ Decisiones: «cerrar todas» cierra las demás, menos este dispositivo; al empez
 - [x] Frontend: lista de dispositivos con nombre legible («Chrome en Windows») y último uso; «Este dispositivo», sin botón; cerrar una o las demás (con confirmación)
 - [x] Pruebas automáticas (backend: 271 con pytest, 11 de ellas nuevas; frontend: 482 con Vitest, 19 de ellas nuevas)
 - [x] Probarlo con peticiones HTTP reales (dos sesiones temporales: cerrar una, la otra sigue; borradas al acabar)
-- [ ] Probarlo con el móvil o una ventana de incógnito, hacer commit y actualizar el VPS
+- [x] Probarlo con el móvil o una ventana de incógnito, hacer commit y actualizar el VPS
 
-## Fase 13 — Importar y exportar
+## Fase 13 — Importar y exportar (descartada)
 
-- [ ] Archivos de ejemplo de Google Takeout para las pruebas
-- [ ] Importar desde Google Takeout con todas las reglas del spec
-- [ ] Importar todo o nada, con resumen
-- [ ] Exportar a JSON
-- [ ] Importar una exportación propia sin perder nada
-- [ ] Pruebas automáticas
-- [ ] Probarlo con mi exportación real, hacer commit y actualizar el VPS
+Descartada el 30 de noviembre de 2026: sin importación ni exportación (ver «Fuera del proyecto» en el spec). Las fases siguientes conservan su número.
 
 ## Fase 14 — Móvil e instalable
 

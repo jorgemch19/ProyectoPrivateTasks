@@ -141,15 +141,9 @@ Lo que tiene que hacer la app está en `spec.md`. Las tareas de cada fase, con s
 
 **Cómo lo pruebo:** cambio tema e idioma y reviso todas las pantallas; entro desde el móvil y cierro esa sesión desde el ordenador.
 
-## Fase 13 — Importar y exportar
+## Fase 13 — Importar y exportar (descartada)
 
-**Objetivo:** traer mis tareas de Google y poder sacarlas cuando quiera.
-
-- Importar el `Tasks.json` de Google Takeout con todas las reglas del spec, con resumen al final.
-- Archivo no válido o error a mitad: no se importa nada.
-- Exportar todo a JSON e importarlo de vuelta sin perder nada.
-
-**Cómo lo pruebo:** importo mi exportación real de Google Tasks y la comparo con Google Tasks; la importo otra vez y no se duplica nada; exporto, importo en una instalación vacía y comparo.
+Descartada el 30 de noviembre de 2026: la app no tendrá importación ni exportación (ni desde Google Takeout ni a JSON). En el spec pasa a «Fuera del proyecto». Las fases siguientes conservan su número.
 
 ## Fase 14 — Móvil e instalable
 

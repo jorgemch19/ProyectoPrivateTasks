@@ -1,7 +1,6 @@
 // La primera vez, sin ninguna lista (spec, apartado 3: "Primera vez: sin
-// listas, un mensaje invita a crear la primera lista o a importar desde
-// Google"). Importar desde Google llega en la fase 13; de momento, solo se
-// puede crear la primera lista, aquí mismo.
+// listas, un mensaje invita a crear la primera lista"). La lista se crea
+// aquí mismo.
 import { useId, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 

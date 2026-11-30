@@ -40,8 +40,7 @@ def siguiente_color(usados: Iterable[str]) -> str:
     - Si ya se usan todos: el que menos listas tienen (si empatan, el
       primero de la paleta). Así nunca se acumulan en un mismo color.
 
-    Función pura (no habla con la base de datos): fácil de probar, y la
-    usará también la importación desde Google (fase 13).
+    Función pura (no habla con la base de datos): fácil de probar.
     """
     cuantas = Counter(usados)
     return min(COLORES, key=lambda color: cuantas[color])

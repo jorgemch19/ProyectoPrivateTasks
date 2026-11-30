@@ -151,7 +151,7 @@ Lo importante: **las reglas viven en el backend.** El frontend pinta y pregunta;
 
 ### Backend ⇄ base de datos: SQL
 
-FastAPI usa SQLAlchemy para traducir operaciones de Python a SQL (`SELECT`, `INSERT`, `UPDATE`) y enviarlas a PostgreSQL por la red interna de Docker. Las operaciones con varios pasos (completar una tarea y sus subtareas, importar desde Google) se hacen en una **transacción**: o se guarda todo o nada.
+FastAPI usa SQLAlchemy para traducir operaciones de Python a SQL (`SELECT`, `INSERT`, `UPDATE`) y enviarlas a PostgreSQL por la red interna de Docker. Las operaciones con varios pasos (completar una tarea y sus subtareas, borrar una lista con sus tareas) se hacen en una **transacción**: o se guarda todo o nada.
 
 ### La sesión: una cookie
 
@@ -229,7 +229,7 @@ Los 5 segundos del aviso son cosa de la pantalla. El backend no pone límite de 
 ### Icono, color y listas ocultas (fase 8)
 
 - **El color se guarda por su nombre** (`"azul"`), no por su tono (`#3b6fd8`). La paleta fija está en `backend/app/servicios/paleta.py` (`ColorLista`): 10 nombres, y el esquema rechaza cualquier otro con un **422**. El tono de cada nombre lo pone el frontend; así, en el tema oscuro (fase 12), "azul" puede ser otro azul sin tocar la base de datos.
-- **Color de una lista nueva:** `siguiente_color()` elige el primero de la paleta que no usa ninguna lista no borrada; si se usan todos, el que menos. Por eso las primeras son azul, morado y naranja, como en el boceto. La importación desde Google (fase 13) usará la misma función.
+- **Color de una lista nueva:** `siguiente_color()` elige el primero de la paleta que no usa ninguna lista no borrada; si se usan todos, el que menos. Por eso las primeras son azul, morado y naranja, como en el boceto.
 - **El icono** es el nombre de un icono de Lucide (`"graduation-cap"`). El backend no conoce el catálogo de iconos, que es cosa del frontend: solo comprueba que el nombre tiene la forma correcta (minúsculas, números y guiones). Por defecto, `"list-checks"`. Si el frontend recibe uno que no conoce, pinta el de por defecto.
 - **`visible`:** una lista oculta sigue en `GET /api/lists`, con sus tareas. Es el frontend el que deja de pintarla como columna y la sigue mostrando en el panel izquierdo.
 - **El contador `pendientes`** (tareas principales pendientes, sin subtareas) viene en cada lista. El panel lo necesita para las listas ocultas, cuyas tareas no se piden. En el modelo es una **columna calculada** (`column_property`): SQLAlchemy añade al `SELECT` de las listas una subconsulta `count(*)` sobre las tareas, así que todas las listas y sus contadores llegan en una sola consulta. Es `deferred`: solo se calcula cuando se pide (`undefer` en `listar_listas`), no cada vez que una tarea carga su lista.
@@ -250,7 +250,7 @@ Los 5 segundos del aviso son cosa de la pantalla. El backend no pone límite de 
 
 **Diseño final (8C):**
 
-- **Primera vez:** sin ninguna lista, `PantallaTareas` muestra `PrimeraVez` (ilustración, bienvenida y un campo para crear la primera lista ahí mismo). El botón de importar desde Google llegará con la fase 13.
+- **Primera vez:** sin ninguna lista, `PantallaTareas` muestra `PrimeraVez` (ilustración, bienvenida y un campo para crear la primera lista ahí mismo).
 - **Estados vacíos:** una columna sin tareas y una columna con todas hechas («¡Todo hecho!») tienen su ilustración. Las ilustraciones (`componentes/Ilustraciones.tsx`) son SVG propios; cada forma lleva una clase y `estilos.css` le da el color con las variables de siempre, así que cambiarán solas con el tema oscuro.
 - **Cabecera:** «Viernes, 30 de octubre · 2 tareas para hoy». Cuenta las tareas pendientes con fecha de hoy (también subtareas) de las listas visibles. `useQueries` pide las tareas de todas las columnas con las mismas claves que ellas (`consultaTareas` en `api/tareas.ts`), así que comparte la caché y no hace peticiones de más.
 - **Animación al completar** (`FilaTarea`): al marcar una tarea, la casilla se llena de verde con un pequeño "pop" y la fila se desvanece durante 350 ms (`DURACION_COMPLETAR`, la misma cifra que `--duracion-completar` en CSS). Solo **después** se envía el cambio y la tarea pasa a Completadas: si se enviara antes, la fila se iría al instante a una sección plegada y la animación no se vería. Un segundo clic durante la animación la cancela sin enviar nada. Con el ajuste del sistema "reducir movimiento" (`prefiereMenosMovimiento`, en `utilidades/movimiento.ts`), se completa al momento.
@@ -337,7 +337,7 @@ Los 5 segundos del aviso son cosa de la pantalla. El backend no pone límite de 
 
 - **Vacío = sin elegir** (decisión 33). La primera vez que se abre la app, el frontend guarda el idioma y la zona del navegador. Una vez elegidos, no vuelven a vacío: un `PATCH` con `null` es un **422**.
 - **`GET /api/settings`** y **`PATCH /api/settings`**, sin id en la dirección (como `/api/session`: es "mis ajustes"). Están detrás del portero, como listas y tareas: sin sesión, **401**. El `PATCH` cambia solo lo que se envía, como en las listas.
-- **Comprobaciones (422).** El tema y el idioma son `Literal` en el esquema (`esquemas/ajustes.py`). La zona la comprueba `comprobar_zona` contra `zoneinfo.available_timezones()`, el catálogo de zonas que trae Python. Ese catálogo lo da el sistema o, si no lo tiene, la librería `tzdata`, que está en `requirements.txt` para no depender de la imagen de Docker. Lo usará también la importación desde Google (fase 13), para pasar las fechas de UTC a la zona de Ajustes.
+- **Comprobaciones (422).** El tema y el idioma son `Literal` en el esquema (`esquemas/ajustes.py`). La zona la comprueba `comprobar_zona` contra `zoneinfo.available_timezones()`, el catálogo de zonas que trae Python. Ese catálogo lo da el sistema o, si no lo tiene, la librería `tzdata`, que está en `requirements.txt` para no depender de la imagen de Docker.
 
 **La pantalla Ajustes (12B).** `#ajustes` en la dirección (`utilidades/navegacion.ts`), con su botón en el pie del panel, encima de «Cerrar sesión». La pinta `PantallaTareas` como las demás vistas (`componentes/VistaAjustes.tsx`), con la cabecera de siempre pero sin buscador: ahí no hay tareas. `api/ajustes.ts` tiene `useAjustes` (lee) y `useCambiarAjustes` (optimista: cambia la caché al momento y, si el servidor falla, vuelve atrás y sale el aviso con Reintentar). Cada opción es un botón de radio dentro de un `<fieldset>`, y se guarda al elegirla.
 
@@ -360,7 +360,7 @@ Los 5 segundos del aviso son cosa de la pantalla. El backend no pone límite de 
 
 **La zona horaria (12D)** (`utilidades/zona.ts`):
 
-- **Para qué sirve:** solo para saber qué día y qué hora es *ahora* (y con eso, «Hoy», «Mañana» y qué está vencido). Las fechas de las tareas son «de reloj» y no cambian al cambiar la zona. En la fase 13 servirá también para pasar a esta zona las horas en UTC de Google.
+- **Para qué sirve:** solo para saber qué día y qué hora es *ahora* (y con eso, «Hoy», «Mañana» y qué está vencido). Las fechas de las tareas son «de reloj» y no cambian al cambiar la zona.
 - **Dónde vive:** fuera de React, en `zona.ts`, porque la lee el reloj de la app (`utilidades/reloj.ts`), que también está fuera. `zonaHoraria()` da la de Ajustes o, si no hay (sin sesión, mientras llegan, sin elegir), la de este dispositivo. `useZonaHoraria` (en `App.tsx`) la pone con `ponerZonaHoraria`, que avisa a quien escucha (`alCambiarZona`). El reloj escucha, y así **«hoy», las vencidas, la cabecera y el calendario cambian al momento**, sin esperar a la siguiente vuelta del temporizador. `fechas.ts` sigue ofreciendo `zonaHoraria` para quien ya la importaba de ahí.
 - **La primera vez** (zona vacía en el servidor), `useCompletarAjustes` guarda la de este dispositivo, en un `PATCH` aparte del idioma: si el servidor rechazara la zona, el idioma se guarda igual.
 - **El desplegable** (`SelectorZona`, en `VistaAjustes.tsx`) tiene todas las zonas de `Intl.supportedValuesOf("timeZone")`, más «UTC», que Intl no trae, y la elegida y la del dispositivo si faltaran (`listaDeZonas`). Cada una se lee como «America/New York (GMT-05:00)» (`nombreDeZona`); el desfase de ahora, que cambia con el horario de verano, sale de `Intl` con `timeZoneName: "longOffset"`. Al lado, «Usar la de este dispositivo (…)», solo si no es ya esa (decisión 34). Debajo, «Ahora allí: …», del reloj de la app, para comprobar que la zona es la buena.
@@ -396,7 +396,6 @@ Los 5 segundos del aviso son cosa de la pantalla. El backend no pone límite de 
  │ borrada_en        │           │ favorita, favorita_en        │
  └───────────────────┘           │ completada, completada_en    │
                                  │ posicion                     │
-                                 │ origen_google (al importar)  │
                                  │ actualizada_en, borrada_en   │
  ajustes (1 fila)    sesiones    └──────────────────────────────┘
  ┌────────────────┐ ┌─────────────────────┐  intentos_fallidos
@@ -411,7 +410,7 @@ Los 5 segundos del aviso son cosa de la pantalla. El backend no pone límite de 
 
 - **`tarea_padre_id`:** una subtarea apunta a otra fila de la misma tabla `tareas`. Vacío = tarea principal. Solo hay un nivel, y una tarea completada siempre tiene todas sus subtareas completadas. La `posicion` de una subtarea solo se compara con la de sus hermanas. Borrar una tarea borra también sus subtareas.
 - **`borrada_en`:** borrar no elimina la fila, solo la marca. Esto permite **Deshacer** y la futura sincronización con Android.
-- **Fecha y hora "de reloj":** se guardan tal cual las escribes (`2026-11-27` y `18:00`), sin convertir a UTC, para que una tarea del viernes nunca aparezca el jueves. La zona horaria de Ajustes se usa para saber qué día es "hoy" (y con eso, qué está vencido y qué es "Mañana") y para convertir las fechas al importar desde Google.
+- **Fecha y hora "de reloj":** se guardan tal cual las escribes (`2026-11-27` y `18:00`), sin convertir a UTC, para que una tarea del viernes nunca aparezca el jueves. La zona horaria de Ajustes se usa para saber qué día es "hoy" (y con eso, qué está vencido y qué es "Mañana").
 - **Dónde se calcula "hoy":** las fechas relativas y el color de vencida se calculan en el frontend (`frontend/src/utilidades/fechas.ts`), porque son cosas de *cómo se ve*. La zona horaria sale de una sola función, `zonaHoraria()` (`utilidades/zona.ts`): desde la fase 12D, la de Ajustes (hasta entonces, la del navegador).
 - **El reloj de la app** (`utilidades/reloj.ts`, fase 8D): `useAhora()` da el día y la hora de ahora ("2026-11-22", "09:05") y redibuja a quien lo usa cuando cambian. Un único temporizador para toda la app mira la hora cada 15 segundos (con `useSyncExternalStore`). Así, una tarea de hoy se pone en rojo en cuanto pasa su hora, y a medianoche "Mañana" pasa a ser "Hoy", sin recargar.
 - **Vencida** (`estaVencida`): pendiente y con fecha anterior a hoy, o de hoy con una hora que ya ha pasado.
@@ -450,7 +449,7 @@ ProyectoPrivateTasks/
 │   │   ├── rutas/           ← las direcciones /api/... (listas, tareas, sesión...)
 │   │   ├── modelos/         ← las tablas (SQLAlchemy)
 │   │   ├── esquemas/        ← la forma de los datos que entran y salen (Pydantic)
-│   │   └── servicios/       ← las reglas del spec (subtareas, orden, importar...)
+│   │   └── servicios/       ← las reglas del spec (subtareas, orden, deshacer...)
 │   ├── migraciones/         ← historial de cambios de tablas (Alembic)
 │   ├── tests/               ← pruebas con pytest
 │   └── Dockerfile
@@ -504,7 +503,7 @@ Aprobadas el 28 de noviembre de 2026, con el plan de la Fase 7:
 Aprobadas el 29 de noviembre de 2026, con el plan de la Fase 8:
 
 11. **Una selección de unos 200 iconos de Lucide con palabras en español**, en lugar de los ~1.600 que solo se pueden buscar por su nombre en inglés.
-12. **El panel izquierdo solo tiene lo que ya funciona.** Calendario, Favoritas, Ajustes e Importar aparecen en sus fases, sin botones que no hacen nada.
+12. **El panel izquierdo solo tiene lo que ya funciona.** Calendario, Favoritas y Ajustes aparecen en sus fases, sin botones que no hacen nada.
 13. **El color de una lista se guarda por su nombre**, no por su tono (ver «Icono, color y listas ocultas»).
 
 Aprobadas el 29 de noviembre de 2026, con el plan de la Fase 9:
@@ -540,4 +539,8 @@ Aprobadas el 29 de noviembre de 2026, con el plan de la Fase 12:
 33. **Al empezar, el idioma y la zona del navegador.** En la base de datos empiezan vacíos («sin elegir»), y la primera vez que se abre la app el frontend guarda el idioma del navegador (español; si no, inglés) y su zona horaria.
 34. **La zona horaria se elige con un desplegable** con todas las zonas y un botón «Usar la de este dispositivo».
 35. **Antes de iniciar sesión**, como los ajustes necesitan sesión, la pantalla de inicio usa el tema y el idioma que este navegador recuerda de la última vez; si no hay, automático y el idioma del navegador.
-36. **Ajustes es una pantalla más** (`#ajustes`), con su botón en el pie del panel. Importar y Exportar llegan en la fase 13, sin botones que no hacen nada (decisión 12).
+36. **Ajustes es una pantalla más** (`#ajustes`), con su botón en el pie del panel.
+
+Aprobada el 30 de noviembre de 2026:
+
+37. **Sin importar ni exportar.** Se descarta la fase 13: la app no importa desde Google Takeout ni exporta a JSON. En el spec pasa a «Fuera del proyecto». Las fases siguientes conservan su número.

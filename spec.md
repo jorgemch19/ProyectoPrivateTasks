@@ -72,8 +72,6 @@ Private Tasks es un gestor de tareas y calendario para sustituir a Google Tasks 
 
 ### Ajustes
 
-- **Importar** desde Google Takeout (archivo `Tasks.json`).
-- **Exportar** todo a un archivo JSON.
 - **Tema:** claro, oscuro o automático (según el sistema), automático por defecto.
 - **Idioma:** español o inglés.
 - **Zona horaria.**
@@ -129,13 +127,13 @@ Private Tasks es un gestor de tareas y calendario para sustituir a Google Tasks 
 | Tareas (principal) | Panel izquierdo y las listas visibles como columnas de ancho fijo, una al lado de otra, con desplazamiento horizontal si no caben |
 | Favoritas | Las tareas con estrella de todas las listas |
 | Calendario | Vistas de mes, semana y día |
-| Ajustes | Importar, exportar, tema, idioma, zona horaria y dispositivos conectados |
+| Ajustes | Tema, idioma, zona horaria y dispositivos conectados |
 
 **Panel izquierdo:** selector Tareas / Calendario, acceso a Favoritas, todas las listas (icono, color, contador y botón de mostrar u ocultar), botón **Nueva lista** y acceso a Ajustes.
 
 **Cada columna:** cabecera con icono, nombre y menú de la lista; botón **Añadir tarea** fijo arriba; las tareas; y la sección Completadas al final.
 
-**Primera vez:** sin listas, un mensaje invita a crear la primera lista o a importar desde Google.
+**Primera vez:** sin listas, un mensaje invita a crear la primera lista.
 
 **Diseño**
 
@@ -161,33 +159,6 @@ Todo en PostgreSQL, en mi servidor.
 - Lo borrado no se elimina al momento, se marca como borrado, para poder deshacer y para la sincronización futura con una app Android.
 - Las fechas de las tareas se guardan tal como se escriben (día y hora "de reloj") y se interpretan con la zona horaria de Ajustes, para que una tarea del viernes nunca aparezca el jueves.
 
-### Importar desde Google Takeout
-
-Takeout entrega un `Tasks.json` con todas las listas y sus tareas. Las subtareas van justo después de su tarea padre, enlazadas con el campo `parent`. Los campos vacíos no aparecen, así que todos son opcionales.
-
-| Campo de Takeout | Se convierte en | Nota |
-| --- | --- | --- |
-| Lista: `title` | Nombre | |
-| Lista: `visibility_on_web_fullscreen` | Visible u oculta | `VISIBLE` = visible |
-| Lista: `id`, tarea: `id` | Referencia de origen | Para no duplicar al importar dos veces |
-| Tarea: `title`, `notes` | Título, descripción | |
-| Tarea: `scheduled_time` (la entrada con `current: true`) | Fecha y, si la tiene, hora | Formato actual, en UTC |
-| Tarea: `due` | Fecha | Exportaciones antiguas; solo si no hay `scheduled_time` |
-| Tarea: `status`, `completed` | Completada y cuándo | |
-| Tarea: `parent` | Tarea padre | |
-| Tarea: `starred`, `star_time` | Favorita y cuándo | |
-| Tarea: `deleted`, `hidden` | No se importan | |
-
-- **Fechas:** el instante de `scheduled_time` se pasa a la zona horaria de Ajustes. Si da exactamente las 00:00, es una tarea de todo el día; si no, lleva esa hora. Ejemplo: `2026-11-03T23:00:00Z` en `Europe/Madrid` es el 4 de noviembre, todo el día. Por eso la pantalla de importar recuerda configurar antes la zona horaria.
-- **Orden:** el orden en que vienen las tareas en el archivo.
-- **Listas importadas:** icono por defecto y colores de la paleta, uno distinto por lista.
-- **Resultado:** un resumen de lo creado y lo omitido.
-
-### Exportar
-
-- Todas las listas y tareas, incluidas las completadas, en JSON. Lo borrado no se exporta.
-- Con la misma estructura que Takeout más los datos propios (hora, icono, color, visibilidad, orden), para que el mismo importador lea los dos formatos sin perder nada.
-
 ## 5. Qué pasa cuando algo falla (propuesta)
 
 | Situación | Qué pasa |
@@ -201,15 +172,12 @@ Takeout entrega un `Tasks.json` con todas las listas y sus tareas. Las subtareas
 | Deshacer cuando la tarea ya ha cambiado | No se deshace nada y un aviso lo explica |
 | Título vacío al crear una tarea o lista | No se crea |
 | Título borrado al editar | Se recupera el título anterior |
-| Archivo de importación no válido | "Este archivo no es una exportación válida"; no se importa nada |
-| Error a mitad de una importación | No se importa nada: o se importa todo o nada |
 
 ## 6. Cómo comprobaremos que funciona
 
 - **Pruebas automáticas** de todas las reglas del apartado 2 y de cada caso del apartado 5.
 - **Pruebas a mano** al terminar cada fase del plan, siguiendo unos pasos concretos.
-- **Pruebas de los recorridos principales** en un navegador real: iniciar sesión, crear lista y tareas, completar y deshacer, reordenar, calendario e importar desde Google.
-- **Con mis datos reales:** importar mi exportación de Google Tasks y comparar el resultado con Google Tasks.
+- **Pruebas de los recorridos principales** en un navegador real: iniciar sesión, crear lista y tareas, completar y deshacer, reordenar y calendario.
 - **Uso diario:** la versión 1 está terminada cuando la uso cada día en el ordenador y en el móvil.
 
 ## 7. Versión 1 y más adelante
@@ -229,7 +197,8 @@ Takeout entrega un `Tasks.json` con todas las listas y sus tareas. Las subtareas
 
 - Varios usuarios o listas compartidas.
 - Iniciar sesión con Google u otros servicios.
-- Conectarse a la API de Google (solo importación por archivo).
+- Conectarse a la API de Google.
+- Importar y exportar: ni desde Google Takeout ni a un archivo JSON (descartado el 30 de noviembre de 2026; era la fase 13 del plan).
 - App para iOS.
 - Adjuntar archivos.
 - Atajos de teclado.

@@ -1,7 +1,7 @@
 """Las reglas de la app (spec.md).
 
 Las rutas solo reciben la petición y llaman a un servicio. Así las reglas están
-en un solo sitio y se pueden reutilizar (por ejemplo, desde el importador).
+en un solo sitio y se pueden reutilizar desde varias rutas.
 """
 
 
