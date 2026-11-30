@@ -7,13 +7,16 @@ import {
 } from "@tanstack/react-query";
 
 import { useAvisos } from "../componentes/Aviso";
+import { claveSesion } from "./claves";
 import { ErrorApi, peticion } from "./cliente";
+import { borrarCopia } from "./persistencia";
 
 export type Sesion = { usuario: string };
 
 export type DatosInicioSesion = { usuario: string; contrasena: string };
 
-export const claveSesion = ["sesion"] as const;
+// La clave está en claves.ts (14D); se sigue pudiendo importar desde aquí.
+export { claveSesion };
 
 /**
  * ¿Hay sesión iniciada? Devuelve la sesión, o null si no la hay.
@@ -40,13 +43,16 @@ export function useSesion() {
 
 /**
  * Olvida la sesión en el navegador: la app vuelve al inicio de sesión
- * y se borran de la caché los datos (listas, tareas) que había.
+ * y se borran de la caché los datos (listas, tareas) que había, también la
+ * copia guardada en el aparato (fase 14D).
  */
 export function olvidarSesion(clienteQuery: QueryClient) {
   clienteQuery.setQueryData<Sesion | null>(claveSesion, null);
   clienteQuery.removeQueries({
     predicate: (consulta) => consulta.queryKey[0] !== claveSesion[0],
   });
+  // Fase 14D: y la copia del aparato. Sin sesión, ahí no queda ninguna tarea.
+  void borrarCopia();
 }
 
 export function useIniciarSesion() {

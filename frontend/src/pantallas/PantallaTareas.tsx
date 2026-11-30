@@ -27,6 +27,7 @@ import { useTranslation } from "react-i18next";
 import { useBorrarLista, useListas, type Lista } from "../api/listas";
 import { useReordenarLista } from "../api/orden";
 import { useTareasDeListas } from "../api/tareas";
+import { AvisoSinConexion } from "../componentes/AvisoSinConexion";
 import { Buscador } from "../componentes/Buscador";
 import { CabeceraMovil } from "../componentes/CabeceraMovil";
 import { Columna } from "../componentes/Columna";
@@ -174,9 +175,15 @@ export function PantallaTareas() {
   // etiqueta de cada tarea).
   const estadoListas = (
     <>
-      {listas.isPending && <p className="mensaje">{t("app.cargando")}</p>}
+      {/* Sin conexión y sin copia, la petición queda "en pausa" (14D). */}
+      {listas.isPending && (
+        <p className="mensaje">
+          {listas.fetchStatus === "paused" ? t("conexion.sinCopia") : t("app.cargando")}
+        </p>
+      )}
 
-      {listas.isError && (
+      {/* Con las listas de la copia, el aviso «Sin conexión» ya lo dice. */}
+      {listas.isError && !listas.data && (
         <p className="mensaje">
           {t("errores.cargar")}{" "}
           <button type="button" onClick={() => listas.refetch()}>
@@ -293,6 +300,8 @@ export function PantallaTareas() {
       )}
 
       <div className="pantalla">
+        {/* Fase 14D: «Sin conexión · Solo puedes ver tus tareas». */}
+        <AvisoSinConexion />
         {/* La cabecera es la misma en todas las pantallas: solo cambian sus
             textos y, en el calendario, los botones ‹ Hoy ›. Así el buscador
             está siempre en el mismo sitio y no se vuelve a crear. En el

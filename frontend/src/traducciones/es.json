@@ -238,5 +238,13 @@
     "nueva": "Hay una versión nueva",
     "actualizar": "Actualizar",
     "ahoraNo": "Ahora no"
+  },
+  "conexion": {
+    "sinConexion": "Sin conexión",
+    "soloLectura": "Solo puedes ver tus tareas",
+    "sinCopia": "Sin conexión: esto no está guardado en el aparato.",
+    "sinServidorTitulo": "No se puede conectar con el servidor",
+    "sinServidorTexto": "Comprueba que tienes conexión a internet e inténtalo otra vez.",
+    "conectando": "Conectando…"
   }
 }

@@ -4,6 +4,7 @@
 import { useId, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 
+import { useSinConexion } from "../api/conexion";
 import { useCrearLista } from "../api/listas";
 import { IlustracionPrimeraVez } from "./Ilustraciones";
 
@@ -23,6 +24,9 @@ export function PrimeraVez() {
     setNombre("");
   }
 
+  // Fase 14D: sin conexión no se puede crear la lista.
+  const sinConexion = useSinConexion();
+
   return (
     <section className="primera-vez" aria-labelledby={idTitulo}>
       <IlustracionPrimeraVez />
@@ -32,13 +36,14 @@ export function PrimeraVez() {
       <p className="primera-vez__texto">{t("primeraVez.texto")}</p>
       <form className="primera-vez__formulario" onSubmit={crearLista}>
         <input
+          disabled={sinConexion}
           value={nombre}
           onChange={(evento) => setNombre(evento.target.value)}
           placeholder={t("primeraVez.ejemplo")}
           aria-label={t("listas.nombre")}
           maxLength={100}
         />
-        <button type="submit" className="boton-principal">
+        <button type="submit" className="boton-principal" disabled={sinConexion}>
           {t("primeraVez.crear")}
         </button>
       </form>

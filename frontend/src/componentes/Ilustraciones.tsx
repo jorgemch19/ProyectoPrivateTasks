@@ -137,3 +137,27 @@ export function IlustracionSinResultados() {
     </Dibujo>
   );
 }
+
+/**
+ * Sin conexión con el servidor (fase 14D): un servidor y, encima, la señal
+ * de red tachada.
+ */
+export function IlustracionSinServidor() {
+  return (
+    <Dibujo ancho={200} alto={150}>
+      <circle className="ilustracion__fondo" cx="100" cy="80" r="64" />
+      {/* El servidor: dos bandejas, cada una con su luz y su ranura. */}
+      <rect className="ilustracion__papel" x="62" y="70" width="76" height="28" rx="6" />
+      <rect className="ilustracion__papel" x="62" y="102" width="76" height="28" rx="6" />
+      <circle className="ilustracion__casilla" cx="76" cy="84" r="4" />
+      <circle className="ilustracion__casilla" cx="76" cy="116" r="4" />
+      <rect className="ilustracion__linea" x="90" y="81" width="36" height="6" rx="3" />
+      <rect className="ilustracion__linea" x="90" y="113" width="36" height="6" rx="3" />
+      {/* La señal de red, tachada. */}
+      <path className="ilustracion__tallo" d="M78 44 a32 32 0 0 1 44 0" />
+      <path className="ilustracion__tallo" d="M87 53 a19 19 0 0 1 26 0" />
+      <circle className="ilustracion__principal" cx="100" cy="61" r="4" />
+      <path className="ilustracion__tachon" d="M76 30 L124 66" />
+    </Dibujo>
+  );
+}

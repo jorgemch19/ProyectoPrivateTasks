@@ -27,3 +27,6 @@ export const claveAjustes = ["ajustes"] as const;
 
 /** Los dispositivos con la sesión iniciada (fase 12E). */
 export const claveDispositivos = ["dispositivos"] as const;
+
+/** ¿Hay sesión? (fase 2). Aquí desde la 14D, para que la use la copia. */
+export const claveSesion = ["sesion"] as const;

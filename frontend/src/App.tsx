@@ -3,7 +3,7 @@
 // "Volver a donde estaba" (spec, apartado 5): iniciar sesión no cambia la
 // dirección de la página, así que al entrar se pinta la misma pantalla que
 // había y sus datos se vuelven a pedir.
-import { useQueryClient } from "@tanstack/react-query";
+import { useIsRestoring, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -12,6 +12,7 @@ import { alCaducarSesion } from "./api/cliente";
 import { olvidarSesion, useSesion } from "./api/sesion";
 import { ProveedorAvisos } from "./componentes/Aviso";
 import { PantallaInicioSesion } from "./pantallas/PantallaInicioSesion";
+import { PantallaSinServidor } from "./pantallas/PantallaSinServidor";
 import { PantallaTareas } from "./pantallas/PantallaTareas";
 import { idiomaRecordado, useIdioma } from "./utilidades/idioma";
 import { temaRecordado, useTema } from "./utilidades/tema";
@@ -21,6 +22,8 @@ export function App() {
   const { t } = useTranslation();
   const clienteQuery = useQueryClient();
   const sesion = useSesion();
+  // Fase 14D: ¿se está leyendo todavía la copia del aparato?
+  const recuperando = useIsRestoring();
   const [caducada, setCaducada] = useState(false);
 
   // Fase 12: el tema, el idioma y la zona horaria de Ajustes. Los ajustes
@@ -50,19 +53,27 @@ export function App() {
     }
   }, [sesion.data]);
 
-  if (sesion.isPending) {
+  // Mientras se lee la copia, la sesión aún no ha llegado: no es que falte.
+  if (recuperando) {
     return <p className="mensaje mensaje--centrado">{t("app.cargando")}</p>;
   }
 
-  if (sesion.isError) {
+  // Fase 14D: no se sabe si hay sesión porque el servidor no contesta
+  // (error) o porque el aparato no tiene red (la pregunta queda "en pausa"
+  // hasta que vuelva). Sin copia guardada no hay nada que enseñar: pantalla
+  // completa con Reintentar. Con copia, la sesión ya viene de la copia y no
+  // se llega aquí: se ven las tareas en solo lectura.
+  if ((sesion.isError && !sesion.data) || (sesion.isPending && sesion.fetchStatus === "paused")) {
     return (
-      <p className="mensaje mensaje--centrado">
-        {t("errores.cargar")}{" "}
-        <button type="button" onClick={() => sesion.refetch()}>
-          {t("errores.reintentar")}
-        </button>
-      </p>
+      <PantallaSinServidor
+        onReintentar={() => void sesion.refetch()}
+        reintentando={sesion.isFetching}
+      />
     );
+  }
+
+  if (sesion.isPending) {
+    return <p className="mensaje mensaje--centrado">{t("app.cargando")}</p>;
   }
 
   if (!sesion.data) {

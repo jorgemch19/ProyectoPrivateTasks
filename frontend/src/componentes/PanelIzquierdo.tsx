@@ -41,6 +41,7 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 
+import { useSinConexion } from "../api/conexion";
 import { useCambiarLista, useCrearLista, type Lista } from "../api/listas";
 import { useCerrarSesion } from "../api/sesion";
 import { useTareas } from "../api/tareas";
@@ -68,6 +69,8 @@ export function PanelIzquierdo({ listas, onPantalla, onCerrarMenu, onIrALista }:
   const { t } = useTranslation();
   const idTitulo = useId();
   const esMenu = onCerrarMenu !== undefined;
+  // Fase 14D: sin conexión, sin «Nueva lista» (y sin ojo ni cerrar sesión).
+  const sinConexion = useSinConexion();
   const botonCerrar = useRef<HTMLButtonElement>(null);
 
   // Al abrir el menú, el foco va a su X: con el teclado o el lector de
@@ -174,7 +177,7 @@ export function PanelIzquierdo({ listas, onPantalla, onCerrarMenu, onIrALista }:
             />
           ))}
         </ul>
-        <NuevaLista />
+        {!sinConexion && <NuevaLista />}
       </nav>
 
       <div className="panel__pie">
@@ -293,6 +296,7 @@ function ContadorFavoritas() {
 function FilaLista({ lista, onIr }: { lista: Lista; onIr?: () => void }) {
   const { t } = useTranslation();
   const cambiar = useCambiarLista();
+  const sinConexion = useSinConexion();
   const Ojo = lista.visible ? Eye : EyeOff;
 
   return (
@@ -320,6 +324,7 @@ function FilaLista({ lista, onIr }: { lista: Lista; onIr?: () => void }) {
         })}
         title={t(lista.visible ? "panel.ocultar" : "panel.mostrar", { nombre: lista.nombre })}
         onClick={() => cambiar.mutate({ id: lista.id, cambios: { visible: !lista.visible } })}
+        disabled={sinConexion}
       >
         <Ojo size={18} aria-hidden="true" />
       </button>
@@ -433,13 +438,15 @@ function BotonAjustes({ onPulsar }: { onPulsar?: () => void }) {
 function BotonCerrarSesion() {
   const { t } = useTranslation();
   const cerrar = useCerrarSesion();
+  // Cerrar la sesión necesita al servidor (14D).
+  const sinConexion = useSinConexion();
 
   return (
     <button
       type="button"
       className="panel__boton-pie"
       onClick={() => cerrar.mutate()}
-      disabled={cerrar.isPending}
+      disabled={cerrar.isPending || sinConexion}
     >
       <LogOut size={18} aria-hidden="true" />
       {t("sesion.cerrar")}

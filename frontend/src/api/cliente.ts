@@ -1,5 +1,6 @@
 // Función común para hablar con el backend.
 // Todas las direcciones empiezan por /api (Vite las reenvía al backend).
+import { apuntarRespuesta } from "./conexion";
 
 /** Error cuando el backend responde con un código de error (404, 422, 500...). */
 export class ErrorApi extends Error {
@@ -37,12 +38,22 @@ export async function peticion<T>(
   cuerpo?: unknown,
 ): Promise<T> {
   // La cookie de sesión viaja sola: el navegador la añade en cada petición.
-  const respuesta = await fetch(`/api${ruta}`, {
-    method: metodo,
-    headers:
-      cuerpo === undefined ? undefined : { "Content-Type": "application/json" },
-    body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
-  });
+  let respuesta: Response;
+  try {
+    respuesta = await fetch(`/api${ruta}`, {
+      method: metodo,
+      headers:
+        cuerpo === undefined ? undefined : { "Content-Type": "application/json" },
+      body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
+    });
+  } catch (error) {
+    // Fase 14D: fetch solo falla así si no llegó al servidor (sin red, o el
+    // servidor no está). La app pasa a "sin conexión" (api/conexion.ts).
+    apuntarRespuesta(null);
+    throw error;
+  }
+  // Llegó: con conexión, salvo que la puerta diga que el backend no está.
+  apuntarRespuesta(respuesta.status);
 
   if (!respuesta.ok) {
     // 401 = "no tienes sesión". En /session es lo normal (aún no has entrado

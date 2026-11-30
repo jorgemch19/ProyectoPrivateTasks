@@ -17,6 +17,7 @@ import { CalendarDays, Star } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
+import { useSinConexion } from "../api/conexion";
 import type { Lista } from "../api/listas";
 import type { CambiosTarea, Tarea } from "../api/tareas";
 import type { ControlesArrastre } from "../utilidades/arrastre";
@@ -119,6 +120,9 @@ export function FilaTarea({
 
   // Las clases deciden los colores en estilos.css. Vencida y favorita a la
   // vez: manda el rojo, y la estrella sigue a la vista (spec, Diseño).
+  // Fase 14D: sin conexión, la casilla y la estrella no se pueden pulsar y
+  // no hay menú ⋮. La tarea se sigue pudiendo desplegar para leerla.
+  const sinConexion = useSinConexion();
   const clases = ["tarea"];
   if (completada) clases.push("tarea--hecha");
   if (favorita) clases.push("tarea--favorita");
@@ -138,6 +142,7 @@ export function FilaTarea({
         className="tarea__casilla"
         checked={completada || completando}
         onChange={(evento) => alMarcar(evento.target.checked)}
+        disabled={sinConexion}
         aria-label={
           completada
             ? t("tareas.marcarPendiente", { titulo })
@@ -186,18 +191,21 @@ export function FilaTarea({
         className="tarea__estrella"
         onClick={() => onCambiar({ favorita: !favorita })}
         aria-pressed={favorita}
+        disabled={sinConexion}
         aria-label={t("tareas.favorita", { titulo })}
       >
         {/* Rellena si es favorita; solo el contorno si no. */}
         <Star size={18} fill={favorita ? "currentColor" : "none"} aria-hidden="true" />
       </button>
 
-      <MenuTarea
-        titulo={titulo}
-        otrasListas={otrasListas}
-        onEliminar={onEliminar}
-        onMover={onMover}
-      />
+      {!sinConexion && (
+        <MenuTarea
+          titulo={titulo}
+          otrasListas={otrasListas}
+          onEliminar={onEliminar}
+          onMover={onMover}
+        />
+      )}
     </div>
   );
 }

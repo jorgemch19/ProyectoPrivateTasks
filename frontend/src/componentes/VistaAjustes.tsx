@@ -10,6 +10,7 @@ import { Moon, Sun, SunMoon, type LucideIcon } from "lucide-react";
 import { useId, useMemo, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
+import { useSinConexion } from "../api/conexion";
 import { TEMAS, useAjustes, useCambiarAjustes, type Tema } from "../api/ajustes";
 import { formatearHora, textoHoy } from "../utilidades/fechas";
 import { DispositivosConectados } from "./DispositivosConectados";
@@ -27,12 +28,14 @@ export function VistaAjustes() {
   const { t, i18n } = useTranslation();
   const ajustes = useAjustes();
   const cambiar = useCambiarAjustes();
+  // Fase 14D: sin conexión, los ajustes se ven pero no se cambian.
+  const sinConexion = useSinConexion();
 
   if (ajustes.isPending) {
     return <p className="mensaje">{t("app.cargando")}</p>;
   }
 
-  if (ajustes.isError) {
+  if (!ajustes.data) {
     return (
       <p className="mensaje">
         {t("errores.cargar")}{" "}
@@ -48,7 +51,9 @@ export function VistaAjustes() {
   const idioma = ajustes.data.idioma ?? (i18n.language as Idioma);
 
   return (
-    <div className="ajustes">
+    // Un fieldset desactivado desactiva todo lo que lleva dentro: opciones,
+    // desplegable y botones, también los de Dispositivos conectados.
+    <fieldset className="ajustes" disabled={sinConexion}>
       <Seccion titulo={t("ajustes.apariencia")}>
         <GrupoOpciones
           nombre="tema"
@@ -101,7 +106,7 @@ export function VistaAjustes() {
         <p className="ajustes__pista ajustes__pista--arriba">{t("dispositivos.pista")}</p>
         <DispositivosConectados />
       </Seccion>
-    </div>
+    </fieldset>
   );
 }
 

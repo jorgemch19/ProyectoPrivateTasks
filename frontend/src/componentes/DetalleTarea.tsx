@@ -26,6 +26,7 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 
+import { useSinConexion } from "../api/conexion";
 import {
   useCambiarTarea,
   useCrearTarea,
@@ -110,6 +111,9 @@ export function DetalleTarea({ tarea, onPlegar, subtareas }: Props) {
     cambiar.mutate({ id: tarea.id, cambios });
   }
 
+  // Fase 14D: sin conexión, se lee pero no se cambia nada.
+  const sinConexion = useSinConexion();
+
   // La ventana "Fecha y hora": cerrada (null) o abierta desde una pastilla.
   const [eligiendo, setEligiendo] = useState<"fecha" | "hora" | null>(null);
   const pastillaFecha = useRef<HTMLButtonElement>(null);
@@ -159,6 +163,7 @@ export function DetalleTarea({ tarea, onPlegar, subtareas }: Props) {
         aria-label={t("tareas.titulo")}
         maxLength={500}
         autoFocus
+        readOnly={sinConexion}
       />
 
       <label className="detalle__etiqueta">
@@ -171,6 +176,7 @@ export function DetalleTarea({ tarea, onPlegar, subtareas }: Props) {
           placeholder={t("tareas.descripcionPista")}
           maxLength={5000}
           rows={2}
+          readOnly={sinConexion}
         />
       </label>
 
@@ -192,6 +198,7 @@ export function DetalleTarea({ tarea, onPlegar, subtareas }: Props) {
             .join(" ")}
           aria-haspopup="dialog"
           onClick={() => setEligiendo("fecha")}
+          disabled={sinConexion}
         >
           <CalendarDays size={14} aria-hidden="true" />
           {tarea.fecha ? (
@@ -220,7 +227,7 @@ export function DetalleTarea({ tarea, onPlegar, subtareas }: Props) {
             .join(" ")}
           aria-haspopup="dialog"
           onClick={() => setEligiendo("hora")}
-          disabled={!tarea.fecha}
+          disabled={!tarea.fecha || sinConexion}
         >
           <Clock size={14} aria-hidden="true" />
           {tarea.hora ? (
@@ -233,7 +240,7 @@ export function DetalleTarea({ tarea, onPlegar, subtareas }: Props) {
           )}
         </button>
 
-        {tarea.fecha && (
+        {tarea.fecha && !sinConexion && (
           <button
             type="button"
             className="detalle__quitar"
@@ -266,7 +273,7 @@ export function DetalleTarea({ tarea, onPlegar, subtareas }: Props) {
             {t("tareas.subtareas")}
           </p>
           {subtareas}
-          {puedeTenerSubtareas && (
+          {puedeTenerSubtareas && !sinConexion && (
             <form className="detalle__subtarea" onSubmit={anadirSubtarea}>
               <Plus className="columna__mas" size={16} aria-hidden="true" />
               <input

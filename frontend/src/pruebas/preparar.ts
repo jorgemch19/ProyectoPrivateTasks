@@ -3,6 +3,7 @@ import "@testing-library/jest-dom/vitest"; // añade comprobaciones como toBeChe
 import { cleanup } from "@testing-library/react";
 import { afterEach, vi } from "vitest";
 
+import { reiniciarConexion } from "../api/conexion";
 import i18n from "../traducciones/i18n";
 import { actualizarFalso, simularVersionNueva } from "./registroFalso";
 import { ponerZonaHoraria } from "../utilidades/zona";
@@ -35,4 +36,6 @@ afterEach(() => {
   // Fase 14C: sin versión nueva esperando, y sin llamadas de antes.
   simularVersionNueva(false);
   actualizarFalso.mockClear();
+  // Fase 14D: con conexión otra vez (una prueba puede haberla quitado).
+  reiniciarConexion();
 });

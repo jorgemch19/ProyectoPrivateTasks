@@ -24,6 +24,9 @@
 // van en la cabecera de la pantalla (CabeceraMovil), así que aquí se
 // esconden (estilos.css). La columna no se arrastra (decisión 39): deslizar
 // el dedo de lado cambia de lista. Las tareas sí se arrastran.
+//
+// Fase 14D: sin conexión, solo lectura: sin «Añadir tarea», sin menús ⇅
+// ni ⋮ y sin arrastrar. Completadas se sigue abriendo.
 import { DndContext, type DragEndEvent, type UniqueIdentifier } from "@dnd-kit/core";
 import { SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
@@ -31,6 +34,7 @@ import { Plus } from "lucide-react";
 import { useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 
+import { useSinConexion } from "../api/conexion";
 import { useCambiarLista, type Lista } from "../api/listas";
 import { useReordenarTarea } from "../api/orden";
 import {
@@ -118,7 +122,8 @@ export function Columna({ lista, listas, onEliminar, buscado = "" }: Props) {
   // dentro (el <DndContext> de abajo) todavía no existe en este punto.
   // Mientras se cambia el nombre, no se arrastra; en el móvil, nunca (14A).
   const esMovil = useEsMovil();
-  const columnaArrastrable = !renombrando && !esMovil;
+  const sinConexion = useSinConexion();
+  const columnaArrastrable = !renombrando && !esMovil && !sinConexion;
   const columna = useSortable({ id: lista.id, disabled: !columnaArrastrable });
   const controlesColumna = useControlesArrastre(
     columna,
@@ -242,19 +247,23 @@ export function Columna({ lista, listas, onEliminar, buscado = "" }: Props) {
           ) : (
             <h2 className="columna__nombre">{lista.nombre}</h2>
           )}
-          <MenuOrden
-            nombre={lista.nombre}
-            modo={lista.modo_orden}
-            onElegir={(modo_orden) =>
-              cambiarLista.mutate({ id: lista.id, cambios: { modo_orden } })
-            }
-          />
-          <MenuLista
-            nombre={lista.nombre}
-            onRenombrar={() => setRenombrando(true)}
-            onIconoColor={() => setEligiendoIcono(true)}
-            onEliminar={() => setConfirmando(true)}
-          />
+          {!sinConexion && (
+            <>
+              <MenuOrden
+                nombre={lista.nombre}
+                modo={lista.modo_orden}
+                onElegir={(modo_orden) =>
+                  cambiarLista.mutate({ id: lista.id, cambios: { modo_orden } })
+                }
+              />
+              <MenuLista
+                nombre={lista.nombre}
+                onRenombrar={() => setRenombrando(true)}
+                onIconoColor={() => setEligiendoIcono(true)}
+                onEliminar={() => setConfirmando(true)}
+              />
+            </>
+          )}
         </div>
         {tareas.data && (
           // Como en el boceto: "4 pendientes · Orden manual".
@@ -287,21 +296,31 @@ export function Columna({ lista, listas, onEliminar, buscado = "" }: Props) {
         />
       )}
 
-      <form className="columna__nueva" onSubmit={anadirTarea}>
-        <Plus className="columna__mas" size={18} aria-hidden="true" />
-        <input
-          value={texto}
-          onChange={(evento) => setTexto(evento.target.value)}
-          placeholder={t("tareas.anadir")}
-          aria-label={t("tareas.anadir")}
-          maxLength={500}
-        />
-      </form>
+      {!sinConexion && (
+        <form className="columna__nueva" onSubmit={anadirTarea}>
+          <Plus className="columna__mas" size={18} aria-hidden="true" />
+          <input
+            value={texto}
+            onChange={(evento) => setTexto(evento.target.value)}
+            placeholder={t("tareas.anadir")}
+            aria-label={t("tareas.anadir")}
+            maxLength={500}
+          />
+        </form>
+      )}
 
       <div className="columna__cuerpo">
-        {tareas.isPending && <p className="columna__mensaje">{t("app.cargando")}</p>}
+        {/* Sin conexión y sin copia de esta lista, la petición queda "en
+            pausa" hasta que vuelva la red: no está cargando (14D). */}
+        {tareas.isPending && (
+          <p className="columna__mensaje">
+            {tareas.fetchStatus === "paused" ? t("conexion.sinCopia") : t("app.cargando")}
+          </p>
+        )}
 
-        {tareas.isError && (
+        {/* Con las tareas de la copia, un fallo al recargarlas no se enseña
+            aquí: ya lo dice el aviso «Sin conexión» (14D). */}
+        {tareas.isError && !tareas.data && (
           <p className="columna__mensaje">
             {t("errores.cargar")}{" "}
             <button type="button" onClick={() => tareas.refetch()}>
@@ -343,7 +362,7 @@ export function Columna({ lista, listas, onEliminar, buscado = "" }: Props) {
         >
           <SortableContext items={principales} strategy={verticalListSortingStrategy}>
             <ul className="columna__tareas">
-              {pendientes.map((grupo) => pintarGrupo(grupo, !buscando))}
+              {pendientes.map((grupo) => pintarGrupo(grupo, !buscando && !sinConexion))}
             </ul>
           </SortableContext>
 

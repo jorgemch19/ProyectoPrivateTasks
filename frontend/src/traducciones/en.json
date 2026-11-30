@@ -238,5 +238,13 @@
     "nueva": "New version available",
     "actualizar": "Update",
     "ahoraNo": "Not now"
+  },
+  "conexion": {
+    "sinConexion": "Offline",
+    "soloLectura": "You can only view your tasks",
+    "sinCopia": "Offline: this isn’t saved on this device.",
+    "sinServidorTitulo": "Can’t connect to the server",
+    "sinServidorTexto": "Check that you’re connected to the internet and try again.",
+    "conectando": "Connecting…"
   }
 }

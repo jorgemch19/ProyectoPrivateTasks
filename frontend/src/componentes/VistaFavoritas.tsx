@@ -28,7 +28,9 @@ export function VistaFavoritas({ listas, buscado }: Props) {
     return <p className="mensaje">{t("app.cargando")}</p>;
   }
 
-  if (favoritas.isError) {
+  // Con las favoritas de la copia, un fallo al recargarlas no se enseña aquí:
+  // ya lo dice el aviso «Sin conexión» (fase 14D).
+  if (!favoritas.data) {
     return (
       <p className="mensaje">
         {t("errores.cargar")}{" "}
