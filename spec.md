@@ -192,6 +192,7 @@ Todo en PostgreSQL, en mi servidor.
 - Arrastrar tareas en el calendario para cambiarles la fecha.
 - Convertir una tarea en subtarea arrastrándola.
 - Feed de calendario (iCal).
+- Favoritas al día con los cambios de otro dispositivo: si en otro dispositivo se crea una lista con una favorita, el contador del panel ya la cuenta, pero la vista Favoritas no la enseña hasta que la app vuelve a pedir las listas (al volver a la pestaña o al recargar). Visto al probar la fase 15C.
 
 **Fuera del proyecto**
 

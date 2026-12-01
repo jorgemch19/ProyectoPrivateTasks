@@ -82,6 +82,9 @@ services:
       # de JavaScript puro, que valen igual en Linux y en Windows, y así VS Code
       # entiende los tipos de Playwright.
       - ./e2e:/e2e
+      # Las capturas del README (e2e/playwright.capturas.config.ts) se
+      # guardan aquí.
+      - ./docs/capturas:/capturas
     # Recomendado por Playwright para Chromium dentro de Docker: memoria
     # compartida suficiente y un proceso que recoge a los navegadores cerrados.
     ipc: host

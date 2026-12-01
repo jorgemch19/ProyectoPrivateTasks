@@ -351,7 +351,7 @@ Decisiones: «cerrar todas» cierra las demás, menos este dispositivo; al empez
 - [x] Tema, idioma y zona comprobados (422); la zona, con el catálogo de zonas (`zoneinfo` + `tzdata`)
 - [x] Pruebas automáticas (backend: 260 con pytest, 28 de ellas nuevas)
 - [x] Probarlo con peticiones HTTP reales (backend en marcha, sesión temporal, todo como estaba al acabar)
-- [ ] Hacer commit
+- [x] Hacer commit
 
 ### 12B — Frontend: pantalla Ajustes y tema
 
@@ -360,7 +360,7 @@ Decisiones: «cerrar todas» cierra las demás, menos este dispositivo; al empez
 - [x] Tema claro, oscuro o automático (sigue al sistema); colores del tema oscuro, también los de las listas (contraste WCAG comprobado)
 - [x] El tema que recuerda este navegador, para el inicio de sesión y sin destello al abrir
 - [x] Pruebas automáticas (frontend: 421 con Vitest, 23 de ellas nuevas)
-- [ ] Probarlo en el navegador y hacer commit
+- [x] Probarlo en el navegador y hacer commit
 
 ### 12C — Idioma español o inglés
 
@@ -368,7 +368,7 @@ Decisiones: «cerrar todas» cierra las demás, menos este dispositivo; al empez
 - [x] Elegir el idioma; la primera vez, el del navegador (se guarda en Ajustes); antes de entrar, el que recuerda este navegador
 - [x] Fechas y horas en el idioma elegido; `<html lang>`
 - [x] Pruebas automáticas (frontend: 451 con Vitest, 30 de ellas nuevas)
-- [ ] Probarlo en el navegador y hacer commit
+- [x] Probarlo en el navegador y hacer commit
 
 ### 12D — Zona horaria
 
@@ -377,7 +377,7 @@ Decisiones: «cerrar todas» cierra las demás, menos este dispositivo; al empez
 - [x] La primera vez, la del navegador (en un `PATCH` aparte del idioma)
 - [x] El servidor acepta todas las zonas del desplegable (comprobado: 419)
 - [x] Pruebas automáticas (frontend: 463 con Vitest, 12 de ellas nuevas)
-- [ ] Probarlo en el navegador y hacer commit
+- [x] Probarlo en el navegador y hacer commit
 
 ### 12E — Dispositivos conectados
 
@@ -460,7 +460,7 @@ Decisiones: las pruebas en un navegador real, con Playwright dentro de Docker (i
 - [x] Calendario (`calendario.spec.ts`, con reloj fijo): mes, semana, abrir un día y crear desde él
 - [x] Móvil (`movil.spec.ts`): deslizar con el dedo (eventos de Chromium por CDP), puntos, menú ☰, día a pantalla completa
 - [x] Dos pasadas completas seguidas, con `down -v` entre medias: 42 pasan y 5 se saltan a propósito (unos 2,5 minutos cada una)
-- [ ] Probarlo y hacer commit
+- [x] Probarlo y hacer commit
 
 ### 15C — Repaso de "Qué pasa cuando algo falla" y de las reglas
 
@@ -468,15 +468,17 @@ Decisiones: las pruebas en un navegador real, con Playwright dentro de Docker (i
 - [x] Lo que solo se probaba con piezas sueltas, ahora también en un navegador real (`e2e/pruebas/fallos.spec.ts`): no se puede guardar, deshacer lo que ya ha cambiado, sesión caducada, sin conexión (también abriendo la app sin red), servidor inaccesible sin copia. «Demasiados intentos» se queda sin Playwright: bloquearía a las demás pruebas
 - [x] Arreglado en las pruebas: el navegador ligero de Playwright no tenía service worker; ahora el Chromium completo (`channel: "chromium"`)
 - [x] Dos pasadas completas seguidas, con `down -v` entre medias: 52 pasan y 5 se saltan a propósito (unos 4–5 minutos cada una)
-- [ ] Probarlo y hacer commit
+- [x] Probarlo y hacer commit
 
 ### 15D — README, capturas y licencia
 
-- [ ] Capturas automáticas con datos de ejemplo (`docs/capturas/`)
-- [ ] `README.md` (inglés) y `README.es.md` (español), con guía de instalación
-- [ ] `LICENSE` (MIT)
-- [ ] Repaso antes de publicar (secretos, datos personales, qué documentos se quedan)
-- [ ] Revisarlo y hacer commit
+Decisiones: titular de la licencia, `jorgemch19`; los documentos de trabajo se quedan públicos tal cual, y el README los enlaza en «Cómo se hizo».
+
+- [x] Capturas automáticas con datos inventados (`e2e/capturas/capturas.spec.ts`, configuración aparte): 8 en `docs/capturas/` (tareas en claro y en oscuro, calendario, móvil; en español y en inglés)
+- [x] `README.md` (inglés) y `README.es.md` (español): qué es, capturas, privacidad, estado, probarla en tu ordenador, instalarla en Ubuntu con dominio, actualizar, copias, problemas, pruebas, tecnología y cómo se hizo
+- [x] `LICENSE` (MIT, 2026, jorgemch19)
+- [x] Repaso antes de publicar: nunca se ha subido un `.env`; el único hash es el de prueba (`compose.e2e.yml`); ningún archivo tiene correos ni dominios reales. Pendiente de decidir: el correo de autor de los commits y la IP de ejemplo de `APRENDIZAJE.md` (fase 4A)
+- [ ] Revisarlo, hacer commit y hacer público el repositorio
 
 ### 15E — Uso diario y prueba con otra persona
 

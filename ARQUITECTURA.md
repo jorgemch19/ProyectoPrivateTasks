@@ -504,6 +504,7 @@ Un tercer arranque, solo para probar: `compose.e2e.yml`, con su propio nombre de
   | `movil.spec.ts` | Solo en el móvil: deslizar con el dedo, puntos, menú ☰, día a pantalla completa |
   | `fallos.spec.ts` | Spec, apartado 5: no se puede guardar (con Reintentar), deshacer lo que ya ha cambiado, sesión caducada, sin conexión (también al abrir la app sin red), servidor inaccesible sin copia |
 
+- **Las capturas del README** (15D) usan el mismo mundo de pruebas, con otra configuración (`e2e/playwright.capturas.config.ts`) para que no se saquen en cada pasada: `docker compose -f compose.e2e.yml run --rm e2e npx playwright test --config playwright.capturas.config.ts`. `e2e/capturas/capturas.spec.ts` crea datos inventados en español y en inglés, fija el reloj (miércoles 18 de noviembre de 2026, 10:00) y guarda 8 imágenes en `docs/capturas/` (carpeta compartida en `/capturas`): tareas en claro y en oscuro, calendario con el día abierto y móvil.
 - **Provocar fallos:** `page.route` contesta en lugar del servidor (un 500 al guardar, un 503 de la puerta); `context.setOffline` es el modo avión.
 - **Chromium completo (`channel: "chromium"`).** La versión ligera que Playwright usa por defecto sin ventana no hace caso de `--unsafely-treat-insecure-origin-as-secure`: en `http://web` no había service worker. Con el Chromium completo sí, y la app se prueba como en el móvil. Cuesta tiempo: una pasada completa tarda unos 4–5 minutos.
 
@@ -540,7 +541,10 @@ ProyectoPrivateTasks/
 │   └── Dockerfile.prod      ← producción: compila React y lo mete en la imagen de Caddy
 ├── e2e/                     ← pruebas en un navegador real (Playwright, fase 15)
 │   ├── playwright.config.ts ← dirección, escritorio y móvil, qué guardar si falla
-│   └── pruebas/             ← los recorridos (*.spec.ts), preparar.setup.ts y ayudas.ts
+│   ├── pruebas/             ← los recorridos (*.spec.ts), preparar.setup.ts y ayudas.ts
+│   ├── playwright.capturas.config.ts ← solo para sacar las capturas del README
+│   └── capturas/            ← los datos de ejemplo y las capturas (15D)
+├── docs/capturas/           ← las capturas del README, en español y en inglés
 ├── copias-seguridad/        ← contenedor de copias: Dockerfile, copia.sh, restaurar.sh, horario
 ├── db/init/                 ← SQL de la primera vez (crea la base de datos de pruebas)
 ├── Caddyfile                ← configuración de la puerta HTTPS
@@ -551,6 +555,8 @@ ProyectoPrivateTasks/
 ├── .dockerignore            ← qué entra en la imagen de Caddy (lista blanca)
 ├── .gitattributes           ← los scripts .sh siempre con saltos de línea de Linux
 ├── DESPLIEGUE.md            ← guía del servidor: instalar, actualizar, copias, mudanza
+├── README.md, README.es.md  ← la portada en GitHub (inglés y español): qué es, capturas, instalar
+├── LICENSE                  ← licencia MIT
 ├── .env.example             ← plantilla del .env (el .env real no se sube a GitHub)
 └── spec.md, plan.md, todo.md, ARQUITECTURA.md, APRENDIZAJE.md
 ```
