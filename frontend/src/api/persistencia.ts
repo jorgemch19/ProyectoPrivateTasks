@@ -33,6 +33,18 @@ export const CLAVE_COPIA = "private-tasks.copia";
 /** Lo que dura la copia: 30 días, como la sesión. */
 export const DURACION_COPIA = 30 * 24 * 60 * 60 * 1000;
 
+/**
+ * Cuánto se queda en memoria una consulta que nadie está mirando (el gcTime
+ * de TanStack Query): siempre, mientras la app esté abierta. Si se tirara,
+ * desaparecería también de la copia.
+ *
+ * No puede ser DURACION_COPIA: TanStack lo cuenta con setTimeout, y un
+ * setTimeout de más de 2.147.483.647 ms (unos 24,8 días) no espera: se
+ * cumple al momento. Con 30 días, lo recuperado de la copia se tiraba en
+ * cuanto llegaba, y sin conexión no se veía nada. Infinity = sin temporizador.
+ */
+export const TIEMPO_EN_MEMORIA = Infinity;
+
 /** Súbelo si cambia la forma de los datos guardados. */
 const VERSION_COPIA = "1";
 

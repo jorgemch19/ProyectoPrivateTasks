@@ -404,7 +404,7 @@ Decisiones: una versión nueva avisa con «Actualizar» (no recarga sola); en el
 - [x] Las columnas no se arrastran en el móvil; las tareas, sí
 - [x] Pruebas automáticas (frontend: 501 con Vitest, 19 de ellas nuevas)
 - [x] Probarlo en un navegador real (Chromium en modo móvil, con eventos de dedo; sesión temporal, borrada al acabar)
-- [ ] Hacer commit
+- [x] Hacer commit
 
 ### 14B — Calendario, Favoritas y Ajustes en el móvil
 
@@ -414,7 +414,7 @@ Decisiones: una versión nueva avisa con «Actualizar» (no recarga sola); en el
 - [x] Trampa de foco común (`utilidades/foco.ts`) para el menú y la vista de día
 - [x] Pruebas automáticas (frontend: 506 con Vitest, 5 de ellas nuevas)
 - [x] Probarlo en un navegador real (Chromium en modo móvil y de escritorio)
-- [ ] Hacer commit
+- [x] Hacer commit
 
 ### 14C — Instalable
 
@@ -424,7 +424,7 @@ Decisiones: una versión nueva avisa con «Actualizar» (no recarga sola); en el
 - [x] `DESPLIEGUE.md`: qué pasa en el móvil al actualizar
 - [x] Pruebas automáticas (frontend: 509 con Vitest, 3 de ellas nuevas)
 - [x] Probarlo con la imagen de producción en local: manifiesto, instalable según Chrome, sin red abre, `/api` fuera de la caché, aviso y Actualizar
-- [ ] Hacer commit, actualizar el VPS e instalarla en el móvil
+- [x] Hacer commit, actualizar el VPS e instalarla en el móvil
 
 ### 14D — Sin conexión y servidor inaccesible
 
@@ -433,40 +433,11 @@ Decisiones: una versión nueva avisa con «Actualizar» (no recarga sola); en el
 - [x] ¿Hay conexión? (`api/conexion.ts`): `navigator.onLine` + la última petición (`cliente.ts` avisa: fetch falla o 502/503/504 = sin conexión)
 - [x] Aviso «Sin conexión · Solo puedes ver tus tareas» con Reintentar (`AvisoSinConexion`) y solo lectura en columnas, tareas, detalle, panel, primera vez, día del calendario y Ajustes
 - [x] Pantalla completa «No se puede conectar con el servidor» con Reintentar (`PantallaSinServidor`, en `App.tsx`)
-- [x] Pruebas automáticas (frontend: 534 con Vitest, 25 de ellas nuevas)
-- [ ] **Arreglar el fallo encontrado en el navegador real** (ver «Estado al cortar» abajo)
-- [ ] Probarlo en un navegador real con la imagen de producción (repetir la prueba de abajo hasta que todo salga OK)
-- [ ] Documentar: `ARQUITECTURA.md` (sustituir «Lo que queda (14D)» por la explicación; librerías en el apartado 3), `APRENDIZAJE.md` (Fase 14D)
-- [ ] Recoger lo de la prueba (ver abajo)
-- [ ] Hacer commit, actualizar el VPS y probarlo en el móvil (modo avión)
-
-#### Estado al cortar (30 de noviembre de 2026, para seguir en otro chat)
-
-Las fases 14A, 14B y 14C ya están en el commit `ba97311`. Lo de la 14D está **sin commit** en la copia de trabajo (`git status`). Las pruebas automáticas y `npm run build` pasan.
-
-**El fallo.** Con la imagen de producción, en un Chromium real: con conexión, la copia se guarda bien en IndexedDB (con sesión, ajustes, listas, favoritas y tareas). Pero al **recargar en modo avión**, en vez de las tareas con el aviso, sale la pantalla completa «No se puede conectar con el servidor».
-
-- Primera causa, **ya arreglada**: TanStack Query empezaba creyendo que había red, lo pedía todo, todo fallaba (status "error" con datos) y `seGuarda` solo guardaba lo que estaba en "success": la copia se sobrescribía vacía. Arreglos hechos:
-  - `seGuarda` guarda toda consulta **con datos**, aunque su última recarga fallara.
-  - `main.tsx` arranca con `onlineManager.setOnline(navigator.onLine)`.
-  - `App.tsx` solo enseña la pantalla completa si la sesión no tiene datos, y enseña «Cargando…» mientras se lee la copia (`useIsRestoring`).
-  - `VistaFavoritas` enseña las favoritas guardadas aunque falle la recarga.
-- **Con esos arreglos, sigue fallando en el mismo punto** (el script no encuentra ☰ en modo avión). Aún no se sabe por qué. Que salga esa pantalla significa que la sesión no tiene datos, así que lo más probable es que la copia **no se recupere** al abrir sin red. Siguiente paso: lanzar el diagnóstico (abajo), que enseña qué claves tiene la copia antes y después de recargar sin red y qué se ve a los 300, 1000 y 3000 ms. Comprobar también si `persistQueryClientRestore` llega a hidratar (por ejemplo, con `onSuccess`/`onError` en `PersistQueryClientProvider` y un `console.log` provisional).
-
-**Cómo se prueba en un navegador real** (Edge no se deja manejar por un script en este Windows):
-
-1. Imagen de producción en local, en la red de desarrollo: `docker build -f frontend/Dockerfile.prod -t private-tasks-prueba-14d .` y `docker run -d --name pt-prueba-14d --network proyectoprivatetasks_default -e DOMINIO=:80 private-tasks-prueba-14d` (su IP, con `docker inspect`; era 172.21.0.5).
-2. Sesión temporal: insertar en `sesiones` una fila con `dispositivo = 'Prueba Claude 14D'`, la huella SHA-256 de un código al azar y caducidad de 1 hora; el código va en la cookie `sesion`.
-3. Chromium en un contenedor desechable con `puppeteer-core` (24.10.0): `docker run --rm --network proyectoprivatetasks_default -v <carpeta de scripts>:/prueba -w /prueba node:24-alpine sh -c "apk add --no-cache chromium font-noto && node probar14d.mjs"`. Con `--unsafely-treat-insecure-origin-as-secure=http://<IP>` para que funcione el service worker en HTTP, y `page.setOfflineMode(true)` para el modo avión.
-4. Los scripts de este chat estaban en la carpeta temporal `C:\Users\Usuario\AppData\Local\Temp\claude\e2160566d23bfbb3\26539d5f-c15b-4d93-83f2-5cd968899ab8\scratchpad\navegador\` (`probar14d.mjs`: la prueba completa de la 14D; `depurar14d.mjs`: el diagnóstico). Puede que ya no existan. `probar14d.mjs` comprueba, en el móvil (412×915):
-   1. con conexión, se guarda la copia y no hay aviso;
-   2. en modo avión, se ven las tareas con el aviso, sin «Añadir tarea», con las casillas desactivadas y el menú sin «Nueva lista»;
-   3. al volver la red, el aviso se va;
-   4. con red pero cortando `/api`, se ven las tareas con el aviso, y Reintentar lo quita;
-   5. al cerrar sesión, la copia queda sin tareas, y en modo avión sale «No se puede conectar».
-5. Cuidado: PowerShell 5.1 se come las comillas dobles de dentro al pasárselas a `docker exec`; para eso, mejor Bash (con `MSYS_NO_PATHCONV=1` si hay rutas como `/srv/...`).
-
-**Recoger al acabar:** parar y borrar el contenedor `pt-prueba-14d` y la imagen `private-tasks-prueba-14d`, y borrar la fila de `sesiones` con `dispositivo = 'Prueba Claude 14D'` si sigue ahí (al cortar, seguían los tres).
+- [x] Fallos encontrados al probar en el navegador real, arreglados: la copia se vaciaba sola sin conexión (`seGuarda` guarda lo que tiene datos); TanStack arrancaba creyendo que había red (`onlineManager.setOnline(navigator.onLine)`); `gcTime` de 30 días se pasaba del máximo de `setTimeout` y lo recuperado se tiraba al momento (`TIEMPO_EN_MEMORIA = Infinity`); en el móvil las favoritas no entraban en la copia (`useFavoritas()` en `PantallaTareas`)
+- [x] Pruebas automáticas (frontend: 536 con Vitest, 27 de ellas nuevas)
+- [x] Probarlo con la imagen de producción en un Chromium real (móvil): copia, modo avión, vuelta de la red, servidor caído, Reintentar y cerrar sesión (18 comprobaciones OK; sesión, contenedor e imagen de prueba borrados al acabar)
+- [x] Documentar: `ARQUITECTURA.md` y `APRENDIZAJE.md`
+- [x] Hacer commit, actualizar el VPS y probarlo en el móvil (modo avión)
 
 ## Fase 15 — Cierre de la versión 1
 

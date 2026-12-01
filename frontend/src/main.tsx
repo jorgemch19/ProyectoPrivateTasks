@@ -10,7 +10,7 @@ import "./traducciones/i18n";
 import "@fontsource-variable/google-sans-flex";
 import "./estilos.css";
 import { App } from "./App";
-import { DURACION_COPIA, opcionesCopia } from "./api/persistencia";
+import { opcionesCopia, TIEMPO_EN_MEMORIA } from "./api/persistencia";
 import { AvisoActualizar } from "./componentes/AvisoActualizar";
 
 // TanStack Query: guarda en caché lo que llega del backend.
@@ -24,10 +24,10 @@ const clienteQuery = new QueryClient({
   defaultOptions: {
     queries: {
       retry: 1, // si falla una lectura, la reintenta una vez
-      // Fase 14D: lo que ya no se usa se queda en memoria tanto como dura la
-      // copia del aparato (api/persistencia.ts). Si se tirara antes (por
-      // defecto, a los 5 minutos), también desaparecería de la copia.
-      gcTime: DURACION_COPIA,
+      // Fase 14D: lo que ya no se usa se queda en memoria mientras la app
+      // esté abierta. Si se tirara (por defecto, a los 5 minutos), también
+      // desaparecería de la copia del aparato (ver api/persistencia.ts).
+      gcTime: TIEMPO_EN_MEMORIA,
     },
     mutations: {
       retry: 0, // los cambios no se reintentan solos: sale el aviso

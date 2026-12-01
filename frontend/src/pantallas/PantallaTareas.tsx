@@ -27,6 +27,7 @@ import { useTranslation } from "react-i18next";
 import { useBorrarLista, useListas, type Lista } from "../api/listas";
 import { useReordenarLista } from "../api/orden";
 import { useTareasDeListas } from "../api/tareas";
+import { useFavoritas } from "../api/vistas";
 import { AvisoSinConexion } from "../componentes/AvisoSinConexion";
 import { Buscador } from "../componentes/Buscador";
 import { CabeceraMovil } from "../componentes/CabeceraMovil";
@@ -63,6 +64,11 @@ export function PantallaTareas() {
   const borrar = useBorrarLista();
   const reordenarLista = useReordenarLista();
   const vista = useVista();
+  // Fase 14D: las favoritas se piden siempre, aunque en el móvil el panel
+  // (que las cuenta) esté cerrado. Así entran en la copia del aparato y, sin
+  // conexión, también se ven. Es la misma consulta que la del panel y la de
+  // la vista Favoritas: no hay peticiones de más.
+  useFavoritas();
 
   // Lo escrito en el buscador. Va con la pantalla en la que lo escribiste:
   // si cambias de pantalla (o pulsas Atrás), la búsqueda se borra sola, sin
