@@ -13,6 +13,12 @@ __pycache__/
 node_modules/
 dist/
 
+# Pruebas en el navegador real (Playwright): informe, vídeos y trazas de los
+# fallos, y la cookie de la sesión de prueba
+e2e/informe/
+e2e/resultados/
+e2e/.auth/
+
 # Editores y sistema
 .vscode/
 .idea/

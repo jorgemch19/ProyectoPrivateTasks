@@ -1,0 +1,97 @@
+# PRUEBAS EN UN NAVEGADOR REAL (Playwright), fase 15.
+#
+# Un "mundo de pruebas" aparte, que se crea, se usa y se tira:
+#   db       → PostgreSQL EN MEMORIA: al pararlo, no queda nada
+#   backend  → el mismo backend, con un usuario de prueba fijo
+#   web      → la app de PRODUCCIÓN (Caddy con el frontend compilado), en HTTP
+#   e2e      → Playwright: abre Chromium y recorre la app en http://web
+#
+# Lanzar las pruebas:   docker compose -f compose.e2e.yml run --rm e2e
+# Solo un archivo:      docker compose -f compose.e2e.yml run --rm e2e npx playwright test pruebas/sesion.spec.ts
+# Recogerlo todo:       docker compose -f compose.e2e.yml down -v
+#
+# No usa el .env: todo lo que necesita está aquí. Nunca toca tus datos de
+# desarrollo ni los del servidor.
+
+# Nombre de proyecto propio: contenedores y red separados de los de
+# compose.yml (desarrollo) y compose.prod.yml (producción).
+name: privatetasks-e2e
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: prueba
+      POSTGRES_PASSWORD: prueba
+      POSTGRES_DB: privatetasks
+    # tmpfs = una carpeta en la memoria RAM. Los datos desaparecen al parar el
+    # contenedor: cada vez que se levanta, la base de datos empieza vacía.
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U prueba -d privatetasks"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  backend:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql+psycopg://prueba:prueba@db:5432/privatetasks
+      # Usuario "prueba" con la contraseña "prueba-e2e". Solo existe en este
+      # mundo de pruebas. Cada "$" del hash va doble ("$$"): si no, Docker
+      # Compose lo tomaría por una variable.
+      APP_USUARIO: prueba
+      APP_HASH_CONTRASENA: "$$argon2id$$v=19$$m=65536,t=3,p=4$$42U9qHJJxOZIgCuLKyG5VA$$33scX1QHntxRVLZkUujRMFkMDqB3FJtqylo2RcwkDkI"
+      # Sin HTTPS: la cookie de sesión no puede ser "Secure".
+      COOKIE_SEGURA: "false"
+    command: sh -c "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000"
+    healthcheck:
+      # "¿Ya contestas?" Las pruebas no empiezan hasta que la respuesta es sí
+      # (las migraciones tardan unos segundos).
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    # La misma imagen que en el servidor: frontend compilado dentro de Caddy.
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile.prod
+    environment:
+      # HTTP en el puerto 80, sin certificado (como en EasyPanel).
+      DOMINIO: ":80"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  e2e:
+    # Imagen oficial de Playwright: Node y los navegadores ya preparados.
+    # Su versión TIENE que ser la misma que la de @playwright/test en
+    # e2e/package.json; si no, Playwright no encuentra su navegador.
+    image: mcr.microsoft.com/playwright:v1.65.1-noble
+    working_dir: /e2e
+    volumes:
+      # La carpeta e2e se comparte: las pruebas se leen de tu disco y el
+      # informe y los vídeos se guardan en él (e2e/informe, e2e/resultados).
+      # node_modules también queda en e2e/ (está en .gitignore): son librerías
+      # de JavaScript puro, que valen igual en Linux y en Windows, y así VS Code
+      # entiende los tipos de Playwright.
+      - ./e2e:/e2e
+    # Recomendado por Playwright para Chromium dentro de Docker: memoria
+    # compartida suficiente y un proceso que recoge a los navegadores cerrados.
+    ipc: host
+    init: true
+    environment:
+      # Sin el aviso «hay una versión nueva de npm» en cada pasada.
+      NPM_CONFIG_UPDATE_NOTIFIER: "false"
+    # Antes de cualquier orden, instala exactamente lo de package-lock.json.
+    # Después ejecuta la orden: por defecto, todas las pruebas.
+    entrypoint: ["sh", "-c", "npm ci --no-audit --no-fund --loglevel=error && exec \"$$@\"", "--"]
+    command: ["npx", "playwright", "test"]
+    depends_on:
+      - web

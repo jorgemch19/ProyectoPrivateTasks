@@ -85,7 +85,7 @@ Solo Caddy está expuesto a internet (puertos 80 y 443); en EasyPanel, delante d
 | **Intl** (viene con el navegador) | Calcular y mostrar fechas: "Hoy", "Mañana", "Hace 3 días", con la zona horaria de Ajustes. Sustituye a date-fns, que se había previsto: no hace falta instalar nada y ya sabe inglés (ver apartado 8). |
 | **Fontsource** (`@fontsource-variable/google-sans-flex` 5.3.2) | La letra de la app, Google Sans Flex (licencia libre OFL), servida desde mi propio servidor, en vez de cargarla de Google Fonts. Así el navegador no avisa a Google cada vez que abro la app. Va dividida por alfabetos: el navegador solo descarga la parte latina (unos 50 KB). |
 | **vite-plugin-pwa** (2.0.0, de desarrollo) | Convierte la web en instalable (fase 14C): al compilar crea el manifiesto y el *service worker* (con Workbox) que guarda la app en el móvil. Solo se usa al compilar; al navegador llega el código que genera. Los iconos se crearon una vez con `@vite-pwa/assets-generator` (con `npx`, sin instalarlo). |
-| **Vitest + Playwright** | Pruebas del frontend: Vitest para piezas sueltas y Playwright para los recorridos completos en un navegador real (fase 15). |
+| **Vitest + Playwright** | Pruebas del frontend: Vitest para piezas sueltas y Playwright para los recorridos completos en un navegador real (fase 15). Playwright (`@playwright/test` 1.65.1) va en su propia carpeta, `e2e/`, y se ejecuta dentro de su imagen oficial de Docker, de la misma versión (ver «Pruebas en un navegador real» en el apartado 6). |
 
 **En el despliegue**
 
@@ -474,6 +474,26 @@ En los dos casos el navegador ve **una sola dirección** (`/` para la app y `/ap
 
 Caddy solo se fía de la cabecera `X-Forwarded-For` cuando la envía una dirección privada (Traefik, dentro del servidor). Además, la lee de derecha a izquierda y envía al backend una sola IP ya calculada. Así, el navegador no puede inventarse otra IP para saltarse el bloqueo por demasiados intentos.
 
+### Pruebas en un navegador real (fase 15)
+
+Un tercer arranque, solo para probar: `compose.e2e.yml`, con su propio nombre de proyecto (`privatetasks-e2e`), así que nunca se mezcla con los otros dos.
+
+```
+ e2e (Playwright + Chromium) ──http://web──▶ web (Caddy + app compilada) ──/api──▶ backend ──▶ db (en memoria)
+```
+
+| Pieza | Qué es |
+| --- | --- |
+| `db` | PostgreSQL en **tmpfs** (memoria): empieza vacía y desaparece al pararla. |
+| `backend` | El backend de siempre, con el usuario `prueba` (contraseña `prueba-e2e`, solo aquí) y `COOKIE_SEGURA=false`. Con `healthcheck` en `/api/health`: lo demás espera a que conteste. |
+| `web` | La **imagen de producción** (`frontend/Dockerfile.prod`) con `DOMINIO=:80`. Se prueba lo mismo que corre en el servidor, service worker incluido. |
+| `e2e` | La imagen oficial de Playwright. Monta `e2e/`, hace `npm ci` y lanza las pruebas. |
+
+- **Lanzar:** `docker compose -f compose.e2e.yml run --rm e2e` (un archivo: añade `npx playwright test pruebas/sesion.spec.ts`). **Recoger:** `docker compose -f compose.e2e.yml down -v`.
+- **Proyectos** (`e2e/playwright.config.ts`): `preparar` inicia sesión por la API y guarda la cookie (`storageState`); después, `escritorio` (1280 × 800) y `movil` (Pixel 7) ejecutan todas las pruebas, una a una (`workers: 1`), en español y con la zona de Madrid.
+- **Cada prueba empieza igual:** `vaciarCuenta` (`e2e/pruebas/ayudas.ts`) borra las listas con la API de la app. No hay direcciones "solo para pruebas" en el backend.
+- **Si algo falla:** captura, vídeo y traza en `e2e/resultados/`, e informe HTML en `e2e/informe/` (los dos fuera de git). Para ver las trazas: `docker compose -f compose.e2e.yml run --rm --no-deps -p 9323:9323 e2e npx playwright show-report informe --host 0.0.0.0` y abrir `http://localhost:9323`.
+
 ## 7. Cómo quedarán las carpetas
 
 ```
@@ -500,12 +520,16 @@ ProyectoPrivateTasks/
 │   │   └── traducciones/    ← es.json, en.json
 │   ├── Dockerfile           ← desarrollo (servidor de Vite)
 │   └── Dockerfile.prod      ← producción: compila React y lo mete en la imagen de Caddy
+├── e2e/                     ← pruebas en un navegador real (Playwright, fase 15)
+│   ├── playwright.config.ts ← dirección, escritorio y móvil, qué guardar si falla
+│   └── pruebas/             ← los recorridos (*.spec.ts), preparar.setup.ts y ayudas.ts
 ├── copias-seguridad/        ← contenedor de copias: Dockerfile, copia.sh, restaurar.sh, horario
 ├── db/init/                 ← SQL de la primera vez (crea la base de datos de pruebas)
 ├── Caddyfile                ← configuración de la puerta HTTPS
 ├── compose.yml              ← arranque en desarrollo
 ├── compose.prod.yml         ← arranque en el VPS (EasyPanel o Ubuntu)
 ├── compose.puertos.yml      ← solo Ubuntu sin EasyPanel: abre los puertos 80 y 443
+├── compose.e2e.yml          ← pruebas en un navegador real: un mundo de pruebas desechable
 ├── .dockerignore            ← qué entra en la imagen de Caddy (lista blanca)
 ├── .gitattributes           ← los scripts .sh siempre con saltos de línea de Linux
 ├── DESPLIEGUE.md            ← guía del servidor: instalar, actualizar, copias, mudanza
@@ -590,3 +614,9 @@ Aprobadas el 30 de noviembre de 2026, con el plan de la Fase 14:
 41. **«Móvil» = una pantalla de menos de 768 px de ancho**, sea cual sea el aparato.
 42. **Servidor inaccesible con datos guardados = sin conexión**: el mismo modo solo lectura con su aviso, aunque el móvil tenga red (wifi sin internet, VPS caído).
 43. **En el menú del móvil, pulsar una lista visible lleva a su columna.**
+
+Aprobadas el 1 de diciembre de 2026, con el plan de la Fase 15:
+
+44. **Las pruebas en un navegador real, con Playwright dentro de Docker** (su imagen oficial), contra la imagen de producción y en un mundo de pruebas aparte (`compose.e2e.yml`). En Windows no hace falta instalar nada más que Docker.
+45. **README en inglés (`README.md`) y en español (`README.es.md`)**, enlazados entre sí.
+46. **Licencia MIT.**

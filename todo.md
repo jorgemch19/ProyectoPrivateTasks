@@ -441,8 +441,41 @@ Decisiones: una versión nueva avisa con «Actualizar» (no recarga sola); en el
 
 ## Fase 15 — Cierre de la versión 1
 
-- [ ] Pruebas de los recorridos principales en un navegador real
-- [ ] Repaso de los casos de "Qué pasa cuando algo falla"
-- [ ] README para GitHub con capturas y guía de instalación
-- [ ] Una semana de uso diario
-- [ ] Probarlo con alguien que no conoce el proyecto
+Decisiones: las pruebas en un navegador real, con Playwright dentro de Docker (imagen oficial), contra la imagen de producción y en un "mundo de pruebas" aparte (`compose.e2e.yml`, base de datos desechable); README en inglés (`README.md`) y en español (`README.es.md`); licencia MIT.
+
+### 15A — Playwright en Docker y primer recorrido
+
+- [x] `compose.e2e.yml`: base de datos desechable (tmpfs), backend con usuario de prueba, app de producción y Playwright (imagen `v1.65.1-noble`)
+- [x] `e2e/`: `package.json` (`@playwright/test` 1.65.1, la misma versión que la imagen), `playwright.config.ts` (escritorio y móvil), ayudas (entrar una vez con `storageState`, `vaciarCuenta`)
+- [x] Recorrido de la sesión: contraseña incorrecta, entrar a la bienvenida, cerrar sesión, entrar con la sesión guardada (Playwright: 9 pruebas, 4 en cada proyecto más la de preparar)
+- [x] Comprobado que una prueba rota falla, con captura, vídeo y traza; y que `down -v` no deja nada y no toca los datos de desarrollo
+- [ ] Probarlo (también un fallo a propósito, con su informe) y hacer commit
+
+### 15B — Los recorridos principales
+
+- [ ] Listas y tareas
+- [ ] Completar y deshacer
+- [ ] Ordenar arrastrando
+- [ ] Calendario
+- [ ] Móvil
+- [ ] Probarlo y hacer commit
+
+### 15C — Repaso de "Qué pasa cuando algo falla" y de las reglas
+
+- [ ] Tabla «caso → prueba» en `ARQUITECTURA.md` (§9 «Cómo se prueba»)
+- [ ] Pruebas que falten (`e2e/pruebas/fallos.spec.ts` y las que haga falta)
+- [ ] Probarlo y hacer commit
+
+### 15D — README, capturas y licencia
+
+- [ ] Capturas automáticas con datos de ejemplo (`docs/capturas/`)
+- [ ] `README.md` (inglés) y `README.es.md` (español), con guía de instalación
+- [ ] `LICENSE` (MIT)
+- [ ] Repaso antes de publicar (secretos, datos personales, qué documentos se quedan)
+- [ ] Revisarlo y hacer commit
+
+### 15E — Uso diario y prueba con otra persona
+
+- [ ] Una semana de uso diario en el ordenador y en el móvil
+- [ ] Probarlo con alguien que no conoce el proyecto (instalarla siguiendo solo el README)
+- [ ] Arreglar lo que salga, hacer commit, actualizar el VPS y etiqueta `v1.0.0`

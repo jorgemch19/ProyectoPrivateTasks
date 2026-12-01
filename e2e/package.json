@@ -1,0 +1,12 @@
+{
+  "name": "private-tasks-e2e",
+  "private": true,
+  "description": "Pruebas en un navegador real (Playwright). Se lanzan con: docker compose -f compose.e2e.yml run --rm e2e",
+  "type": "module",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1"
+  }
+}
