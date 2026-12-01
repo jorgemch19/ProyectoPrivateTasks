@@ -34,6 +34,10 @@ export default defineConfig({
     screenshot: "only-on-failure",
     video: "retain-on-failure",
     trace: "retain-on-failure",
+    // El Chromium completo, no la versión ligera ("headless shell") que
+    // Playwright usa por defecto sin ventana: la ligera no hace caso de la
+    // opción de abajo y la app se quedaba sin service worker (fase 15C).
+    channel: "chromium",
     launchOptions: {
       // Un service worker solo funciona en un sitio "seguro" (HTTPS o
       // localhost). http://web no lo es: esta opción le dice a Chromium que

@@ -491,7 +491,25 @@ Un tercer arranque, solo para probar: `compose.e2e.yml`, con su propio nombre de
 
 - **Lanzar:** `docker compose -f compose.e2e.yml run --rm e2e` (un archivo: añade `npx playwright test pruebas/sesion.spec.ts`). **Recoger:** `docker compose -f compose.e2e.yml down -v`.
 - **Proyectos** (`e2e/playwright.config.ts`): `preparar` inicia sesión por la API y guarda la cookie (`storageState`); después, `escritorio` (1280 × 800) y `movil` (Pixel 7) ejecutan todas las pruebas, una a una (`workers: 1`), en español y con la zona de Madrid.
-- **Cada prueba empieza igual:** `vaciarCuenta` (`e2e/pruebas/ayudas.ts`) borra las listas con la API de la app. No hay direcciones "solo para pruebas" en el backend.
+- **Cada prueba empieza igual:** `vaciarCuenta` (`e2e/pruebas/ayudas.ts`) borra las listas con la API de la app. No hay direcciones "solo para pruebas" en el backend. Lo que la prueba no está probando se prepara también por la API (`crearLista`, `crearTarea`, `cambiarLista`); lo que se prueba, siempre por la pantalla.
+- **Los recorridos** (`e2e/pruebas/`), uno por archivo:
+
+  | Archivo | Qué recorre |
+  | --- | --- |
+  | `sesion.spec.ts` | Contraseña incorrecta, entrar, cerrar sesión, entrar con la sesión guardada |
+  | `listas-y-tareas.spec.ts` | Crear listas y tareas (título vacío no crea), recargar; editar título, descripción y fecha; título borrado |
+  | `completar-y-deshacer.spec.ts` | Completar (con subtareas), eliminar, mover (con subtarea) y borrar una lista, deshaciendo cada cosa; el aviso dura 5 s |
+  | `ordenar.spec.ts` | Arrastrar tareas (teclado y ratón) y columnas; orden por fecha → manual, con Deshacer |
+  | `calendario.spec.ts` | Mes, semana, abrir un día y crear una tarea desde él (con reloj fijo: 18 de noviembre de 2026) |
+  | `movil.spec.ts` | Solo en el móvil: deslizar con el dedo, puntos, menú ☰, día a pantalla completa |
+  | `fallos.spec.ts` | Spec, apartado 5: no se puede guardar (con Reintentar), deshacer lo que ya ha cambiado, sesión caducada, sin conexión (también al abrir la app sin red), servidor inaccesible sin copia |
+
+- **Provocar fallos:** `page.route` contesta en lugar del servidor (un 500 al guardar, un 503 de la puerta); `context.setOffline` es el modo avión.
+- **Chromium completo (`channel: "chromium"`).** La versión ligera que Playwright usa por defecto sin ventana no hace caso de `--unsafely-treat-insecure-origin-as-secure`: en `http://web` no había service worker. Con el Chromium completo sí, y la app se prueba como en el móvil. Cuesta tiempo: una pasada completa tarda unos 4–5 minutos.
+
+- **Cómo se encuentran las cosas:** por su papel y su nombre accesible (`getByRole`, `getByLabel`), y cada columna por su región (`<section aria-label>`). La única excepción es el orden de las tareas, que se lee de la estructura (`titulosPendientes`).
+- **Arrastrar:** con el teclado desde el asa ⠿ (mismo código de ordenar que el ratón y el dedo) y una prueba con el ratón. La pulsación larga del dedo no se simula: se prueba a mano.
+- **El tiempo:** `page.clock` hace que la página crea que es otro momento. `setFixedTime` fija la fecha (calendario); `install` + `fastForward` adelanta los temporizadores (el aviso de 5 s) sin esperarlos.
 - **Si algo falla:** captura, vídeo y traza en `e2e/resultados/`, e informe HTML en `e2e/informe/` (los dos fuera de git). Para ver las trazas: `docker compose -f compose.e2e.yml run --rm --no-deps -p 9323:9323 e2e npx playwright show-report informe --host 0.0.0.0` y abrir `http://localhost:9323`.
 
 ## 7. Cómo quedarán las carpetas
@@ -620,3 +638,55 @@ Aprobadas el 1 de diciembre de 2026, con el plan de la Fase 15:
 44. **Las pruebas en un navegador real, con Playwright dentro de Docker** (su imagen oficial), contra la imagen de producción y en un mundo de pruebas aparte (`compose.e2e.yml`). En Windows no hace falta instalar nada más que Docker.
 45. **README en inglés (`README.md`) y en español (`README.es.md`)**, enlazados entre sí.
 46. **Licencia MIT.**
+
+## 9. Cómo se prueba
+
+Tres niveles, de lo pequeño a lo grande. Cada regla del spec está vigilada al menos por uno; las importantes, por varios.
+
+| Nivel | Qué prueba | Cuántas | Cómo se lanza |
+| --- | --- | --- | --- |
+| **pytest** (`backend/tests/`) | Las reglas en el servidor: lo que se guarda, lo que se rechaza (401, 404, 409, 422, 429) | 271 | `docker compose exec backend pytest` |
+| **Vitest** (`frontend/src/**/*.test.ts(x)`) | Piezas de la pantalla en un navegador de mentira (jsdom), con un servidor de mentira | 536 | `docker compose exec frontend npx vitest run` |
+| **Playwright** (`e2e/pruebas/`) | Recorridos completos en un Chromium real, contra la imagen de producción | 52 (+5 saltadas a propósito) | `docker compose -f compose.e2e.yml run --rm e2e` (ver apartado 6) |
+
+Repaso hecho en la fase 15C (1 de diciembre de 2026): cada fila de los apartados 2 y 5 del spec, con las pruebas que la vigilan. «P» = pytest, «V» = Vitest, «E» = Playwright (archivo de `e2e/pruebas/`).
+
+### Reglas (spec, apartado 2)
+
+| Situación | Pruebas |
+| --- | --- |
+| Borrar una lista con tareas, tras confirmar | P `test_listas` (borrar_una_lista_borra_sus_tareas) · V `PantallaTareas` (confirmación con el número, Cancelar) · E `completar-y-deshacer` |
+| Ocultar una lista | P `test_aspecto_listas` (ocultar_y_mostrar), `test_favoritas` (incluye_las_de_una_lista_oculta) · V `PanelIzquierdo` (el ojo), `Calendario` (las de una lista oculta no salen), `Favoritas` · E `calendario` |
+| Borrar una tarea con subtareas | P `test_subtareas` (borrar_la_tarea_padre_borra_sus_subtareas) · V `Columna` (desaparecen también sus subtareas) |
+| Mover una tarea: sus subtareas van con ella | P `test_mover` (las_subtareas_se_mueven_con_su_tarea) · E `completar-y-deshacer` |
+| Mover una subtarea: pasa a tarea normal | P `test_mover` (una_subtarea_movida_pasa_a_ser_tarea_normal) |
+| Completar una tarea con subtareas | P `test_subtareas` · V `api/tareas`, `Columna` · E `completar-y-deshacer` |
+| Desmarcar una tarea completada | P `test_subtareas` (desmarcar_la_tarea_padre…) · V `api/tareas` |
+| Completar una subtarea sola («de: …») | P `test_subtareas` · V `Columna`, `utilidades/subtareas` |
+| Completar después la tarea padre: se agrupan | P `test_subtareas` (conserva_su_momento) · V `utilidades/subtareas`, `Columna` |
+| Desmarcar una subtarea de una tarea completada | P `test_subtareas` · V `api/tareas`, `Columna` |
+| Completar todas las subtareas no completa la padre | P `test_subtareas` · V `api/tareas` |
+| Deshacer devuelve todo a como estaba | P `test_deshacer` (completar, eliminar, mover, borrar lista), `test_orden` (paso a manual) · V `Columna`, `PantallaTareas`, `Orden` · E `completar-y-deshacer`, `ordenar` |
+| Tarea vencida (también de hoy con la hora pasada) | V `utilidades/fechas` (estaVencida, con la hora justa), `Diseno` (se pone en rojo sola), `Columna` |
+| Orden manual: la nueva, la primera | P `test_tareas`, `test_orden` · E `listas-y-tareas` |
+| Orden por fecha (con hora antes que todo el día; sin fecha al final) | P `test_orden` (orden_por_fecha) · V `Orden`, `utilidades/subtareas` · E `ordenar` |
+| Arrastrar en una lista por fecha → manual, con aviso y Deshacer | P `test_orden` · V `Orden` · E `ordenar` |
+| Favoritas: la marcada más recientemente, primero | P `test_favoritas` · V `Favoritas` |
+| Fechas relativas (Hoy, Mañana, Viernes, «lun, 3 nov», Hace 3 días…) | V `utilidades/fechas` (textoFecha, en español y en inglés) · E `listas-y-tareas` («Mañana») |
+| Una tarea del viernes nunca sale el jueves (zona horaria) | V `utilidades/fechas` (el mismo instante, otro día según la zona), `utilidades/zona` |
+
+### Qué pasa cuando algo falla (spec, apartado 5)
+
+| Situación | Pruebas |
+| --- | --- |
+| Usuario o contraseña incorrectos | P `test_acceso` (sin_decir_cual) · V `App` · E `sesion` |
+| Demasiados intentos | P `test_acceso` (cinco fallos, un minuto, otras IP) · V `App` · *no en E: bloquearía un minuto a las demás pruebas, que entran desde la misma IP* |
+| Sesión caducada: al inicio y, al entrar, a donde estaba | P `test_acceso` (una_sesion_caducada_no_sirve), `test_sesiones` · V `App` · E `fallos` |
+| No se puede guardar un cambio: se deshace y avisa con Reintentar | V `Columna`, `DetalleTarea`, `PanelIzquierdo`, `Orden`, `Ajustes`, `Dispositivos`, `VistaDia` · E `fallos` |
+| Sin conexión: aviso y solo lectura | V `SinConexion`, `api/conexion`, `api/persistencia` · E `fallos` (también al abrir la app sin red) |
+| Servidor inaccesible y nada guardado: pantalla completa con Reintentar | V `SinConexion` · E `fallos` |
+| Deshacer cuando la tarea ya ha cambiado | P `test_deshacer` y `test_orden` (todas las `no_se_deshace_…`) · V `Columna`, `Orden`, `PantallaTareas` · E `fallos` |
+| Título vacío al crear una tarea o una lista | P `test_tareas`, `test_listas` · V `Columna`, `PanelIzquierdo`, `Diseno`, `DetalleTarea`, `VistaDia` · E `listas-y-tareas` |
+| Título borrado al editar: vuelve el anterior | P `test_tareas` (titulo_vacio_no_cambia_nada), `test_listas` · V `DetalleTarea`, `PantallaTareas` (nombre de la lista) · E `listas-y-tareas` |
+
+**Lo que se prueba a mano:** arrastrar una tarea con el dedo (pulsación larga), instalar la app en Android y el uso diario.

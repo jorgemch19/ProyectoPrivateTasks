@@ -449,21 +449,25 @@ Decisiones: las pruebas en un navegador real, con Playwright dentro de Docker (i
 - [x] `e2e/`: `package.json` (`@playwright/test` 1.65.1, la misma versión que la imagen), `playwright.config.ts` (escritorio y móvil), ayudas (entrar una vez con `storageState`, `vaciarCuenta`)
 - [x] Recorrido de la sesión: contraseña incorrecta, entrar a la bienvenida, cerrar sesión, entrar con la sesión guardada (Playwright: 9 pruebas, 4 en cada proyecto más la de preparar)
 - [x] Comprobado que una prueba rota falla, con captura, vídeo y traza; y que `down -v` no deja nada y no toca los datos de desarrollo
-- [ ] Probarlo (también un fallo a propósito, con su informe) y hacer commit
+- [x] Probarlo (también un fallo a propósito, con su informe) y hacer commit
 
 ### 15B — Los recorridos principales
 
-- [ ] Listas y tareas
-- [ ] Completar y deshacer
-- [ ] Ordenar arrastrando
-- [ ] Calendario
-- [ ] Móvil
+- [x] Ayudas para preparar datos por la API (`crearLista`, `crearTarea`, `cambiarLista`) y para la pantalla (`columna`, `titulosPendientes`, `irA`)
+- [x] Listas y tareas (`listas-y-tareas.spec.ts`): crear listas y tareas, título vacío, recargar; editar título, descripción y fecha; título borrado
+- [x] Completar y deshacer (`completar-y-deshacer.spec.ts`): completar con subtareas, eliminar, mover con subtarea, borrar lista con confirmación; el aviso se va a los 5 s (reloj falso)
+- [x] Ordenar arrastrando (`ordenar.spec.ts`): tareas con teclado y con ratón, columnas (en el móvil no se mueven), orden por fecha → manual con Deshacer
+- [x] Calendario (`calendario.spec.ts`, con reloj fijo): mes, semana, abrir un día y crear desde él
+- [x] Móvil (`movil.spec.ts`): deslizar con el dedo (eventos de Chromium por CDP), puntos, menú ☰, día a pantalla completa
+- [x] Dos pasadas completas seguidas, con `down -v` entre medias: 42 pasan y 5 se saltan a propósito (unos 2,5 minutos cada una)
 - [ ] Probarlo y hacer commit
 
 ### 15C — Repaso de "Qué pasa cuando algo falla" y de las reglas
 
-- [ ] Tabla «caso → prueba» en `ARQUITECTURA.md` (§9 «Cómo se prueba»)
-- [ ] Pruebas que falten (`e2e/pruebas/fallos.spec.ts` y las que haga falta)
+- [x] Tabla «caso → prueba» en `ARQUITECTURA.md` (§9 «Cómo se prueba»): todas las filas de los apartados 2 y 5 del spec tienen prueba automática
+- [x] Lo que solo se probaba con piezas sueltas, ahora también en un navegador real (`e2e/pruebas/fallos.spec.ts`): no se puede guardar, deshacer lo que ya ha cambiado, sesión caducada, sin conexión (también abriendo la app sin red), servidor inaccesible sin copia. «Demasiados intentos» se queda sin Playwright: bloquearía a las demás pruebas
+- [x] Arreglado en las pruebas: el navegador ligero de Playwright no tenía service worker; ahora el Chromium completo (`channel: "chromium"`)
+- [x] Dos pasadas completas seguidas, con `down -v` entre medias: 52 pasan y 5 se saltan a propósito (unos 4–5 minutos cada una)
 - [ ] Probarlo y hacer commit
 
 ### 15D — README, capturas y licencia
