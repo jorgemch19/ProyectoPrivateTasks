@@ -15,14 +15,20 @@
 // Fase 8D: la fecha y la hora son "pastillas" como en el boceto ("Hoy",
 // "10:00"). Al pulsar una, se abre la ventana "Fecha y hora" (SelectorFecha),
 // en el centro de la pantalla, en lugar del selector del navegador.
+//
+// Retoques (15E): sin fecha, los botones "Hoy" y "Mañana" la ponen de un
+// toque. De la descripción se quitan las líneas vacías del principio y del
+// final. Y al pulsar fuera de la tarea, se pliega (lo avisa FilaTarea).
 import { CalendarDays, Clock, Plus, X } from "lucide-react";
 import {
   useEffect,
   useId,
+  useImperativeHandle,
   useRef,
   useState,
   type FormEvent,
   type ReactNode,
+  type Ref,
 } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -33,21 +39,37 @@ import {
   type CambiosTarea,
   type Tarea,
 } from "../api/tareas";
+import { sumarDias } from "../utilidades/calendario";
 import { estaVencida, formatearHora, textoFecha } from "../utilidades/fechas";
 import { useAhora } from "../utilidades/reloj";
+import { sinLineasVaciasAlrededor } from "../utilidades/texto";
 import { SelectorFecha } from "./SelectorFecha";
 
 /** Cuánto se espera desde la última tecla para guardar (milisegundos). */
 export const PAUSA_GUARDADO = 1000;
+
+/**
+ * Al salir de la descripción, cuánto se espera para quitar del cuadro las
+ * líneas vacías (milisegundos). Si encogiera al momento, el botón de debajo
+ * que estás pulsando se movería antes de soltar el dedo, y el clic se perdería.
+ */
+const PAUSA_LIMPIAR = 300;
+
+/** Lo que FilaTarea le puede pedir a la tarea desplegada. */
+export type ControlDetalle = {
+  /** Se ha pulsado fuera: guardar y plegar (si no hay nada a medias). */
+  alPulsarFuera: () => void;
+};
 
 type Props = {
   tarea: Tarea;
   onPlegar: () => void;
   /** Las filas de sus subtareas, si tiene (ver GrupoTareas). */
   subtareas?: ReactNode;
+  ref?: Ref<ControlDetalle>;
 };
 
-export function DetalleTarea({ tarea, onPlegar, subtareas }: Props) {
+export function DetalleTarea({ tarea, onPlegar, subtareas, ref }: Props) {
   const { t } = useTranslation();
   const idSubtareas = useId();
   const { hoy, hora: horaActual } = useAhora();
@@ -77,8 +99,14 @@ export function DetalleTarea({ tarea, onPlegar, subtareas }: Props) {
     if (tituloLimpio && tituloLimpio !== enviado.current.titulo) {
       cambios.titulo = tituloLimpio;
     }
-    if (descripcion !== enviado.current.descripcion) {
-      cambios.descripcion = descripcion;
+    // Sin líneas vacías alrededor. Si no la has tocado, no se envía aunque
+    // las tenga de antes: abrir una tarea no es cambiarla.
+    const descripcionLimpia = sinLineasVaciasAlrededor(descripcion);
+    if (
+      descripcion !== enviado.current.descripcion &&
+      descripcionLimpia !== enviado.current.descripcion
+    ) {
+      cambios.descripcion = descripcionLimpia;
     }
     if (Object.keys(cambios).length === 0) {
       return;
@@ -116,6 +144,7 @@ export function DetalleTarea({ tarea, onPlegar, subtareas }: Props) {
 
   // La ventana "Fecha y hora": cerrada (null) o abierta desde una pastilla.
   const [eligiendo, setEligiendo] = useState<"fecha" | "hora" | null>(null);
+  const campoDescripcion = useRef<HTMLTextAreaElement>(null);
   const pastillaFecha = useRef<HTMLButtonElement>(null);
   const pastillaHora = useRef<HTMLButtonElement>(null);
 
@@ -146,6 +175,41 @@ export function DetalleTarea({ tarea, onPlegar, subtareas }: Props) {
     guardar();
   }
 
+  /** Guarda y, un poco después, quita del cuadro las líneas vacías. */
+  function alSalirDeLaDescripcion() {
+    guardar();
+    if (descripcion === enviado.current.descripcion) {
+      return; // no la has tocado, o ya está limpia
+    }
+    setTimeout(() => {
+      // Si mientras tanto has vuelto al cuadro, estás escribiendo: no se toca.
+      if (document.activeElement !== campoDescripcion.current) {
+        setDescripcion(sinLineasVaciasAlrededor);
+      }
+    }, PAUSA_LIMPIAR);
+  }
+
+  /** "Hoy" y "Mañana": el botón desaparece, así que el foco va a la pastilla. */
+  function ponerFecha(fecha: string) {
+    cambiarAlMomento({ fecha });
+    pastillaFecha.current?.focus();
+  }
+
+  function plegar() {
+    guardar();
+    onPlegar();
+  }
+
+  // Lo que puede llamar FilaTarea con su ref (en vez de un elemento del HTML).
+  useImperativeHandle(ref, () => ({
+    alPulsarFuera() {
+      // Una subtarea a medio escribir se perdería: entonces no se pliega.
+      if (!subtarea.trim()) {
+        plegar();
+      }
+    },
+  }));
+
   let estado = "";
   if (cambiar.isPending) {
     estado = t("tareas.guardando");
@@ -169,10 +233,11 @@ export function DetalleTarea({ tarea, onPlegar, subtareas }: Props) {
       <label className="detalle__etiqueta">
         {t("tareas.descripcion")}
         <textarea
+          ref={campoDescripcion}
           className="detalle__descripcion"
           value={descripcion}
           onChange={(evento) => setDescripcion(evento.target.value)}
-          onBlur={guardar}
+          onBlur={alSalirDeLaDescripcion}
           placeholder={t("tareas.descripcionPista")}
           maxLength={5000}
           rows={2}
@@ -183,6 +248,26 @@ export function DetalleTarea({ tarea, onPlegar, subtareas }: Props) {
       {/* Fecha y hora se guardan al momento (sin esperar): se eligen de una
           vez, no letra a letra. Sus valores salen de la tarea (la caché). */}
       <div className="detalle__fecha">
+        {/* Sin fecha: hoy o mañana, sin abrir la ventana. */}
+        {!tarea.fecha && !sinConexion && (
+          <>
+            <button
+              type="button"
+              className="pastilla pastilla--vacia"
+              onClick={() => ponerFecha(hoy)}
+            >
+              {t("fechas.hoy")}
+            </button>
+            <button
+              type="button"
+              className="pastilla pastilla--vacia"
+              onClick={() => ponerFecha(sumarDias(hoy, 1))}
+            >
+              {t("fechas.manana")}
+            </button>
+          </>
+        )}
+
         {/* La pastilla de la fecha: "Hoy", "Mañana", "Viernes"... o, sin
             fecha, "Añadir fecha". En rojo si la tarea está vencida. Abre la
             ventana "Fecha y hora". */}
@@ -295,10 +380,7 @@ export function DetalleTarea({ tarea, onPlegar, subtareas }: Props) {
         <button
           type="button"
           className="detalle__plegar"
-          onClick={() => {
-            guardar();
-            onPlegar();
-          }}
+          onClick={plegar}
         >
           {t("tareas.plegar")}
         </button>

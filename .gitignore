@@ -3,6 +3,17 @@
 .env.*
 !.env.example
 
+# Datos y copias de seguridad del VPS (docker-compose.vps.yml)
+data/
+
+# Documentos de trabajo: se quedan solo en el ordenador, no se suben a GitHub
+spec.md
+plan.md
+todo.md
+ARQUITECTURA.md
+APRENDIZAJE.md
+CLAUDE.md
+
 # Python
 __pycache__/
 *.py[cod]

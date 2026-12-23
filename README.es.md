@@ -32,7 +32,7 @@ Private Tasks sustituye a Google Tasks para una persona. Instalas tu propia copi
 
 ## Estado
 
-La versión 1 está casi terminada. Se usa a diario en un servidor con EasyPanel. Los pasos para instalarla en un Ubuntu limpio que hay más abajo **todavía no se han probado de principio a fin en un servidor real**. Si algo no funciona, abre una *issue*.
+La versión 1 está casi terminada. Se usa a diario. Los pasos para instalarla en un Ubuntu limpio que hay más abajo **todavía no se han probado de principio a fin en un servidor real**. Si algo no funciona, abre una *issue*.
 
 ## Probarla en tu ordenador
 
@@ -66,11 +66,13 @@ Abre http://localhost:5173 y entra. Este es el arranque de desarrollo: se recarg
 
 ## Instalarla en un servidor (Ubuntu con tu dominio)
 
-Para un Ubuntu 24.04 o 22.04 recién instalado. Caddy, que viene con la app, consigue y renueva solo el certificado HTTPS (Let's Encrypt). Para un servidor con **EasyPanel**, para mudarte de servidor y para más detalle, mira la guía completa: [DESPLIEGUE.md](DESPLIEGUE.md).
+Para un Ubuntu 24.04 o 22.04 recién instalado. Caddy, que viene con la app, consigue y renueva solo el certificado HTTPS (Let's Encrypt). Para mudarte de servidor y para más detalle, mira la guía completa: [DESPLIEGUE.md](DESPLIEGUE.md).
+
+¿Tu servidor ya tiene su propio Caddy en la red de Docker `proxy_net`? Usa `docker-compose.vps.yml`, sin puertos abiertos: [DESPLIEGUE.md](DESPLIEGUE.md), apartado 7.
 
 **1. Apunta tu dominio al servidor.** En el panel DNS de tu dominio, añade un **registro A**: nombre `tareas` (o el subdominio que quieras), valor la IP del servidor. Compruébalo desde tu ordenador con `nslookup tareas.tudominio.com`.
 
-**2. Entra en el servidor y actualízalo.** Cambia `usuario` por el tuyo (mejor no usar `root` a diario; ver [DESPLIEGUE.md](DESPLIEGUE.md), apartado 2B):
+**2. Entra en el servidor y actualízalo.** Cambia `usuario` por el tuyo (mejor no usar `root` a diario; ver [DESPLIEGUE.md](DESPLIEGUE.md), apartado 2):
 
 ```
 ssh usuario@IP-DEL-SERVIDOR
@@ -135,7 +137,7 @@ docker compose run --rm --no-deps backend python -c "import secrets; print(secre
 | `APP_HASH_CONTRASENA` | la línea del paso 6, **con sus comillas simples** |
 | `DOMINIO` | `tareas.tudominio.com`, sin `https://` |
 | `ZONA_HORARIA_COPIAS` | tu zona horaria para la copia de cada noche (por defecto, `Europe/Madrid`) |
-| `COMPOSE_FILE` | quita la `#` del principio de la línea: así se abren los puertos 80 y 443 |
+| `COMPOSE_FILE` | quita la `#` del principio de la línea: sin eso, arrancaría la versión de desarrollo |
 
 **8. Arráncala.** La primera vez tarda unos minutos:
 
@@ -184,13 +186,13 @@ El contenedor `copias` hace una copia **cada día a las 4:00** y guarda las de l
 
 ## Pruebas
 
-Tres niveles, de lo pequeño a lo grande ([ARQUITECTURA.md](ARQUITECTURA.md), apartado 9, dice qué pruebas vigilan cada regla):
+Tres niveles, de lo pequeño a lo grande:
 
 | Qué | Cuántas | Comando (con `docker compose up` en marcha) |
 | --- | --- | --- |
-| Reglas del backend (pytest) | 271 | `docker compose exec backend pytest` |
-| Piezas de la pantalla (Vitest) | 536 | `docker compose exec frontend npx vitest run` |
-| Recorridos completos en un Chromium real (Playwright), contra la versión de producción | 52 | `docker compose -f compose.e2e.yml run --rm e2e` y después `docker compose -f compose.e2e.yml down -v` |
+| Reglas del backend (pytest) | 274 | `docker compose exec backend pytest` |
+| Piezas de la pantalla (Vitest) | 557 | `docker compose exec frontend npx vitest run` |
+| Recorridos completos en un Chromium real (Playwright), contra la versión de producción | 55 | `docker compose -f compose.e2e.yml run --rm e2e` y después `docker compose -f compose.e2e.yml down -v` |
 
 Las pruebas de Playwright van en su propio entorno desechable (con su base de datos en memoria): nunca tocan tus datos. Las capturas de este README se hacen igual, con datos inventados: `docker compose -f compose.e2e.yml run --rm e2e npx playwright test --config playwright.capturas.config.ts`.
 
@@ -206,15 +208,7 @@ Las pruebas de Playwright van en su propio entorno desechable (con su base de da
 
 ## Cómo se hizo
 
-El proyecto se ha construido paso a paso, en fases pequeñas. Los documentos de trabajo:
-
-| Archivo | Qué es |
-| --- | --- |
-| [spec.md](spec.md) | Qué hace la app, sus reglas y qué pasa cuando algo falla |
-| [plan.md](plan.md) y [todo.md](todo.md) | Las fases y la lista de tareas de cada una |
-| [ARQUITECTURA.md](ARQUITECTURA.md) | Cómo funciona por dentro y las decisiones tomadas por el camino |
-| [APRENDIZAJE.md](APRENDIZAJE.md) | Lo aprendido en cada fase |
-| [CLAUDE.md](CLAUDE.md) | Las instrucciones para el asistente de programación con IA (Claude Code) con el que se ha construido |
+El proyecto se ha construido paso a paso, en fases pequeñas, con la ayuda de Claude Code, un asistente de programación con IA.
 
 ## Licencia
 

@@ -1239,6 +1239,10 @@ input {
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
+  /* Llega hasta el borde de la tarea: aprovecha el hueco de debajo de la
+     estrella (22px) y el ⋮ (24px), con sus separaciones (12px cada una).
+     Así, Hoy, Mañana, fecha y hora caben en dos líneas (15E). */
+  margin-right: -70px;
 }
 
 /* Fecha y hora con aspecto de "pastilla", como en el boceto: "📅 Hoy" y

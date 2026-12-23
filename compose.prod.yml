@@ -9,11 +9,11 @@
 #
 # Los valores ${...} salen del archivo .env (copia de .env.example).
 #
-# Sirve igual para los dos servidores; solo cambia el .env (ver DESPLIEGUE.md):
-#   - EasyPanel:      DOMINIO=:80. EasyPanel pone el HTTPS y envía el tráfico a
-#                     caddy:80. Este archivo no publica puertos (EasyPanel lo pide así).
-#   - Ubuntu limpio:  DOMINIO=tareas.tudominio.com, y compose.puertos.yml abre
-#                     los puertos 80 y 443 para que Caddy ponga el HTTPS.
+# Para un servidor Ubuntu con tu dominio (ver DESPLIEGUE.md). Caddy ocupa los
+# puertos 80 y 443 y consigue él solo el certificado HTTPS de DOMINIO.
+#
+# Para no escribir "-f compose.prod.yml" en cada comando, pon en el .env:
+#   COMPOSE_FILE=compose.prod.yml
 
 # Nombre de proyecto distinto del de desarrollo: así sus contenedores y su
 # volumen de datos nunca se mezclan con los de compose.yml en tu ordenador.
@@ -64,6 +64,16 @@ services:
     environment:
       # Si falta en el .env, Docker Compose se para y lo dice.
       DOMINIO: ${DOMINIO:?Falta DOMINIO en el .env (ver .env.example)}
+    # Los únicos puertos abiertos a internet:
+    #   80        → HTTP. Let's Encrypt lo usa para comprobar que el dominio es
+    #               tuyo, y Caddy redirige a HTTPS a quien entre por aquí.
+    #   443       → HTTPS.
+    #   443/udp   → HTTP/3, una versión más rápida de HTTPS (opcional, si el
+    #               navegador la usa).
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
     volumes:
       # Certificados HTTPS y configuración de Caddy. Se guardan para no pedir
       # un certificado nuevo en cada arranque (Let's Encrypt limita cuántos

@@ -277,6 +277,89 @@ describe("Columna", () => {
     expect(screen.getByRole("button", { name: "Abrir «Preparar examen»" })).toBeInTheDocument();
   });
 
+  // --- Retoques de la 15E: plegar al pulsar fuera ---
+
+  /** Pinta la columna con "Preparar examen" y la despliega. */
+  async function desplegarExamen() {
+    const fetchFalso = backendConTareas([pendiente, tareaDePrueba("Otra", { posicion: 1 })]);
+    pintarColumna();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Abrir «Preparar examen»" }),
+    );
+    return fetchFalso;
+  }
+
+  it("pulsar fuera de la tarea la pliega y guarda lo escrito", async () => {
+    const fetchFalso = await desplegarExamen();
+    await userEvent.type(screen.getByRole("textbox", { name: "Descripción" }), "Temas 3 a 6");
+
+    await userEvent.click(screen.getByRole("heading", { name: "Trabajo" }));
+
+    expect(screen.queryByRole("textbox", { name: "Título" })).not.toBeInTheDocument();
+    await waitFor(() => expect(llamadas(fetchFalso, "PATCH")).toHaveLength(1));
+    expect(cuerpoDe(fetchFalso, "/api/tasks/tarea-1")).toEqual({ descripcion: "Temas 3 a 6" });
+  });
+
+  it("pulsar dentro de la tarea, en su estrella o en su menú no la pliega", async () => {
+    await desplegarExamen();
+
+    await userEvent.click(screen.getByText("Subtareas"));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Marcar «Preparar examen» como favorita" }),
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Más opciones de «Preparar examen»" }),
+    );
+
+    expect(screen.getByRole("textbox", { name: "Título" })).toBeInTheDocument();
+  });
+
+  it("usar la ventana «Fecha y hora», o cerrarla pulsando el fondo, no la pliega", async () => {
+    await desplegarExamen();
+    const anadirFecha = () => screen.getByRole("button", { name: "Añadir fecha" });
+
+    await userEvent.click(anadirFecha());
+    await userEvent.click(document.querySelector(".ventana-fondo")!);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Título" })).toBeInTheDocument();
+
+    await userEvent.click(anadirFecha());
+    await userEvent.click(
+      within(screen.getByRole("dialog")).getByRole("button", { name: /^Mañana / }),
+    );
+    expect(await screen.findByRole("button", { name: "Fecha: Mañana" })).toBeInTheDocument();
+  });
+
+  it("seleccionar texto y soltar fuera no la pliega", async () => {
+    await desplegarExamen();
+
+    await userEvent.pointer([
+      { keys: "[MouseLeft>]", target: screen.getByRole("textbox", { name: "Título" }) },
+      { keys: "[/MouseLeft]", target: screen.getByRole("heading", { name: "Trabajo" }) },
+    ]);
+
+    expect(screen.getByRole("textbox", { name: "Título" })).toBeInTheDocument();
+  });
+
+  it("con una subtarea a medio escribir, pulsar fuera no la pliega", async () => {
+    await desplegarExamen();
+    const campo = screen.getByRole("textbox", { name: "Añadir subtarea" });
+    await userEvent.type(campo, "Tema 1");
+
+    await userEvent.click(screen.getByRole("heading", { name: "Trabajo" }));
+
+    expect(campo).toHaveValue("Tema 1");
+    expect(campo).toBeInTheDocument();
+  });
+
+  it("una descripción antigua con líneas vacías alrededor se ve sin ellas", async () => {
+    backendConTareas([tareaDePrueba("Compra", { descripcion: "\n\nPan\n\nLeche\n" })]);
+    pintarColumna();
+
+    const descripcion = (await screen.findByText(/Pan/)).closest(".tarea__descripcion");
+    expect(descripcion?.textContent).toBe("Pan\n\nLeche");
+  });
+
   it("muestra la descripción bajo el título, cortada a dos líneas", async () => {
     backendConTareas([
       tareaDePrueba("Apuntarme al taller", {

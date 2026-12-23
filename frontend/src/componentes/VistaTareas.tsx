@@ -54,7 +54,7 @@ export function VistaTareas({ nombre, tareas, listas, vacio, buscado }: Props) {
           listas={listas}
           abierta={abierta}
           onAbrir={setAbierta}
-          onPlegar={() => setAbierta(null)}
+          onPlegar={(id) => setAbierta((actual) => (actual === id ? null : actual))}
         />
       </li>
     );

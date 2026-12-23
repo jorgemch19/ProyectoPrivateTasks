@@ -214,7 +214,9 @@ export function Columna({ lista, listas, onEliminar, buscado = "" }: Props) {
         arrastre={arrastre}
         abierta={abierta === tarea.id}
         onAbrir={() => setAbierta(tarea.id)}
-        onPlegar={() => setAbierta(null)}
+        // Solo si sigue siendo la abierta: al pulsar otra tarea, esa se abre
+        // antes de que esta se entere de que has pulsado fuera.
+        onPlegar={() => setAbierta((actual) => (actual === tarea.id ? null : actual))}
         onCambiar={(cambios) => cambiar.mutate({ id: tarea.id, cambios })}
         onEliminar={() => eliminar.mutate(tarea.id)}
         otrasListas={otrasListas}

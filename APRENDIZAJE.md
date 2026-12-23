@@ -182,7 +182,7 @@ Lo que voy aprendiendo en cada fase, explicado con palabras sencillas.
 - **Dos formas de arrancar la misma app.** En desarrollo (`compose.yml`) se busca comodidad: tu código se comparte con los contenedores y todo se reinicia al guardar. En producción (`compose.prod.yml`) se busca que sea estable y segura. El código va **copiado dentro** de las imágenes, no hay recarga y todo vuelve a arrancar solo (`restart: unless-stopped`) si se cae o se reinicia el servidor.
 - **Nombre de proyecto (`name:`).** Docker Compose agrupa contenedores y volúmenes por proyecto. Desarrollo se llama `proyectoprivatetasks` y producción `privatetasks`, así que sus bases de datos son volúmenes distintos y nunca se mezclan, aunque los dos estén arrancados en el mismo ordenador.
 - **Variables obligatorias.** `${DOMINIO:?mensaje}` hace que Docker Compose se pare con ese mensaje si falta la variable, en vez de arrancar algo roto.
-- **Varios archivos de Compose a la vez.** `-f compose.prod.yml -f compose.puertos.yml` suma el segundo al primero. Así, lo común está una sola vez y lo que cambia según el servidor (abrir o no los puertos) va aparte. `COMPOSE_FILE` en el `.env` hace lo mismo sin tener que escribirlo en cada comando.
+- **Elegir el archivo de Compose.** Sin decir nada, Docker Compose usa `compose.yml` (desarrollo). Con `-f compose.prod.yml` usa el de producción, y `COMPOSE_FILE` en el `.env` hace lo mismo sin tener que escribirlo en cada comando.
 
 ### Build en dos etapas
 
@@ -194,15 +194,14 @@ Lo que voy aprendiendo en cada fase, explicado con palabras sencillas.
 
 - **Proxy inverso.** Caddy recibe todas las peticiones y decide a dónde van: `/api/*` al backend y lo demás a los archivos del frontend. El navegador solo ve una dirección.
 - **`try_files {path} /index.html`.** React decide la pantalla según la dirección (`/calendario`), pero ese archivo no existe en el disco. Si el archivo no existe, Caddy entrega `index.html` y React hace el resto.
-- **HTTPS automático.** Si en `DOMINIO` pones un nombre (`tareas.tudominio.com`), Caddy pide el certificado a Let's Encrypt, lo renueva y redirige de HTTP a HTTPS. Con `localhost` se fabrica un certificado propio, y por eso el navegador avisa. Con `:80` no pone HTTPS, porque ya lo hace otra puerta delante (EasyPanel).
+- **HTTPS automático.** Si en `DOMINIO` pones un nombre (`tareas.tudominio.com`), Caddy pide el certificado a Let's Encrypt, lo renueva y redirige de HTTP a HTTPS. Con `localhost` se fabrica un certificado propio, y por eso el navegador avisa. Con `:80` no pone HTTPS: sirve para las pruebas.
 - **Caché en el navegador.** Los archivos de `/assets` llevan una huella en el nombre (`index-C-sZSf6l.js`): si cambian, cambia el nombre. Por eso se pueden guardar "para siempre" (`immutable`). `index.html` se revisa siempre (`no-cache`), y así, tras una actualización, el navegador ve los nombres nuevos.
 - **Cabeceras de seguridad.** `X-Frame-Options DENY` impide que otra web meta la app en un marco para engañarte con clics. `nosniff` impide que el navegador trate un archivo como si fuera de otro tipo. `Referrer-Policy` evita enviar la dirección de la app a webs externas.
 
-### La IP real detrás de dos puertas
+### La IP real detrás de Caddy
 
-- **El problema.** En EasyPanel, el camino es navegador → Traefik → Caddy → backend. El backend necesita la IP del navegador para el bloqueo por demasiados intentos. Cada puerta la apunta en la cabecera `X-Forwarded-For`, pero el navegador también puede escribir esa cabecera e inventarse una IP.
-- **La solución.** Caddy solo se fía de puertas con IP privada, es decir, de dentro del servidor (`trusted_proxies private_ranges`). Además lee la cabecera de derecha a izquierda (`trusted_proxies_strict`): la IP de la derecha la ha añadido Traefik, y lo que haya a su izquierda puede ser inventado. Al backend le envía una sola IP, ya calculada (`{client_ip}`).
-- **Comprobado.** Se envió `X-Forwarded-For: 6.6.6.6, 81.40.1.2`, simulando una IP falsa del navegador más la real que añade Traefik. El backend apuntó `81.40.1.2`.
+- **El problema.** El camino es navegador → Caddy → backend. El backend necesita la IP del navegador para el bloqueo por demasiados intentos, pero quien se conecta a él es Caddy. Una puerta apunta la IP original en la cabecera `X-Forwarded-For`, pero el navegador también puede escribir esa cabecera e inventarse una IP.
+- **La solución.** Caddy no se fía de lo que diga el navegador: sustituye la cabecera por la IP de quien se ha conectado a él (`{client_ip}`). Al backend le llega una sola IP, la de verdad.
 
 ## Fase 4B — Copias de seguridad y guía del servidor
 
@@ -218,7 +217,7 @@ Lo que voy aprendiendo en cada fase, explicado con palabras sencillas.
 ### Tareas programadas con cron
 
 - **Formato cron.** `0 4 * * *` significa: minuto 0, hora 4, cualquier día del mes, cualquier mes y cualquier día de la semana. Es decir, cada día a las 4:00.
-- **`crond` dentro del contenedor.** En vez del cron del servidor, el propio contenedor de copias lleva su "reloj". Así funciona igual en EasyPanel y en Ubuntu, sin configurar nada fuera de Docker.
+- **`crond` dentro del contenedor.** En vez del cron del servidor, el propio contenedor de copias lleva su "reloj". Así no hay que configurar nada fuera de Docker.
 - **Trampa: cron no pasa las variables de entorno.** Las tareas que lanza `crond` no ven `PGHOST`, `PGPASSWORD`... del contenedor. Al arrancar, `arrancar.sh` las guarda en `/etc/copias.env`, un archivo que solo lee root, y `copia` lo carga. Se comprobó con un horario temporal "cada minuto".
 - **`TZ`.** La zona horaria del contenedor decide qué son "las 4:00". Sin ella serían las 4:00 UTC (las 5:00 en Madrid en invierno).
 - **`find -mtime +13 -delete`.** Borra los archivos con 14 días cumplidos o más. Se probó con copias falsas de fechas antiguas (`touch -d`): la de hace 21 días se borró y la de hace 12 se conservó.
@@ -231,13 +230,12 @@ Lo que voy aprendiendo en cada fase, explicado con palabras sencillas.
 - **Clave de despliegue.** Es una llave SSH que GitHub asocia a un solo repositorio y solo para leer. Si alguien se la robara al servidor, no podría tocar tu código ni ver tus otros repositorios.
 - **Registro DNS A.** Es la entrada que dice "este nombre (tareas.tudominio.com) está en esta IP". Cambiarlo es como se muda la app a otro servidor sin cambiar de dirección.
 
-## Fase 4C — Instalación en EasyPanel
+## Fase 4C — Instalación en el servidor
 
 ### Desplegar
 
-- **Desplegar.** Es llevar una versión de la app al servidor y ponerla en marcha. En EasyPanel, el botón **Deploy** descarga el código de GitHub, construye las imágenes y arranca los contenedores. Por eso solo llega lo que está en un commit y con `git push` hecho.
-- **Panel de control.** EasyPanel es una web para manejar Docker sin escribir comandos. Por debajo sigue siendo Ubuntu con Docker, y por SSH se pueden usar los comandos de siempre.
-- **Las variables no viajan con el código.** El `.env` no está en GitHub, así que cada servidor tiene el suyo. En EasyPanel se escriben en Environment, y **Create .env file** las convierte en el archivo que lee Docker Compose.
+- **Desplegar.** Es llevar una versión de la app al servidor y ponerla en marcha: descargar el código de GitHub, construir las imágenes y arrancar los contenedores. Por eso solo llega lo que está en un commit y con `git push` hecho.
+- **Las variables no viajan con el código.** El `.env` no está en GitHub, así que cada servidor tiene el suyo.
 - **Fallar pronto y claro.** Como las variables no llegaban, `${DOMINIO:?...}` paró el arranque con un mensaje que decía qué faltaba, antes de crear la base de datos con una contraseña vacía.
 - **La contraseña de PostgreSQL se fija una vez.** `POSTGRES_PASSWORD` solo se usa cuando el volumen está vacío. Cambiar la variable después no cambia la contraseña de la base de datos.
 - **Dos contraseñas distintas.** `POSTGRES_PASSWORD` la usa el backend para entrar en la base de datos. El hash es de la contraseña con la que entro yo en la app.
@@ -928,7 +926,7 @@ Lo que voy aprendiendo en cada fase, explicado con palabras sencillas.
 - **Una herramienta sin instalarla: `npx`.** El generador de iconos necesita `sharp`, una librería pesada para tratar imágenes. Como solo se usa una vez, se lanzó con `npx --yes @vite-pwa/assets-generator@2.0.0`, que la descarga, la usa y no la añade al proyecto. Los PNG resultantes van al repositorio.
 - **Dependencia de desarrollo.** `vite-plugin-pwa` va en `devDependencies`: solo se usa al compilar. Arrastra muchas librerías (Workbox, Babel…), por eso el `package-lock.json` crece tanto. npm avisa de 4 vulnerabilidades moderadas en `glob` y `minimatch`, que solo se usan al compilar para buscar archivos del propio proyecto; no llegan ni al navegador ni al servidor. El "arreglo" de npm bajaría el plugin a una versión antigua, así que se dejan apuntadas.
 - **Módulos virtuales.** `virtual:pwa-register/react` no es un archivo: lo inventa el plugin al compilar. En las pruebas no hay plugin que lo invente ni service worker, así que un `alias` lo cambia por uno de mentira (`pruebas/registroFalso.ts`).
-- **Probar la producción en local.** La imagen de Caddy se construyó y se arrancó en la red de Docker de desarrollo, con `DOMINIO=:80` (como en EasyPanel), y se probó con Chromium desde otro contenedor. Para que Chromium acepte el service worker en HTTP, se le dijo que tratara esa dirección como segura (`--unsafely-treat-insecure-origin-as-secure`). Para simular una versión nueva bastó con añadir una línea a `sw.js` dentro del contenedor: cualquier byte distinto cuenta como versión nueva.
+- **Probar la producción en local.** La imagen de Caddy se construyó y se arrancó en la red de Docker de desarrollo, con `DOMINIO=:80` (HTTP, sin certificado), y se probó con Chromium desde otro contenedor. Para que Chromium acepte el service worker en HTTP, se le dijo que tratara esa dirección como segura (`--unsafely-treat-insecure-origin-as-secure`). Para simular una versión nueva bastó con añadir una línea a `sw.js` dentro del contenedor: cualquier byte distinto cuenta como versión nueva.
 - **PowerShell y las comillas.** PowerShell 5.1 se come las comillas dobles de dentro al pasárselas a un programa como `docker`, y el comando no hizo nada sin dar error. Desde Bash funcionó. Antes de dar algo por roto, hay que comprobar que la prueba hizo lo que creemos.
 
 ## Fase 14D — Sin conexión y servidor inaccesible
@@ -994,3 +992,24 @@ Lo que voy aprendiendo en cada fase, explicado con palabras sencillas.
 - **`--no-deps`.** `docker compose run backend` arranca también lo que el backend necesita: la base de datos. Si la base de datos se creara con la contraseña de ejemplo del `.env`, cambiarla después no serviría (solo se usa al crearla). Con `--no-deps` solo arranca el backend, lo justo para generar el hash.
 - **Licencia MIT.** Sin licencia, el código publicado no se puede usar legalmente aunque se vea: por defecto, todos los derechos son del autor. La MIT deja hacer casi cualquier cosa con él, siempre que se conserve el aviso de copyright, y deja claro que se entrega "tal cual", sin garantías.
 - **Lo que git guarda además del código.** Cada commit lleva el nombre y el correo de quien lo hizo. Al hacer público el repositorio, también se ve eso. Por eso el repaso no se queda en los archivos: también mira el historial (`git log --all -p`) en busca de `.env`, contraseñas, correos e IP.
+
+## Fase 15E — Retoques tras usar la app
+
+- **«Pulsar» son tres cosas.** Al tocar la pantalla hay un `pointerdown` (apoyar), un `pointerup` (soltar) y, si no te has movido, un `click`. Plegar la tarea con el primero la cerraría también al deslizar. Con el clic, deslizar y arrastrar no cuentan.
+- **Los portales y los eventos de React.** La ventana «Fecha y hora» se pinta en `<body>` con un portal, así que en el HTML está fuera de la tarea. Pero los eventos de React suben por los *componentes*, no por el HTML: un `onPointerDown` en la tarea también recibe lo que se pulsa en su ventana. Gracias a eso se sabe que no es «fuera».
+- **Actualizar el estado con una función.** `setAbierta((actual) => (actual === id ? null : actual))` recibe el valor de ese momento, no el de cuando se pintó la pantalla. Hace falta cuando un mismo clic cambia el estado dos veces: abrir una tarea y plegar la otra.
+- **`useImperativeHandle`.** Lo normal en React es que el padre mande datos al hijo. A veces el padre necesita pedirle algo («pliégate»), y el hijo es quien sabe cómo. Con `ref` y `useImperativeHandle`, el hijo ofrece justo esa función y nada más.
+- **Un cuadro que encoge puede robarte un clic.** Al pulsar un botón, el cuadro de texto pierde el foco *antes* de que sueltes el dedo. Si en ese instante encoge, el botón se mueve y el clic cae en otro sitio. Por eso las líneas vacías se quitan del cuadro 300 ms después.
+- **Mirar lo que sale, otra vez.** Las pruebas pasaban, pero en la captura los botones nuevos ocupaban hasta 4 líneas. Un `margin-right` negativo deja que la fila use el hueco de debajo de la estrella y el ⋮: ahora son dos.
+
+### Detrás del Caddy del VPS (`docker-compose.vps.yml`)
+
+- **Redes de Docker.** Un contenedor solo habla con los de su misma red. `privatetasks_web` está en dos, como una puerta entre dos salas: `proxy_net` (la de tu Caddy) y la interna. La base de datos y el backend solo están en la interna, así que ni internet ni las otras apps del VPS llegan a ellos. `external: true` quiere decir «esta red ya existe: no la crees ni la borres».
+- **Nombres en una red compartida.** En una red, Docker deja buscar un contenedor por su nombre y por el de su servicio. En `proxy_net` hay contenedores de otras apps, y dos podrían llamarse `web`. Por eso todo lleva el prefijo `privatetasks_`.
+- **De quién fiarse para saber la IP.** Detrás de un proxy, todas las visitas llegan con la IP del proxy. Cada pieza se cree la cabecera `X-Forwarded-For` solo si se la manda la pieza de delante: el Caddy de la app, si llega desde una red privada; el backend, si llega desde la red interna. Tu Caddy no se fía del navegador: cambia lo que este escriba.
+- **Uvicorn también decide.** Aunque la app ya tenía su filtro, Uvicorn se fía por defecto de `127.0.0.1`. Una prueba desde dentro del backend se creyó una IP inventada. Con `--forwarded-allow-ips` se fía solo de la red interna.
+- **Probar con IP privadas engaña.** En mi ordenador, el navegador también tiene una IP privada, y el Caddy de la app la tomó por otro proxy. Para probarlo como en el VPS, envié desde dentro de `proxy_net` lo mismo que mandará tu Caddy con una IP pública.
+- **«Listo» no es lo mismo que «listo de verdad».** La primera vez, PostgreSQL arranca una versión provisional para crear la base de datos, y `pg_isready` ya decía que estaba lista. El backend entraba y encontraba la puerta cerrada. Preguntando por la red (`-h 127.0.0.1`) solo contesta la definitiva. `start_period` da un margen al arrancar: durante ese tiempo, los fallos no cuentan.
+- **`depends_on` solo vale para `docker compose up`.** Al reiniciar el servidor, Docker arranca todos los contenedores a la vez. Lo que salva ese caso es `restart: unless-stopped`: el backend falla, Docker lo reintenta y a la tercera entra.
+- **Una base de datos a medias.** Si se corta el primer arranque, la carpeta de datos queda incompleta y PostgreSQL no lo repite (`no pg_hba.conf entry`). Sin datos todavía, se arregla borrando la carpeta y arrancando de nuevo.
+- **Carpetas en vez de volúmenes.** `./data/postgres:/var/lib/postgresql/data` guarda los datos junto al proyecto (un *bind mount*). Se ve y se copia como cualquier carpeta, y `docker compose down -v` no la borra.

@@ -45,7 +45,7 @@ El **navegador** muestra las pantallas (React). Cuando hace falta leer o guardar
  └─────────────────────────────────────────────┘
 ```
 
-Solo Caddy está expuesto a internet (puertos 80 y 443); en EasyPanel, delante de él está la puerta de EasyPanel (ver apartado 6). El backend y la base de datos están en una red interna de Docker y **no se pueden alcanzar desde fuera**.
+Solo Caddy está expuesto a internet (puertos 80 y 443). El backend y la base de datos están en una red interna de Docker y **no se pueden alcanzar desde fuera**.
 
 ## 3. Las piezas, una a una
 
@@ -92,7 +92,7 @@ Solo Caddy está expuesto a internet (puertos 80 y 443); en EasyPanel, delante d
 | Pieza | Para qué |
 | --- | --- |
 | **Caddy** | La "puerta" del servidor. Consigue y renueva solo el certificado HTTPS (Let's Encrypt), sirve los archivos del frontend y reenvía las peticiones `/api/...` al backend. |
-| **Contenedor de copias** | Hace con `pg_dump` una copia de la base de datos cada día a las 4:00 (con `crond`), guarda las de los últimos 14 días y trae los comandos `copia` y `restaurar`. Está en un contenedor, no en el cron del servidor, para funcionar igual en EasyPanel y en Ubuntu. Cómo se usa: `DESPLIEGUE.md`. |
+| **Contenedor de copias** | Hace con `pg_dump` una copia de la base de datos cada día a las 4:00 (con `crond`), guarda las de los últimos 14 días y trae los comandos `copia` y `restaurar`. Está en un contenedor, no en el cron del servidor, para no tener que configurar nada fuera de Docker. Cómo se usa: `DESPLIEGUE.md`. |
 | **ntfy** (más adelante) | Enviar recordatorios al móvil sin depender de Google. Se añadirá como un contenedor más. |
 
 ## 4. Cómo se comunican
@@ -377,6 +377,14 @@ Los 5 segundos del aviso son cosa de la pantalla. El backend no pone límite de 
 - **El nombre** («Chrome en Windows», `utilidades/dispositivo.ts`) sale del User-Agent buscando unas palabras clave, sin librería. El orden importa: Edge, Opera y Samsung Internet dicen también «Chrome», Android dice «Linux» y el iPhone dice «Mac OS X». El texto completo se ve al pasar el ratón sobre el nombre.
 - **El último uso**: «Activo ahora» si fue hace menos de 5 minutos; si no, «Último uso: 27 nov 2026, 10:00», en la zona horaria de la app. Es un instante en UTC, no una fecha «de reloj» como las de las tareas, así que sí se convierte a la zona.
 
+### La tarea desplegada: plegar al pulsar fuera y fechas rápidas (fase 15E)
+
+- **Pulsar fuera** (`utilidades/pulsarFuera.ts`, usado en `FilaTarea`). `usePulsarFuera(abierta, …)` escucha en el documento mientras la tarea está desplegada. Cuenta el **clic**, y solo si el dedo o el ratón se **apoyó** fuera: deslizar, desplazar o arrastrar no la pliegan, ni seleccionar texto y soltar fuera.
+- **Qué es «dentro»:** toda la fila (casilla, estrella y ⋮ incluidos) y su ventana «Fecha y hora». La ventana está en `<body>`, fuera de la fila en el HTML, pero es su hija en React, y los eventos de React suben por los componentes: un `onPointerDown` en la fila se entera de los dos.
+- **Quién pliega:** `FilaTarea` avisa a `DetalleTarea` por su `ref` (`useImperativeHandle`), porque es quien sabe qué hay escrito: guarda y pliega, o no hace nada si hay una subtarea a medias.
+- **Al pulsar otra tarea**, esa se abre antes de que la primera se entere. Por eso `onPlegar` solo cierra si la abierta sigue siendo ella (`actual === id ? null : actual`).
+- **La descripción** se envía ya sin líneas vacías alrededor (`sinLineasVaciasAlrededor`, en `utilidades/texto.ts`). El cuadro se limpia 300 ms después de salir de él: si encogiera al momento, el botón de debajo se movería entre apoyar y soltar, y el clic se perdería. Las descripciones antiguas no se cambian en el servidor hasta que las edites, pero la fila ya las enseña limpias.
+
 ### Móvil, instalable y sin conexión (fase 14)
 
 **Qué es «móvil» (14A).** Una pantalla de menos de 768 px de ancho (decisión 41), sea cual sea el aparato. El mismo número está en dos sitios: el `@media (max-width: 767px)` de `estilos.css`, que cambia el aspecto, y `CONSULTA_MOVIL` en `utilidades/pantalla.ts`, para lo que el CSS no puede hacer. `useEsMovil()` pregunta con `matchMedia` y se suscribe con `useSyncExternalStore` (como el reloj): al girar el móvil o estrechar la ventana, la pantalla cambia sola. El navegador de las pruebas no tiene `matchMedia`, así que allí es escritorio, y las pruebas del móvil (`pantallas/Movil.test.tsx`) le ponen uno de mentira.
@@ -398,7 +406,7 @@ Los 5 segundos del aviso son cosa de la pantalla. El backend no pone límite de 
 - **La trampa de foco** del menú y de la vista de día es la misma (`utilidades/foco.ts`): `atraparFoco` y `escapeParaLaVentana`, que no cierra la ventana si Escape ya lo ha usado otra cosa de dentro (un menú ⋮, que lo marca con `preventDefault`) o si se pulsó en un campo de texto.
 - **Ajustes**: el desplegable de la zona, a todo el ancho. Favoritas ya cabía (una sola tarjeta).
 
-**Instalable (14C).** Chrome ofrece «Instalar app» cuando la web tiene un **manifiesto**, un **service worker** y HTTPS. Los dos primeros los crea `vite-plugin-pwa` al compilar (`vite.config.ts`); el HTTPS ya lo ponían EasyPanel o Caddy.
+**Instalable (14C).** Chrome ofrece «Instalar app» cuando la web tiene un **manifiesto**, un **service worker** y HTTPS. Los dos primeros los crea `vite-plugin-pwa` al compilar (`vite.config.ts`); el HTTPS ya lo ponía Caddy.
 
 - **El manifiesto** (`manifest.webmanifest`, enlazado desde `index.html` al compilar): nombre «Private Tasks», `display: "standalone"` (ventana propia, sin barra del navegador), `start_url: "/"`, el verde de la app y los iconos. Los iconos salen de `public/icono.svg` (la ✓ del panel): uno normal con esquinas redondas y otro *maskable*, con fondo verde entero y margen, que Android recorta en círculo sin comerse la ✓. Se crearon una vez (`pwa-assets.config.ts`) y van en el repositorio.
 - **El service worker** (`sw.js`, hecho con Workbox): al instalarse guarda en el móvil ("precaché") el HTML, el JS, el CSS, los iconos y la letra (solo los alfabetos latinos): 14 archivos, unos 675 KB. Cualquier dirección de la app abre `index.html` desde ahí, también sin red. **`/api` queda fuera** (`navigateFallbackDenylist`): los datos no los guarda el service worker, sino TanStack Query (14D). En desarrollo está apagado.
@@ -458,21 +466,32 @@ Los 5 segundos del aviso son cosa de la pantalla. El backend no pone límite de 
 | Base de datos | PostgreSQL en Docker | PostgreSQL en Docker, con volumen y copias de seguridad |
 | Backend | Uvicorn que se reinicia solo al guardar cambios | Uvicorn en su contenedor |
 | Frontend | Servidor de Vite con recarga instantánea; reenvía `/api` al backend | Archivos ya empaquetados que sirve Caddy |
-| HTTPS | No hace falta (`localhost`) | Caddy con certificado de Let's Encrypt, o EasyPanel (ver abajo) |
-| Arranque | `docker compose up` | `docker compose -f compose.prod.yml up -d` (en Ubuntu, más `compose.puertos.yml`) |
+| HTTPS | No hace falta (`localhost`) | Caddy con certificado de Let's Encrypt |
+| Arranque | `docker compose up` | `docker compose -f compose.prod.yml up -d` |
 
 En los dos casos el navegador ve **una sola dirección** (`/` para la app y `/api` para los datos). Así no hacen falta permisos especiales entre dominios (CORS) y la cookie funciona sin complicaciones.
 
-### Dos servidores posibles, los mismos archivos
+### La IP real del navegador
 
-| | EasyPanel (Hostinger, ahora) | Ubuntu limpio (más adelante) |
-| --- | --- | --- |
-| Quién pone el HTTPS | EasyPanel (su puerta, Traefik) | Caddy |
-| `DOMINIO` en el `.env` | `:80` | `tareas.tudominio.com` |
-| Puertos 80 y 443 | Los tiene Traefik; `compose.prod.yml` no publica ninguno | `compose.puertos.yml` se los da a Caddy |
-| Camino de una petición | navegador → Traefik → Caddy → backend | navegador → Caddy → backend |
+El camino de una petición es navegador → Caddy → backend. El backend necesita la IP del navegador para el bloqueo por demasiados intentos, y solo ve a Caddy. Por eso Caddy se la apunta en la cabecera `X-Forwarded-For`, con la IP de quien se ha conectado a él. Si el navegador escribe esa cabecera para inventarse otra IP, Caddy la sustituye: no se puede saltar el bloqueo.
 
-Caddy solo se fía de la cabecera `X-Forwarded-For` cuando la envía una dirección privada (Traefik, dentro del servidor). Además, la lee de derecha a izquierda y envía al backend una sola IP ya calculada. Así, el navegador no puede inventarse otra IP para saltarse el bloqueo por demasiados intentos.
+### Detrás de otro Caddy (`docker-compose.vps.yml`)
+
+Para un VPS que ya tiene su propio Caddy, que da el HTTPS a todas las apps, en la red de Docker `proxy_net`. Usa las mismas imágenes; solo cambia cómo se conectan:
+
+```
+navegador ─HTTPS─► Caddy del VPS ─proxy_net─► privatetasks_web (:80) ─interna─► privatetasks_backend (:8000) ─► privatetasks_db
+```
+
+- **Sin puertos.** Ningún contenedor tiene `ports:`. El Caddy de la app escucha en HTTP (`DOMINIO=":80"`) y solo se llega a él por las redes de Docker.
+- **Dos redes.** `privatetasks_interna` (subred fija `172.30.77.0/24`, cambiable con `SUBRED_INTERNA`) con los cuatro contenedores, y `proxy_net` (`external: true`) solo con `privatetasks_web`.
+- **Nombres únicos.** `container_name` con el prefijo `privatetasks_`. El servicio web también se llama `privatetasks_web`: Docker anuncia en `proxy_net` el nombre del servicio, y `web` podría ser el de otra app. Por lo mismo, el Caddy de la app busca al backend como `privatetasks_backend` (`NOMBRE_BACKEND`).
+- **La IP real, en tres pasos.** El Caddy del VPS pone la IP del navegador en `X-Forwarded-For` y sustituye la que el navegador se invente. El Caddy de la app se la cree solo si llega desde una red privada (`PROXIES_DE_CONFIANZA=private_ranges`, con `trusted_proxies_strict`). El backend se la cree solo si llega desde la red interna: lo hacen `IPS_PROXY_CONFIANZA` (el filtro de `main.py`) y `--forwarded-allow-ips` (Uvicorn, que por defecto se fiaría de `127.0.0.1`).
+- **Arranque.** `db` está lista cuando `pg_isready -h 127.0.0.1` contesta por la red. La primera vez, PostgreSQL arranca una versión provisional que solo escucha por un *socket* local, y `pg_isready` a secas la daba ya por lista. `backend` espera a `db` y `web` espera a `backend` (`condition: service_healthy`). En un reinicio del VPS, Docker arranca todos a la vez sin mirar `depends_on`, y `restart: unless-stopped` reintenta el backend hasta que la base de datos está lista.
+- **Los datos, en carpetas** (`./data/postgres` y `./data/copias`) en vez de volúmenes con nombre.
+- **El dominio no hace falta en la app.** No hay CORS ni lista de orígenes (todo va por la misma dirección), y la cookie no lleva dominio. Basta con `COOKIE_SEGURA=true`, que va fijo en el archivo.
+
+Las dos variables nuevas del Caddyfile tienen un valor por defecto que deja la instalación normal como estaba: se fía solo de `127.0.0.1` (nadie de fuera del contenedor) y el backend se llama `backend`.
 
 ### Pruebas en un navegador real (fase 15)
 
@@ -549,8 +568,8 @@ ProyectoPrivateTasks/
 ├── db/init/                 ← SQL de la primera vez (crea la base de datos de pruebas)
 ├── Caddyfile                ← configuración de la puerta HTTPS
 ├── compose.yml              ← arranque en desarrollo
-├── compose.prod.yml         ← arranque en el VPS (EasyPanel o Ubuntu)
-├── compose.puertos.yml      ← solo Ubuntu sin EasyPanel: abre los puertos 80 y 443
+├── compose.prod.yml         ← arranque en el VPS (abre los puertos 80 y 443)
+├── docker-compose.vps.yml   ← arranque en un VPS con su propio Caddy (red proxy_net, sin puertos)
 ├── compose.e2e.yml          ← pruebas en un navegador real: un mundo de pruebas desechable
 ├── .dockerignore            ← qué entra en la imagen de Caddy (lista blanca)
 ├── .gitattributes           ← los scripts .sh siempre con saltos de línea de Linux
@@ -577,7 +596,7 @@ Aprobadas el 22 de noviembre de 2026, con el plan de la Fase 3:
 
 Aprobadas el 22 de noviembre de 2026, con el plan de la Fase 4:
 
-7. **Primero EasyPanel y más adelante un Ubuntu limpio, con los mismos archivos.** Solo cambia el `.env` (y `compose.puertos.yml` en Ubuntu). La mudanza se hace con una copia de seguridad.
+7. **El servidor, un Ubuntu con Docker**, con Caddy como única puerta (revisada el 20 de diciembre de 2026). Cambiar de servidor se hace con una copia de seguridad.
 8. **Las copias, en un contenedor propio** en lugar del cron del servidor: una diaria a las 4:00, y se guardan 14 días. También hay copias manuales, que siguen la misma regla de los 14 días.
 
 Aprobadas el 28 de noviembre de 2026, con el plan de la Fase 7:
@@ -645,6 +664,18 @@ Aprobadas el 1 de diciembre de 2026, con el plan de la Fase 15:
 45. **README en inglés (`README.md`) y en español (`README.es.md`)**, enlazados entre sí.
 46. **Licencia MIT.**
 
+Aprobadas el 20 de diciembre de 2026, con los retoques de la Fase 15E:
+
+47. **«Hoy» y «Mañana» de un toque**, en la tarea o subtarea desplegada, solo si no tiene fecha. Con fecha queda la pastilla, que abre la ventana «Fecha y hora».
+48. **Pulsar fuera pliega la tarea desplegada** y guarda lo escrito, como «Plegar». Con una subtarea a medio escribir no se pliega.
+49. **De la descripción se quitan las líneas vacías del principio y del final**, no las que separan párrafos.
+
+Aprobadas el 22 de diciembre de 2026, para el VPS con su propio Caddy:
+
+50. **Un archivo aparte, `docker-compose.vps.yml`**, que no cambia la instalación normal (`compose.prod.yml`). Usa las mismas imágenes; el Caddyfile cambia con dos variables.
+51. **Cada pieza se fía solo de la anterior para saber la IP**: el Caddy de la app, de las redes privadas, y el backend, de la red interna (también Uvicorn).
+52. **En el VPS, los datos en `./data`** y nombres de contenedor con el prefijo `privatetasks_`.
+
 ## 9. Cómo se prueba
 
 Tres niveles, de lo pequeño a lo grande. Cada regla del spec está vigilada al menos por uno; las importantes, por varios.
@@ -652,8 +683,8 @@ Tres niveles, de lo pequeño a lo grande. Cada regla del spec está vigilada al 
 | Nivel | Qué prueba | Cuántas | Cómo se lanza |
 | --- | --- | --- | --- |
 | **pytest** (`backend/tests/`) | Las reglas en el servidor: lo que se guarda, lo que se rechaza (401, 404, 409, 422, 429) | 271 | `docker compose exec backend pytest` |
-| **Vitest** (`frontend/src/**/*.test.ts(x)`) | Piezas de la pantalla en un navegador de mentira (jsdom), con un servidor de mentira | 536 | `docker compose exec frontend npx vitest run` |
-| **Playwright** (`e2e/pruebas/`) | Recorridos completos en un Chromium real, contra la imagen de producción | 52 (+5 saltadas a propósito) | `docker compose -f compose.e2e.yml run --rm e2e` (ver apartado 6) |
+| **Vitest** (`frontend/src/**/*.test.ts(x)`) | Piezas de la pantalla en un navegador de mentira (jsdom), con un servidor de mentira | 557 | `docker compose exec frontend npx vitest run` |
+| **Playwright** (`e2e/pruebas/`) | Recorridos completos en un Chromium real, contra la imagen de producción | 55 (+6 saltadas a propósito) | `docker compose -f compose.e2e.yml run --rm e2e` (ver apartado 6) |
 
 Repaso hecho en la fase 15C (1 de diciembre de 2026): cada fila de los apartados 2 y 5 del spec, con las pruebas que la vigilan. «P» = pytest, «V» = Vitest, «E» = Playwright (archivo de `e2e/pruebas/`).
 

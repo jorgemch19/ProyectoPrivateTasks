@@ -43,6 +43,9 @@ Private Tasks es un gestor de tareas y calendario para sustituir a Google Tasks 
 - Botón para marcarla como hecha y estrella para marcarla como favorita.
 - Menú de tres puntos con **Eliminar** y **Mover a otra lista**.
 - Al pulsar una tarea se despliega dentro de su columna para editarla. Se guarda sola, sin botón de guardar.
+- Al pulsar fuera de la tarea desplegada, se pliega (y se guarda lo escrito). Si hay una subtarea a medio escribir, no se pliega, para no perderla.
+- En una tarea o subtarea desplegada sin fecha, los botones **Hoy** y **Mañana** la ponen de un toque.
+- De la descripción se quitan las líneas vacías del principio y del final. Las que separan párrafos se respetan.
 - Reordenar tareas arrastrándolas.
 - Las completadas van al final de su lista, en una sección plegable **Completadas (n)**, cerrada por defecto.
 - Al completar, eliminar o mover sale un aviso con **Deshacer** durante 5 segundos.

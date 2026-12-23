@@ -74,14 +74,12 @@ Marca cada casilla cuando la tarea esté hecha y probada. Las fases están expli
 
 ## Fase 4 — Primer despliegue en el VPS
 
-Los mismos archivos sirven para EasyPanel (ahora) y para un Ubuntu limpio (más adelante); solo cambia el `.env`.
-
 ### 4A — Empaquetado para producción
 
 - [x] Frontend compilado dentro de la imagen de Caddy (`frontend/Dockerfile.prod`, en dos etapas)
 - [x] `Caddyfile`: `/api` al backend, el resto al frontend, HTTPS automático, compresión, caché y cabeceras de seguridad
-- [x] IP real del navegador detrás de otra puerta (EasyPanel), sin que se pueda falsear
-- [x] `compose.prod.yml` (sin puertos, para EasyPanel) y `compose.puertos.yml` (80 y 443, para Ubuntu)
+- [x] IP real del navegador, sin que se pueda falsear
+- [x] `compose.prod.yml`, con los puertos 80 y 443
 - [x] `DOMINIO` en `.env.example`
 - [x] Probado en local en los dos modos (HTTPS con `localhost` y HTTP `:80`); pruebas: 63 backend y 59 frontend siguen pasando
 - [x] Probarlo en el navegador y hacer commit
@@ -90,17 +88,17 @@ Los mismos archivos sirven para EasyPanel (ahora) y para un Ubuntu limpio (más 
 
 - [x] Contenedor de copias: diaria a las 4:00, se guardan 14 días
 - [x] Comandos para hacer y recuperar una copia
-- [x] `DESPLIEGUE.md`: instalar en EasyPanel y en Ubuntu, actualizar, copias, mudanza
+- [x] `DESPLIEGUE.md`: instalar en Ubuntu, actualizar, copias, mudanza
 - [x] Probado en local: copia, borrar una tarea, recuperar (vuelve); copia lanzada por crond; borrado de copias antiguas
 - [x] Revisar la guía y hacer commit
 
-### 4C — Instalación en EasyPanel
+### 4C — Instalación en el servidor
 
-- [x] Instalarla en EasyPanel siguiendo la guía
+- [x] Instalarla en el servidor siguiendo la guía
 - [x] Probarlo desde el ordenador y el móvil: copia y recuperación, IP real y bloqueo por intentos
 - [x] Corregir la guía con lo aprendido en la instalación real
 - [x] Hacer commit
-- [ ] Mudanza al Ubuntu limpio (a finales de diciembre de 2026; el apartado 2B de la guía está sin probar)
+- [ ] Mudanza al Ubuntu limpio (a finales de diciembre de 2026; el apartado 2 de la guía está sin probar)
 
 ## Fase 5 — Subtareas
 
@@ -477,11 +475,22 @@ Decisiones: titular de la licencia, `jorgemch19`; los documentos de trabajo se q
 - [x] Capturas automáticas con datos inventados (`e2e/capturas/capturas.spec.ts`, configuración aparte): 8 en `docs/capturas/` (tareas en claro y en oscuro, calendario, móvil; en español y en inglés)
 - [x] `README.md` (inglés) y `README.es.md` (español): qué es, capturas, privacidad, estado, probarla en tu ordenador, instalarla en Ubuntu con dominio, actualizar, copias, problemas, pruebas, tecnología y cómo se hizo
 - [x] `LICENSE` (MIT, 2026, jorgemch19)
-- [x] Repaso antes de publicar: nunca se ha subido un `.env`; el único hash es el de prueba (`compose.e2e.yml`); ningún archivo tiene correos ni dominios reales. Pendiente de decidir: el correo de autor de los commits y la IP de ejemplo de `APRENDIZAJE.md` (fase 4A)
+- [x] Repaso antes de publicar: nunca se ha subido un `.env`; el único hash es el de prueba (`compose.e2e.yml`); ningún archivo tiene correos ni dominios reales. Pendiente de decidir: el correo de autor de los commits
 - [ ] Revisarlo, hacer commit y hacer público el repositorio
 
 ### 15E — Uso diario y prueba con otra persona
 
+Retoques tras un tiempo de uso (20 de diciembre de 2026). Decisiones: «Hoy» y «Mañana» salen solo si la tarea no tiene fecha; de la descripción se quitan las líneas vacías del principio y del final, no las de en medio; con una subtarea a medio escribir, pulsar fuera no pliega la tarea.
+
+- [x] «Hoy» y «Mañana» de un toque en la tarea o subtarea desplegada
+- [x] Pulsar fuera pliega la tarea desplegada (columnas, Favoritas y día del calendario), con `utilidades/pulsarFuera.ts`
+- [x] Descripción sin líneas vacías al principio ni al final
+- [x] Pruebas automáticas (frontend: 557 con Vitest, 21 de ellas nuevas; Playwright: 55, 3 de ellas nuevas, y 6 saltadas a propósito)
+- [x] Un solo tipo de servidor, Ubuntu con Caddy: puertos en `compose.prod.yml`, sin `compose.puertos.yml`; `Caddyfile`, `.env.example`, guía, README y documentos al día
+- [x] `docker-compose.vps.yml` para un VPS con su propio Caddy (22 de diciembre de 2026): sin `ports:`, `privatetasks_web` en `proxy_net`, el resto en la red interna, datos en `./data`, `healthcheck` y `service_healthy`; la IP real solo se cree desde la red de delante (Caddy de la app y backend). Probado en local con un Caddy que hace de el del VPS: primer arranque, HTTPS, bloqueo con la IP real, IP inventada ignorada, copias en `data/copias` y reinicio
+- [ ] Instalarla en el VPS (DESPLIEGUE.md, apartado 7) y conectar el Caddy del servidor
+- [x] Documentos de trabajo (spec, plan, todo, ARQUITECTURA, APRENDIZAJE y CLAUDE) fuera de GitHub: en `.gitignore`, solo en el ordenador. Siguen en los commits antiguos (no se reescribe el historial)
+- [ ] Probar los retoques, hacer commit y actualizar el VPS
 - [ ] Una semana de uso diario en el ordenador y en el móvil
 - [ ] Probarlo con alguien que no conoce el proyecto (instalarla siguiendo solo el README)
 - [ ] Arreglar lo que salga, hacer commit, actualizar el VPS y etiqueta `v1.0.0`

@@ -2,13 +2,9 @@
 
 Cómo instalar la app en un servidor, actualizarla y hacer y recuperar copias de seguridad.
 
-Sirve para dos tipos de servidor. Los archivos son los mismos y solo cambia el `.env`:
+Para un servidor Ubuntu con tu propio dominio. El HTTPS lo pone Caddy, uno de los contenedores de la app.
 
-| | Servidor con **EasyPanel** | Servidor **Ubuntu sin panel** |
-| --- | --- | --- |
-| Quién pone el HTTPS | EasyPanel | Caddy, el contenedor `caddy` de la app |
-| `DOMINIO` en el `.env` | `:80` | `tareas.tudominio.com` |
-| Apartado de esta guía | [2A](#2a-instalar-en-easypanel) | [2B](#2b-instalar-en-ubuntu-sin-panel) |
+¿Tu servidor ya tiene su propio Caddy, en la red de Docker `proxy_net`, que da el HTTPS a todas tus apps? Entonces sigue el **apartado 7**.
 
 La app son cuatro contenedores, definidos en `compose.prod.yml`:
 
@@ -57,7 +53,7 @@ docker compose run --rm backend python -c "import secrets; print(secrets.token_h
 
 El servidor necesita permiso para descargar el código. Para eso se usa una **clave de despliegue** (*deploy key*), una llave que **solo sirve para leer este repositorio**:
 
-1. Consigues la parte pública de la llave. En EasyPanel te la muestra él mismo; en Ubuntu la creas tú (apartado 2B).
+1. Creas la llave en el servidor y copias su parte pública (apartado 2, «Descargar el código»).
 2. En GitHub: tu repositorio → **Settings** → **Deploy keys** → **Add deploy key**.
 3. Pégala y **no** marques "Allow write access".
 
@@ -65,74 +61,9 @@ Si el repositorio es público, sáltate este paso.
 
 ---
 
-## 2A. Instalar en EasyPanel
+## 2. Instalar en Ubuntu
 
-EasyPanel ya tiene su propia puerta (Traefik) en los puertos 80 y 443 y pone el HTTPS. Caddy queda detrás, en HTTP, repartiendo entre la app y la API.
-
-Los nombres de los botones pueden variar un poco según la versión de EasyPanel.
-
-1. **Crea un proyecto**, por ejemplo `privatetasks`.
-2. Dentro, **crea un servicio de tipo Compose**.
-3. **Origen: Git.**
-   - Repositorio: `git@github.com:TU_USUARIO/ProyectoPrivateTasks.git`. Si es privado, usa esta forma (SSH).
-   - Rama: `main`.
-   - **Build Path:** `/`
-   - **Docker Compose File:** `compose.prod.yml`
-   - Si el repositorio es privado, EasyPanel te muestra una clave SSH. Añádela en GitHub como clave de despliegue (apartado 1.3). La clave es propia de cada servicio: si la regeneras o creas otro servicio, hay que cambiarla también en GitHub.
-4. **Variables de entorno.** Están en el apartado Environment **del servicio**. Si está vacío, pega el contenido de `.env.example`. Pon los valores **antes del primer Deploy**:
-   - `POSTGRES_USER` y `POSTGRES_DB` = déjalos como están.
-   - `POSTGRES_PASSWORD` = la contraseña del apartado 1.2. Solo se usa al crear la base de datos: cambiarla aquí después no cambia la de verdad y el backend dejaría de conectar.
-   - `APP_USUARIO` = tu usuario para entrar en la app.
-   - `APP_HASH_CONTRASENA` = la línea del apartado 1.2, **con las comillas simples**.
-   - `DOMINIO=:80` (déjalo así).
-   - `ZONA_HORARIA_COPIAS` = tu zona horaria (por defecto, `Europe/Madrid`).
-   - `COMPOSE_FILE` = no la actives: es solo para Ubuntu sin panel.
-   - Activa **Create .env file** y guarda. Sin eso, Docker Compose no ve las variables.
-5. **Deploy.** La primera vez tarda unos minutos, porque construye las imágenes. En los registros (Logs) de `backend` debe salir `Application startup complete`.
-6. **Dominio.** Añade un dominio con estos datos:
-   - Host: `tareas.tudominio.com`
-   - Servicio: `caddy`
-   - Puerto: `80`
-   - Protocolo interno: HTTP
-   - Las dos rutas: `/`
-   - HTTPS activado
-
-   No añadas dominio a ningún otro servicio: la base de datos y el backend no deben verse desde fuera.
-7. Abre `https://tareas.tudominio.com` y entra con tu usuario.
-
-### Comandos en EasyPanel
-
-En EasyPanel no escribes `docker compose`: los contenedores tienen nombres que pone él. Para usar los comandos de los apartados 4 y 5:
-
-1. Entra por SSH al servidor: `ssh root@IP-DEL-SERVIDOR`.
-2. Busca el nombre del contenedor:
-
-   ```
-   COPIAS=$(docker ps --format '{{.Names}}' | grep copias)
-   BACKEND=${COPIAS/copias/backend}
-   echo "$COPIAS  $BACKEND"
-   ```
-
-   Tienen que salir **dos nombres**, uno con `copias` y otro con `backend`. Si salen más, hay otro proyecto con un contenedor parecido: escribe a mano los nombres de esta app. Estas variables se pierden al cerrar la sesión SSH.
-
-3. Usa estos comandos en lugar de los de la guía:
-
-   | Donde la guía dice | En EasyPanel |
-   | --- | --- |
-   | `docker compose exec copias copia` | `docker exec -it $COPIAS copia` |
-   | `docker compose exec copias restaurar NOMBRE` | `docker exec -it $COPIAS restaurar NOMBRE` |
-   | `docker compose restart backend` | `docker restart $BACKEND` |
-   | `docker compose logs copias` | `docker logs $COPIAS` |
-   | `docker compose cp copias:/copias/NOMBRE .` | `docker cp $COPIAS:/copias/NOMBRE .` |
-   | `docker compose cp NOMBRE copias:/copias/` | `docker cp NOMBRE $COPIAS:/copias/` |
-
-   Para `scp`, el archivo estará en la carpeta desde la que ejecutes `docker cp` (con `root`, normalmente `/root`), no en `~/ProyectoPrivateTasks`.
-
----
-
-## 2B. Instalar en Ubuntu sin panel
-
-Para Ubuntu 24.04 o 22.04, recién instalado. Aquí Caddy ocupa los puertos 80 y 443 y consigue el certificado HTTPS él solo (Let's Encrypt).
+Para Ubuntu 24.04 o 22.04, recién instalado. Caddy ocupa los puertos 80 y 443 y consigue el certificado HTTPS él solo (Let's Encrypt).
 
 ### Entrar y actualizar
 
@@ -240,7 +171,7 @@ Cambia estos valores. Para guardar en `nano`: Ctrl+O, Intro y Ctrl+X.
 | `APP_USUARIO` | tu usuario para entrar en la app |
 | `APP_HASH_CONTRASENA` | la línea del apartado 1.2, con las comillas simples |
 | `DOMINIO` | `tareas.tudominio.com`, sin `https://` |
-| `COMPOSE_FILE` | quita la `#` del principio: así se abren los puertos 80 y 443 |
+| `COMPOSE_FILE` | quita la `#` del principio: sin eso, arrancaría la versión de desarrollo |
 
 Arranca. La primera vez tarda unos minutos:
 
@@ -263,8 +194,6 @@ Abre `https://tareas.tudominio.com` y entra con tu usuario.
 
 Las migraciones (cambios en las tablas) se aplican solas cuando arranca el backend. Aun así, **haz siempre antes una copia de seguridad**: si algo sale mal, puedes volver atrás.
 
-**En Ubuntu sin panel:**
-
 ```
 cd ~/ProyectoPrivateTasks
 docker compose exec copias copia
@@ -274,8 +203,6 @@ docker image prune -f
 ```
 
 El último comando borra las imágenes viejas que ya no se usan, para que no se llene el disco.
-
-**En EasyPanel:** haz la copia (apartado 4) y pulsa **Deploy** en el servicio. EasyPanel descarga el código nuevo y reconstruye.
 
 **En el móvil (y en el ordenador) con la app abierta o instalada:** la versión nueva no aparece sola. La app la descarga por su cuenta y, cuando la tiene, sale arriba el aviso «Hay una versión nueva · **Actualizar**». Al pulsarlo, se recarga con la nueva. La app la busca al abrirse y, si se queda abierta, cada hora. Si tienes prisa, cierra la app y vuelve a abrirla.
 
@@ -360,15 +287,15 @@ docker compose restart backend
 
 ---
 
-## 5. Mudarse de servidor (por ejemplo, de EasyPanel a Ubuntu sin panel)
+## 5. Mudarse de servidor
 
 Los datos viajan en una copia de seguridad:
 
 1. **En el servidor viejo**, haz una copia y bájala a tu ordenador (apartado 4).
-2. **En el servidor nuevo**, instala la app (apartado 2B). Para el paso 3, la app tiene que estar arrancada.
+2. **En el servidor nuevo**, instala la app (apartado 2). Para el paso 3, la app tiene que estar arrancada.
 3. Sube la copia al servidor nuevo y recupérala (apartado 4, "Recuperar una copia que está en tu ordenador").
 4. Cambia el **registro DNS A** del dominio para que apunte a la **IP del servidor nuevo**. Cuando el cambio llegue, Caddy conseguirá el certificado solo. Mientras tanto, `docker compose logs caddy` mostrará reintentos; es normal.
-5. Comprueba que entras y que están tus tareas. Después, **detén** la app en el servidor viejo (en EasyPanel, **Stop**). No la borres hasta llevar unos días bien en el nuevo: borrar el servicio en EasyPanel es definitivo, y las copias que haya allí se pueden perder con él.
+5. Comprueba que entras y que están tus tareas. Después, **detén** la app en el servidor viejo (`docker compose stop`). No la borres hasta llevar unos días bien en el nuevo: las copias que haya allí se perderían con ella.
 
 ---
 
@@ -376,11 +303,111 @@ Los datos viajan en una copia de seguridad:
 
 | Qué pasa | Qué mirar |
 | --- | --- |
-| `Falta DOMINIO en el .env` | Falta la variable `DOMINIO` en el `.env` (o en las variables de entorno de EasyPanel). |
-| `Cannot access repository` (EasyPanel) | La URL tiene que empezar por `git@`, y la clave que muestra EasyPanel tiene que estar en **Deploy keys** de este repositorio. Guarda el origen otra vez después de añadirla. |
-| `Cannot find /compose.prod.yml` (EasyPanel) | Revisa la rama (`main`), el Build Path (`/`) y el nombre del archivo, sin barra ni espacios. |
-| `The "POSTGRES_USER" variable is not set` (EasyPanel) | Las variables no llegan: ponlas en el servicio, activa **Create .env file** y guarda. |
-| El navegador dice que el certificado no es válido (Ubuntu sin panel) | El dominio aún no apunta al servidor (`nslookup`), o los puertos 80 y 443 están cerrados (`ufw` o el cortafuegos del proveedor). Mira `docker compose logs caddy`. |
+| `Falta DOMINIO en el .env` | Falta la variable `DOMINIO` en el `.env`. |
+| El navegador dice que el certificado no es válido | El dominio aún no apunta al servidor (`nslookup`), o los puertos 80 y 443 están cerrados (`ufw` o el cortafuegos del proveedor). Mira `docker compose logs caddy`. |
 | Error 502 | El backend no responde. Justo después de arrancar es normal durante unos segundos. Si sigue, mira `docker compose logs backend`. |
 | El backend no arranca y dice `APP_HASH_CONTRASENA no parece un hash de Argon2` | El hash se pegó sin las comillas simples. |
 | No sé qué está pasando | `docker compose ps` muestra qué contenedores están en marcha, y `docker compose logs NOMBRE` muestra lo que dice cada uno. |
+
+---
+
+## 7. Instalar detrás de tu propio Caddy (red `proxy_net`)
+
+Para un VPS que **ya tiene Docker y un Caddy** que da el HTTPS a todas tus apps, conectado a la red de Docker `proxy_net`. Se usa `docker-compose.vps.yml` en vez de `compose.prod.yml`:
+
+```
+navegador ─HTTPS─► tu Caddy ─proxy_net─► privatetasks_web ─interna─► privatetasks_backend ─► privatetasks_db
+```
+
+| Contenedor | Redes |
+| --- | --- |
+| `privatetasks_web` (sirve la app y reenvía `/api`) | `proxy_net` e interna |
+| `privatetasks_backend`, `privatetasks_db`, `privatetasks_copias` | solo la interna (`privatetasks_interna`) |
+
+Ningún contenedor abre puertos en el servidor. Los datos se guardan en la carpeta `data/` del proyecto: `data/postgres` (la base de datos) y `data/copias` (las copias de seguridad).
+
+### Pasos
+
+1. **El dominio** apunta a la IP del servidor (apartado 1.1).
+2. **Comprueba la red de tu Caddy.** Tiene que salir una línea con `proxy_net`:
+
+   ```
+   docker network ls --filter name=proxy_net
+   ```
+
+3. **Descarga el código** (apartado 2, «Descargar el código»).
+4. **El `.env`:**
+
+   ```
+   cp .env.example .env
+   nano .env
+   ```
+
+   | Variable | Valor |
+   | --- | --- |
+   | `POSTGRES_PASSWORD` | la contraseña del apartado 1.2 |
+   | `APP_USUARIO` | tu usuario para entrar en la app |
+   | `APP_HASH_CONTRASENA` | la línea del apartado 1.2, con las comillas simples |
+   | `COMPOSE_FILE` | quita la `#` de la línea `COMPOSE_FILE=docker-compose.vps.yml` (no la de `compose.prod.yml`) |
+
+   **No hace falta poner tu dominio** en ninguna variable (`DOMINIO` se ignora). La app y la API van por la misma dirección, así que no hay CORS ni lista de orígenes. La cookie de sesión no lleva dominio, y ya va marcada como segura (`COOKIE_SEGURA: "true"` está fijo en `docker-compose.vps.yml`). Tu dominio solo va en el Caddyfile de tu Caddy.
+
+5. **Arranca.** La primera vez tarda unos minutos. `--wait` espera a que todo esté en marcha:
+
+   ```
+   docker compose up -d --build --wait
+   docker compose ps
+   ```
+
+   Los cuatro contenedores tienen que estar `running`, y `db` y `backend` además `healthy`.
+
+6. **Conecta tu Caddy.** Añade al Caddyfile de **tu** Caddy (no al de este proyecto), con tu dominio:
+
+   ```
+   tareas.tudominio.com {
+   	reverse_proxy privatetasks_web:80
+   }
+   ```
+
+   Y recárgalo. Si tu contenedor de Caddy se llama `caddy` y su Caddyfile está en el sitio normal:
+
+   ```
+   docker exec caddy caddy reload --config /etc/caddy/Caddyfile
+   ```
+
+7. Abre `https://tareas.tudominio.com` y entra.
+
+### La IP real y el bloqueo por intentos
+
+El bloqueo tras 5 intentos fallidos va por IP, así que la app necesita la IP real del navegador. Pasa por tres manos, y cada una solo se fía de la anterior:
+
+1. **Tu Caddy** escribe la IP de quien se le conecta en la cabecera `X-Forwarded-For`. Si el navegador había escrito una inventada, la sustituye. Es lo que hace Caddy por defecto: **no le añadas `trusted_proxies`**, salvo que delante de él haya otro proxy (por ejemplo, Cloudflare).
+2. **El Caddy de la app** (`privatetasks_web`) se cree esa cabecera solo si llega desde una red privada de Docker (`PROXIES_DE_CONFIANZA: private_ranges`). Desde internet no se puede llegar a él.
+3. **El backend** (Uvicorn, con `--proxy-headers --forwarded-allow-ips` e `IPS_PROXY_CONFIANZA`) se la cree solo si llega desde la red interna de la app.
+
+### Comandos
+
+Son los mismos de los apartados 3 y 4, porque los servicios se llaman igual (`copias`, `backend`, `db`). La única diferencia es `web`, que aquí se llama `privatetasks_web`: por ejemplo, `docker compose logs privatetasks_web`.
+
+Para **bajar una copia** no hace falta sacarla del contenedor: ya está en `data/copias`. En tu ordenador:
+
+```
+scp usuario@IP-DEL-SERVIDOR:~/ProyectoPrivateTasks/data/copias/privatetasks-2026-11-22-0400.dump .
+```
+
+`docker compose down`, incluso con `-v`, **no borra** la carpeta `data/`. Lo único que borra los datos es borrar esa carpeta.
+
+### Al reiniciar el servidor
+
+Docker vuelve a arrancar los cuatro contenedores solo (`restart: unless-stopped`), pero todos a la vez: en un reinicio no espera a que la base de datos esté lista. Si el backend llega antes, falla y Docker lo vuelve a intentar a los pocos segundos. En `docker compose ps` puede salir `Restarting` durante unos segundos; es normal.
+
+### Si algo no funciona
+
+| Qué pasa | Qué mirar |
+| --- | --- |
+| `network proxy_net declared as external, but could not be found` | La red de tu Caddy no existe o se llama de otra forma (`docker network ls`). |
+| `Pool overlaps with other one on this address space` | Otra red del servidor ya usa la subred `172.30.77.0/24`. Pon otra libre en el `.env`: `SUBRED_INTERNA=172.30.78.0/24`. |
+| `container name "/privatetasks_web" is already in use` | Ya hay un contenedor con ese nombre, quizá de una instalación anterior con `compose.prod.yml`: `docker ps -a`. |
+| Tu Caddy da error 502 | No encuentra `privatetasks_web`: el contenedor no está en marcha (`docker compose ps`), o tu Caddy no está en `proxy_net`. |
+| El backend dice `no pg_hba.conf entry for host` | El primer arranque de la base de datos se cortó a medias. **Solo si aún no tienes datos**: `docker compose down`, borra `data/postgres` y vuelve a arrancar. |
+| Todos los inicios de sesión salen con la misma IP en `docker compose logs backend` | Tu Caddy no está enviando la IP real (mira si tiene `trusted_proxies`). |

@@ -2,7 +2,7 @@
 // Solo en el proyecto "movil" (una pantalla de 412 px, con dedo).
 import { expect, test, type Page } from "@playwright/test";
 
-import { crearLista, irA, vaciarCuenta } from "./ayudas";
+import { columna, crearLista, crearTarea, irA, vaciarCuenta } from "./ayudas";
 
 test.beforeEach(async ({ page, isMobile }) => {
   test.skip(!isMobile, "solo en el móvil");
@@ -54,6 +54,22 @@ test("deslizar el dedo cambia de lista", async ({ page }) => {
     "aria-current",
     "true",
   );
+});
+
+test("deslizar no pliega la tarea desplegada; tocar fuera, sí", async ({ page }) => {
+  const [trabajo] = await (await page.request.get("/api/lists")).json();
+  await crearTarea(page.request, trabajo, "Preparar examen");
+  await page.goto("/");
+  await page.getByRole("button", { name: "Abrir «Preparar examen»" }).tap();
+  const campo = columna(page, "Trabajo").getByLabel("Título");
+  await expect(campo).toBeVisible();
+
+  await deslizarALaIzquierda(page);
+  await expect(titulo(page)).toHaveText("Casa");
+  await expect(campo).toBeAttached();
+
+  await titulo(page).tap();
+  await expect(campo).toHaveCount(0);
 });
 
 test("los puntos llevan a su lista", async ({ page }) => {

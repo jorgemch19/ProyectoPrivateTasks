@@ -63,7 +63,7 @@ services:
       context: .
       dockerfile: frontend/Dockerfile.prod
     environment:
-      # HTTP en el puerto 80, sin certificado (como en EasyPanel).
+      # HTTP en el puerto 80, sin certificado.
       DOMINIO: ":80"
     depends_on:
       backend:

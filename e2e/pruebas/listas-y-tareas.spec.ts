@@ -77,6 +77,42 @@ test("editar una tarea desplegada: título, descripción y fecha", async ({ page
   await expect(fila).toContainText("Mañana");
 });
 
+test("«Mañana» de un toque, descripción sin líneas vacías y plegar al pulsar fuera", async ({
+  page,
+}) => {
+  const trabajo = await crearLista(page.request, "Trabajo");
+  await crearTarea(page.request, trabajo, "Preparar examen");
+  await page.goto("/");
+  const fila = page.getByRole("button", { name: "Abrir «Preparar examen»" });
+  const titulo = page.getByLabel("Título");
+  await fila.click();
+
+  // Cerrar la ventana de la fecha pulsando su fondo no pliega la tarea.
+  await page.getByRole("button", { name: "Añadir fecha" }).click();
+  const ventana = page.getByRole("dialog", { name: "Fecha y hora" });
+  await expect(ventana).toBeVisible();
+  await page.locator(".ventana-fondo").click({ position: { x: 5, y: 5 } });
+  await expect(ventana).toBeHidden();
+  await expect(titulo).toBeVisible();
+
+  // Con líneas vacías de sobra, el cuadro encoge al salir de él: aun así, el
+  // botón de debajo recibe su clic a la primera (aunque el dedo tarde 100 ms).
+  await page.getByLabel("Descripción").fill("\n\nTemas 1 a 4\n\nTema 7\n\n\n\n\n\n");
+  await page.getByRole("button", { name: "Mañana", exact: true }).click({ delay: 100 });
+  await expect(page.getByRole("button", { name: "Fecha: Mañana" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Mañana", exact: true })).toHaveCount(0);
+  await expect(page.getByLabel("Descripción")).toHaveValue("Temas 1 a 4\n\nTema 7");
+
+  // Pulsar fuera: en el resumen de la columna.
+  await columna(page, "Trabajo").getByText("1 pendiente").click();
+  await expect(titulo).toBeHidden();
+
+  await page.reload();
+  await expect(fila).toContainText("Mañana");
+  await fila.click();
+  await expect(page.getByLabel("Descripción")).toHaveValue("Temas 1 a 4\n\nTema 7");
+});
+
 test("si se borra el título al editar, vuelve el anterior", async ({ page }) => {
   const trabajo = await crearLista(page.request, "Trabajo");
   await crearTarea(page.request, trabajo, "Preparar examen");

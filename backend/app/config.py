@@ -27,6 +27,13 @@ class Configuracion(BaseSettings):
     # En el VPS, siempre true. En tu ordenador (http://localhost), false.
     cookie_segura: bool = True
 
+    # De quién se fía el backend cuando dice "la IP real del navegador es X"
+    # (cabecera X-Forwarded-For). Es lo mismo que la opción
+    # --forwarded-allow-ips de Uvicorn: IP o redes separadas por comas.
+    # "*" = de todos: vale cuando al backend solo llega Caddy (o Vite).
+    # En docker-compose.vps.yml, solo la red interna de la app.
+    ips_proxy_confianza: str = "*"
+
     @field_validator("app_hash_contrasena")
     @classmethod
     def comprobar_hash(cls, valor: str) -> str:

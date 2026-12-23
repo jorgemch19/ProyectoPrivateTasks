@@ -32,7 +32,7 @@ Private Tasks replaces Google Tasks for one person. You install your own copy on
 
 ## Status
 
-Version 1 is nearly finished. It is in daily use on a server with EasyPanel. The install steps for a fresh Ubuntu server below have **not yet been tested end to end on a real server**. If something doesn't work, please open an issue.
+Version 1 is nearly finished. It is in daily use. The install steps for a fresh Ubuntu server below have **not yet been tested end to end on a real server**. If something doesn't work, please open an issue.
 
 ## Try it on your computer
 
@@ -66,7 +66,9 @@ Open http://localhost:5173 and sign in. This is the development setup: it reload
 
 ## Install it on a server (Ubuntu with your own domain)
 
-For a fresh Ubuntu 24.04 or 22.04 server. Caddy, included in the app, gets and renews the HTTPS certificate on its own (Let's Encrypt). For a server with **EasyPanel**, moving to a new server and more detail, see the full guide in Spanish: [DESPLIEGUE.md](DESPLIEGUE.md).
+For a fresh Ubuntu 24.04 or 22.04 server. Caddy, included in the app, gets and renews the HTTPS certificate on its own (Let's Encrypt). For moving to a new server and more detail, see the full guide in Spanish: [DESPLIEGUE.md](DESPLIEGUE.md).
+
+Does your server already run its own Caddy on the Docker network `proxy_net`? Use `docker-compose.vps.yml`, with no open ports: [DESPLIEGUE.md](DESPLIEGUE.md), section 7.
 
 **1. Point your domain at the server.** In your domain's DNS settings, add an **A record**: name `tasks` (or any subdomain), value the server's IP address. Check it from your computer with `nslookup tasks.yourdomain.com`.
 
@@ -135,7 +137,7 @@ docker compose run --rm --no-deps backend python -c "import secrets; print(secre
 | `APP_HASH_CONTRASENA` | the line from step 6, **with its single quotes** |
 | `DOMINIO` | `tasks.yourdomain.com`, without `https://` |
 | `ZONA_HORARIA_COPIAS` | your time zone for the nightly backup, e.g. `Europe/London` |
-| `COMPOSE_FILE` | remove the `#` at the start of the line: this opens ports 80 and 443 |
+| `COMPOSE_FILE` | remove the `#` at the start of the line: without it, the development setup would start |
 
 **8. Start it.** The first time takes a few minutes:
 
@@ -184,13 +186,13 @@ The `copias` container makes a backup **every day at 4:00** and keeps the last *
 
 ## Tests
 
-Three levels, from small to large ([ARQUITECTURA.md](ARQUITECTURA.md), section 9, lists which tests check each rule):
+Three levels, from small to large:
 
 | What | How many | Command (with `docker compose up` running) |
 | --- | --- | --- |
-| Backend rules (pytest) | 271 | `docker compose exec backend pytest` |
-| Screen pieces (Vitest) | 536 | `docker compose exec frontend npx vitest run` |
-| Full journeys in a real Chromium (Playwright), against the production build | 52 | `docker compose -f compose.e2e.yml run --rm e2e`, then `docker compose -f compose.e2e.yml down -v` |
+| Backend rules (pytest) | 274 | `docker compose exec backend pytest` |
+| Screen pieces (Vitest) | 557 | `docker compose exec frontend npx vitest run` |
+| Full journeys in a real Chromium (Playwright), against the production build | 55 | `docker compose -f compose.e2e.yml run --rm e2e`, then `docker compose -f compose.e2e.yml down -v` |
 
 The Playwright tests run in their own throwaway environment (their own database in memory), so they never touch your data. The screenshots in this README are made the same way, with made-up data: `docker compose -f compose.e2e.yml run --rm e2e npx playwright test --config playwright.capturas.config.ts`.
 
@@ -206,15 +208,7 @@ The Playwright tests run in their own throwaway environment (their own database 
 
 ## How it was made
 
-The project was built step by step, in small phases. The working documents are in Spanish:
-
-| File | What it is |
-| --- | --- |
-| [spec.md](spec.md) | What the app does, its rules and what happens when something fails |
-| [plan.md](plan.md) and [todo.md](todo.md) | The phases and the checklist of each one |
-| [ARQUITECTURA.md](ARQUITECTURA.md) | How it works inside, and the decisions taken along the way |
-| [APRENDIZAJE.md](APRENDIZAJE.md) | What was learnt in each phase |
-| [CLAUDE.md](CLAUDE.md) | Instructions for the AI coding assistant (Claude Code) used to build it |
+The project was built step by step, in small phases, with the help of Claude Code, an AI coding assistant.
 
 ## License
 

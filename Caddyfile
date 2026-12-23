@@ -6,20 +6,26 @@
 # La dirección del sitio sale de la variable DOMINIO del .env:
 #   DOMINIO=tareas.tudominio.com  → Caddy consigue y renueva SOLO el
 #                                   certificado HTTPS (Let's Encrypt).
-#   DOMINIO=:80                   → Caddy escucha en HTTP sin certificado.
-#                                   Es el modo EasyPanel: allí el HTTPS lo
-#                                   pone EasyPanel (Traefik), delante de Caddy.
+#   DOMINIO=:80                   → Caddy escucha en HTTP, sin certificado.
+#                                   Para las pruebas (compose.e2e.yml) y para
+#                                   ir detrás de otro Caddy
+#                                   (docker-compose.vps.yml).
+#
+# Dos variables más, que solo pone docker-compose.vps.yml:
+#   PROXIES_DE_CONFIANZA  de quién se cree la cabecera X-Forwarded-For.
+#                         Sin ella, de nadie de fuera del contenedor.
+#   NOMBRE_BACKEND        cómo se llama el backend. Sin ella, "backend".
+
 {
 	servers {
-		# ¿De quién nos fiamos cuando dice "la IP real del navegador es X"
-		# (cabecera X-Forwarded-For)? Solo de direcciones privadas, es decir,
-		# de otra puerta dentro del mismo servidor (Traefik en EasyPanel).
-		# Una petición que llega directa de internet nunca es de confianza:
-		# su IP es la de la conexión, diga lo que diga la cabecera.
-		trusted_proxies static private_ranges
+		# ¿De quién nos fiamos cuando dice "la IP real del navegador es X"?
+		# Normalmente de nadie: Caddy es la primera puerta y la IP es la de
+		# quien se conecta. Detrás de otro Caddy, de ese Caddy, que llega
+		# desde una red privada de Docker.
+		trusted_proxies static {$PROXIES_DE_CONFIANZA:127.0.0.1/32}
 		# Lee la cabecera de derecha a izquierda y se queda con la primera IP
-		# que no sea de confianza: la que añadió nuestra propia puerta, no
-		# una que el navegador haya escrito para hacerse pasar por otro.
+		# que no sea de confianza: la que añadió el Caddy de delante, no una
+		# que el navegador haya escrito para hacerse pasar por otro.
 		trusted_proxies_strict
 	}
 }
@@ -40,10 +46,12 @@
 	}
 
 	handle /api/* {
-		reverse_proxy backend:8000 {
+		reverse_proxy {$NOMBRE_BACKEND:backend}:8000 {
 			# Al backend le llega UNA sola IP: la real del navegador
-			# (calculada con las reglas de arriba). Así el bloqueo por
-			# demasiados intentos de inicio de sesión no se puede engañar.
+			# (calculada con las reglas de arriba). Si el navegador escribe
+			# esta cabecera para hacerse pasar por otro, aquí se sustituye.
+			# Así el bloqueo por demasiados intentos de inicio de sesión no
+			# se puede engañar.
 			header_up X-Forwarded-For {client_ip}
 		}
 	}

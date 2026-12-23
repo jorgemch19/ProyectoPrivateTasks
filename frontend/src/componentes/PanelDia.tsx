@@ -151,7 +151,7 @@ export function PanelDia({
                 listas={listas}
                 abierta={abierta}
                 onAbrir={setAbierta}
-                onPlegar={() => setAbierta(null)}
+                onPlegar={(id) => setAbierta((actual) => (actual === id ? null : actual))}
               />
             </li>
           ))}

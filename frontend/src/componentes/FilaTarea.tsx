@@ -13,6 +13,8 @@
 // Fase 7: si se puede arrastrar, lleva el asa ⠿ y los "escuchadores" de
 // arrastre (ver GrupoTareas y utilidades/arrastre.tsx). El <li> lo pone el
 // grupo, que es lo que se mueve: la tarea junto con sus subtareas.
+//
+// Retoques (15E): desplegada, se pliega al pulsar fuera de la fila.
 import { CalendarDays, Star } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -25,8 +27,10 @@ import { estaVencida, textoFecha } from "../utilidades/fechas";
 import { iconoDe } from "../utilidades/iconos";
 import { prefiereMenosMovimiento } from "../utilidades/movimiento";
 import { estiloColor } from "../utilidades/paleta";
+import { usePulsarFuera } from "../utilidades/pulsarFuera";
 import { useAhora } from "../utilidades/reloj";
-import { DetalleTarea } from "./DetalleTarea";
+import { sinLineasVaciasAlrededor } from "../utilidades/texto";
+import { DetalleTarea, type ControlDetalle } from "./DetalleTarea";
 import { MenuTarea } from "./MenuTarea";
 
 /** Lo que dura la animación al completar, en milisegundos (ver estilos.css). */
@@ -79,7 +83,10 @@ export function FilaTarea({
   lista,
 }: Props) {
   const { t } = useTranslation();
-  const { titulo, descripcion, fecha, hora, completada, favorita } = tarea;
+  const { titulo, fecha, hora, completada, favorita } = tarea;
+  // Las descripciones guardadas antes de la 15E pueden tener líneas vacías
+  // alrededor: en la fila no se ven.
+  const descripcion = sinLineasVaciasAlrededor(tarea.descripcion);
   // El reloj de la app: al pasar la hora de una tarea de hoy, la fila se
   // redibuja sola y se pone en rojo (fase 8D).
   const { hoy, hora: horaActual } = useAhora();
@@ -118,6 +125,11 @@ export function FilaTarea({
     }, DURACION_COMPLETAR);
   }
 
+  // Desplegada: un clic fuera de la fila (ni en su ventana "Fecha y hora") la
+  // pliega. Lo hace DetalleTarea, que antes guarda lo escrito.
+  const detalle = useRef<ControlDetalle>(null);
+  const fuera = usePulsarFuera(abierta, () => detalle.current?.alPulsarFuera());
+
   // Las clases deciden los colores en estilos.css. Vencida y favorita a la
   // vez: manda el rojo, y la estrella sigue a la vista (spec, Diseño).
   // Fase 14D: sin conexión, la casilla y la estrella no se pueden pulsar y
@@ -135,7 +147,7 @@ export function FilaTarea({
   if (completando) clases.push("tarea--completando");
 
   return (
-    <div className={clases.join(" ")} {...arrastre?.propsFila}>
+    <div className={clases.join(" ")} {...arrastre?.propsFila} {...fuera}>
       {arrastre?.asa}
       <input
         type="checkbox"
@@ -152,7 +164,7 @@ export function FilaTarea({
 
       <div className="tarea__contenido">
         {abierta ? (
-          <DetalleTarea tarea={tarea} onPlegar={onPlegar} subtareas={subtareas} />
+          <DetalleTarea ref={detalle} tarea={tarea} onPlegar={onPlegar} subtareas={subtareas} />
         ) : (
           <button
             type="button"

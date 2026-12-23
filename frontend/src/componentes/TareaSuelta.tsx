@@ -31,7 +31,8 @@ type Props = {
   /** Qué tarea está desplegada en la vista (solo una), o null. */
   abierta: string | null;
   onAbrir: (id: string) => void;
-  onPlegar: () => void;
+  /** Pliega esa tarea, si sigue siendo la desplegada (ver Columna). */
+  onPlegar: (id: string) => void;
   /** Una subtarea dentro de su tarea desplegada: sin etiqueta ni "de: …". */
   esSubtarea?: boolean;
   /** Dentro de una tarea favorita: también en amarillo (como en la columna). */
@@ -64,7 +65,7 @@ export function TareaSuelta({
       lista={esSubtarea ? undefined : lista}
       abierta={desplegada}
       onAbrir={() => onAbrir(tarea.id)}
-      onPlegar={onPlegar}
+      onPlegar={() => onPlegar(tarea.id)}
       onCambiar={(cambios) => cambiar.mutate({ id: tarea.id, cambios })}
       onEliminar={() => eliminar.mutate(tarea.id)}
       otrasListas={listas.filter((otra) => otra.id !== tarea.lista_id)}

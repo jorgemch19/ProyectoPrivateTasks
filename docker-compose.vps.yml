@@ -1,0 +1,140 @@
+# Arranque en un VPS que YA tiene su propio Caddy (el que da el HTTPS a todas
+# tus apps) en la red de Docker "proxy_net". Ver DESPLIEGUE.md, apartado 7.
+#
+# Si el servidor no tiene otro Caddy, usa compose.prod.yml: allí el Caddy de
+# la app abre los puertos 80 y 443 y consigue él solo el certificado.
+#
+#   navegador ─HTTPS─► tu Caddy ─proxy_net─► privatetasks_web ─interna─► privatetasks_backend ─► privatetasks_db
+#
+# Ningún contenedor abre puertos al servidor (no hay "ports:"). Tu Caddy solo
+# necesita estas líneas en su Caddyfile:
+#
+#   tareas.tudominio.com {
+#   	reverse_proxy privatetasks_web:80
+#   }
+#
+# Los valores ${...} salen del archivo .env (copia de .env.example). Para no
+# escribir "-f docker-compose.vps.yml" en cada comando, pon en el .env:
+#   COMPOSE_FILE=docker-compose.vps.yml
+
+name: privatetasks
+
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: privatetasks_db
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      # Los datos, en la carpeta data/ junto a este archivo. Sobreviven aunque
+      # se borre el contenedor (y a "docker compose down -v").
+      - ./data/postgres:/var/lib/postgresql/data
+    networks:
+      - interna
+    # "¿Ya aceptas conexiones?" El backend no arranca hasta que la respuesta es
+    # sí. Así, al reiniciar el VPS, no intenta conectarse antes de tiempo.
+    # Se pregunta por la red (-h 127.0.0.1): la primera vez, mientras crea la
+    # base de datos, PostgreSQL arranca una versión provisional que no escucha
+    # en la red, y así no se toma por la definitiva.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+      # La primera vez, PostgreSQL crea la base de datos y tarda más: durante
+      # este minuto, que aún no conteste no cuenta como fallo.
+      start_period: 60s
+    restart: unless-stopped
+
+  backend:
+    build: ./backend
+    container_name: privatetasks_backend
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      APP_USUARIO: ${APP_USUARIO}
+      APP_HASH_CONTRASENA: ${APP_HASH_CONTRASENA}
+      # El navegador entra por HTTPS (lo pone tu Caddy): la cookie de sesión
+      # solo viaja cifrada.
+      COOKIE_SEGURA: "true"
+      # Solo se cree la cabecera X-Forwarded-For (la IP real) si la petición
+      # llega desde la red interna de la app, es decir, del Caddy de la app.
+      # Es el --forwarded-allow-ips de Uvicorn (ver backend/app/main.py).
+      IPS_PROXY_CONFIANZA: ${SUBRED_INTERNA:-172.30.77.0/24}
+    # Pone las tablas al día (migraciones) y arranca la API en 0.0.0.0:8000.
+    # --proxy-headers y --forwarded-allow-ips: Uvicorn también se fía solo de
+    # la red interna. Sin esto, por defecto se fiaría de 127.0.0.1.
+    command: sh -c "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips=${SUBRED_INTERNA:-172.30.77.0/24}"
+    networks:
+      - interna
+    healthcheck:
+      # "¿Ya contestas?" (las migraciones tardan unos segundos).
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # El servicio se llama igual que el contenedor: en proxy_net, Docker también
+  # lo anuncia por el nombre del servicio, y "web" podría ser el de otra app.
+  privatetasks_web:
+    build:
+      # Desde la raíz: la imagen necesita frontend/ y el Caddyfile.
+      context: .
+      dockerfile: frontend/Dockerfile.prod
+    container_name: privatetasks_web
+    environment:
+      # HTTP en el puerto 80 de todas sus direcciones (0.0.0.0), sin
+      # certificado: el HTTPS lo pone tu Caddy.
+      DOMINIO: ":80"
+      # Se cree la IP real que le manda tu Caddy, que llega desde una red
+      # privada de Docker. Desde internet no se puede llegar a este contenedor.
+      PROXIES_DE_CONFIANZA: private_ranges
+      # El backend, por su nombre único (en proxy_net podría haber otro
+      # "backend").
+      NOMBRE_BACKEND: privatetasks_backend
+    networks:
+      - interna
+      - proxy_net
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+  copias:
+    build: ./copias-seguridad
+    container_name: privatetasks_copias
+    environment:
+      PGHOST: db
+      PGUSER: ${POSTGRES_USER}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: ${POSTGRES_DB}
+      # Para que "las 4:00" sean las 4:00 de tu hora, no de la hora UTC.
+      TZ: ${ZONA_HORARIA_COPIAS:-Europe/Madrid}
+    volumes:
+      - ./data/copias:/copias
+    networks:
+      - interna
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+networks:
+  # Red propia de la app. db, backend y copias SOLO están aquí: ni internet ni
+  # las otras apps del servidor pueden llegar a ellos. Tiene una subred fija
+  # para que el backend sepa de quién fiarse (IPS_PROXY_CONFIANZA).
+  interna:
+    name: privatetasks_interna
+    ipam:
+      config:
+        - subnet: ${SUBRED_INTERNA:-172.30.77.0/24}
+  # La red de tu Caddy. Ya existe (external): Docker Compose no la crea ni la
+  # borra, solo conecta privatetasks_web a ella.
+  proxy_net:
+    external: true

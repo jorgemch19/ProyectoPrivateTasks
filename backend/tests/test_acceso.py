@@ -261,3 +261,38 @@ def test_un_hash_mal_copiado_impide_arrancar_con_un_mensaje_claro():
             app_usuario="yo",
             app_hash_contrasena="=19=65536,t=3,p=4",
         )
+
+
+# --- De quién se fía el backend para saber la IP (docker-compose.vps.yml) ---
+
+
+def test_el_backend_usa_ips_proxy_confianza():
+    from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
+
+    from app.config import config
+    from app.main import app
+
+    filtro = next(m for m in app.user_middleware if m.cls is ProxyHeadersMiddleware)
+    assert filtro.kwargs["trusted_hosts"] == config.ips_proxy_confianza
+
+
+def test_con_una_red_de_confianza_se_ignora_la_cabecera_de_los_demas():
+    # Como en el VPS: solo se cree X-Forwarded-For si la petición llega desde
+    # la red interna. TestClient llega como "testclient", que no es de ella.
+    from fastapi import FastAPI, Request
+    from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
+
+    mini = FastAPI()
+
+    @mini.get("/ip")
+    def ip(peticion: Request) -> str:
+        return peticion.client.host
+
+    mini.add_middleware(ProxyHeadersMiddleware, trusted_hosts="172.30.77.0/24")
+    respuesta = TestClient(mini).get("/ip", headers=desde(IP_ATACANTE))
+    assert respuesta.json() == "testclient"
+
+
+def test_por_defecto_se_fia_de_todos():
+    datos = {"database_url": "x", "app_usuario": "a", "app_hash_contrasena": "$argon2id$x"}
+    assert Configuracion(**datos).ips_proxy_confianza == "*"

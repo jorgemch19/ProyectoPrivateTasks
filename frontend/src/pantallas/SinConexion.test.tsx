@@ -139,6 +139,7 @@ describe("Sin conexión, con las tareas a la vista", () => {
     const titulo = screen.getByRole("textbox", { name: "Título" });
     expect(titulo).toHaveAttribute("readonly");
     expect(screen.queryByRole("textbox", { name: "Añadir subtarea" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Mañana" })).not.toBeInTheDocument();
   });
 
   it("al volver la red, el aviso se va y se puede editar otra vez", async () => {

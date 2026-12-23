@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { backendFalso, llamadas, respuestaJson } from "../pruebas/backendFalso";
 import { tareaDePrueba } from "../pruebas/datos";
+import { sumarDias } from "../utilidades/calendario";
 import { hoyEn, zonaHoraria } from "../utilidades/fechas";
 import { pintarConProveedores } from "../pruebas/pintar";
 import { DetalleTarea, PAUSA_GUARDADO } from "./DetalleTarea";
@@ -174,6 +175,66 @@ describe("DetalleTarea", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(pastilla).toHaveFocus();
     expect(onPlegar).not.toHaveBeenCalled();
+    expect(cambiosEnviados(fetchFalso)).toEqual([]);
+  });
+
+  // --- Retoques de la 15E ---
+
+  it.each([
+    ["Hoy", 0],
+    ["Mañana", 1],
+  ])("sin fecha, «%s» la pone de un toque, sin abrir la ventana", async (nombre, dias) => {
+    const fetchFalso = backendQueAcepta();
+    pintarDetalle();
+
+    await userEvent.click(screen.getByRole("button", { name: nombre }));
+
+    await waitFor(() =>
+      expect(cambiosEnviados(fetchFalso)).toEqual([
+        { fecha: sumarDias(hoyEn(zonaHoraria()), dias) },
+      ]),
+    );
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    // El botón va a desaparecer: el foco pasa a la pastilla de la fecha.
+    expect(screen.getByRole("button", { name: "Añadir fecha" })).toHaveFocus();
+  });
+
+  it("«Hoy» y «Mañana» salen también en una subtarea", () => {
+    backendQueAcepta();
+    pintarDetalle(vi.fn(), { ...tarea, tarea_padre_id: "otra-tarea" });
+
+    expect(screen.getByRole("button", { name: "Hoy" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Mañana" })).toBeInTheDocument();
+  });
+
+  it("con fecha, «Hoy» y «Mañana» no salen", () => {
+    backendQueAcepta();
+    pintarDetalle(vi.fn(), { ...tarea, fecha: "2020-01-01" });
+
+    expect(screen.queryByRole("button", { name: "Hoy" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Mañana" })).not.toBeInTheDocument();
+  });
+
+  it("al salir de la descripción, se quitan las líneas vacías del principio y del final", async () => {
+    const fetchFalso = backendQueAcepta();
+    const { descripcion } = pintarDetalle();
+
+    await userEvent.type(descripcion, "{Enter}Pan{Enter}{Enter}Leche{Enter}{Enter}");
+    // Mientras escribes no se toca: si no, Intro no serviría.
+    expect(descripcion).toHaveValue("\nPan\n\nLeche\n\n");
+    await userEvent.tab();
+
+    await waitFor(() => expect(descripcion).toHaveValue("Pan\n\nLeche"));
+    expect(cambiosEnviados(fetchFalso)).toEqual([{ descripcion: "Pan\n\nLeche" }]);
+  });
+
+  it("una descripción antigua con líneas vacías no se envía si no la tocas", async () => {
+    const fetchFalso = backendQueAcepta();
+    const { descripcion } = pintarDetalle(vi.fn(), { ...tarea, descripcion: "\nPan\n" });
+
+    await userEvent.click(descripcion);
+    await userEvent.click(screen.getByRole("button", { name: "Plegar" }));
+
     expect(cambiosEnviados(fetchFalso)).toEqual([]);
   });
 

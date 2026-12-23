@@ -8,6 +8,7 @@ from fastapi import Depends, FastAPI, Request, status
 from fastapi.responses import JSONResponse
 from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
+from app.config import config
 from app.dependencias import requerir_sesion
 from app.rutas import acceso, ajustes, listas, sesiones, tareas
 from app.servicios import (
@@ -27,9 +28,12 @@ app = FastAPI(
 
 # IP real del navegador. El backend nunca recibe las peticiones directamente:
 # le llegan a través de Vite (en desarrollo) o de Caddy (en el VPS), que añaden
-# la IP original en la cabecera X-Forwarded-For. Este middleware la lee.
-# Es seguro fiarse ("*") porque el backend no está expuesto fuera de Docker.
-app.add_middleware(ProxyHeadersMiddleware, trusted_hosts="*")
+# la IP original en la cabecera X-Forwarded-For. Este middleware la lee: es el
+# mismo que usa Uvicorn con --proxy-headers y --forwarded-allow-ips, pero puesto
+# aquí para que las pruebas también lo usen.
+# Solo se fía de la cabecera si la petición viene de IPS_PROXY_CONFIANZA (por
+# defecto "*": el backend no está expuesto fuera de Docker).
+app.add_middleware(ProxyHeadersMiddleware, trusted_hosts=config.ips_proxy_confianza)
 
 # El portero: sin sesión válida, listas, tareas y ajustes responden 401.
 solo_con_sesion = [Depends(requerir_sesion)]

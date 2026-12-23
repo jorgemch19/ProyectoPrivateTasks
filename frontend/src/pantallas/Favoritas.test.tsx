@@ -257,6 +257,21 @@ describe("Vista Favoritas", () => {
     expect(pedidas).toContain("/api/lists/universidad/tasks");
   });
 
+  it("pulsar fuera pliega la tarea, y pulsar otra la cambia por esa (15E)", async () => {
+    backendConFavoritas();
+    window.history.replaceState(null, "", "/#favoritas");
+    pintarConProveedores(<PantallaTareas />);
+    await screen.findByRole("region", { name: "Favoritas" });
+    const titulo = () => vista().queryByRole("textbox", { name: "Título" });
+
+    await userEvent.click(vista().getByRole("button", { name: /^Abrir «Examen»/ }));
+    await userEvent.click(vista().getByRole("button", { name: /^Abrir «Leche»/ }));
+    expect(titulo()).toHaveValue("Leche");
+
+    await userEvent.click(screen.getByRole("heading", { level: 1 }));
+    expect(titulo()).not.toBeInTheDocument();
+  });
+
   it("una subtarea favorita dice de qué tarea es", async () => {
     backendConFavoritas();
     pintarConProveedores(<PantallaTareas />);

@@ -250,6 +250,21 @@ describe("Vista de día", () => {
     expect(await screen.findByRole("button", { name: "Deshacer" })).toBeInTheDocument();
   });
 
+  it("pulsar fuera de la tarea desplegada la pliega, y el día sigue abierto (15E)", async () => {
+    backend();
+    await abrirCalendario();
+    await userEvent.click(numero("viernes, 13 de noviembre"));
+    const titulo = () => within(panel()).queryByRole("textbox", { name: "Título" });
+
+    await userEvent.click(
+      within(panel()).getByRole("button", { name: /^Abrir «Enviar la factura»/ }),
+    );
+    expect(titulo()).toHaveValue("Enviar la factura");
+
+    await userEvent.click(within(panel()).getByRole("heading", { level: 2 }));
+    expect(titulo()).not.toBeInTheDocument();
+  });
+
   it("el buscador también filtra el panel", async () => {
     backend();
     await abrirCalendario();
